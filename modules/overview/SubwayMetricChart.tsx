@@ -24,6 +24,7 @@ import {
 } from './scorecardUtils';
 import type { MetricKey } from './types';
 import { ReliabilityChart } from './ReliabilityChart';
+import { hasRidershipData } from './useSubwayScorecardRows';
 
 const ReliabilityNote = ({ isGreen }: { isGreen: boolean }) => (
   <>
@@ -53,11 +54,14 @@ export const SubwayMetricChart = ({ metric }: { metric: MetricKey }) => {
     agg: CHART_CONFIG.agg,
   });
   // The scorecard's request for the same line, so the page asks for ridership once
-  const ridership = useRidershipData({
-    line_id: getRidershipLineId(line, undefined, undefined, undefined),
-    start_date: WINDOW_START,
-    end_date: endDate,
-  });
+  const ridership = useRidershipData(
+    {
+      line_id: getRidershipLineId(line, undefined, undefined, undefined),
+      start_date: WINDOW_START,
+      end_date: endDate,
+    },
+    hasRidershipData(lineShort)
+  );
   const delayTotals = useSlowzoneDelayTotalData();
   const reliability = useReliabilityData(
     { route_id: line, start_date: startDate, end_date: endDate, agg: CHART_CONFIG.agg },
