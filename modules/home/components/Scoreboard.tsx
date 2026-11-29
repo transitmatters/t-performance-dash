@@ -76,7 +76,7 @@ const Stop = ({ row, cell, layout }: { row: Row; cell: Cell; layout: 'column' | 
       <PopoverTrigger
         aria-label={cellLabel(row, cell)}
         className={cn(
-          'group tm-fade-in flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'group tm-fade-in flex rounded-md transition-transform outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
           layout === 'column'
             ? 'w-full flex-col items-center gap-1.5 px-1 py-0.5 text-center'
             : 'w-full items-center gap-3 py-2 text-left'
@@ -87,7 +87,7 @@ const Stop = ({ row, cell, layout }: { row: Row; cell: Cell; layout: 'column' | 
         ) : (
           <span
             className={cn(
-              'relative z-10 flex text-primary transition-transform group-hover:scale-110',
+              'relative z-10 flex text-primary transition-transform motion-safe:group-hover:scale-110',
               layout === 'row' && 'w-5 justify-center'
             )}
           >
@@ -130,7 +130,7 @@ const ChangeIcon = ({ cell }: { cell: Cell }) => {
   return (
     <Icon
       aria-hidden="true"
-      className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:scale-110"
+      className="size-5 shrink-0 text-muted-foreground transition-transform motion-safe:group-hover:scale-110"
     />
   );
 };

@@ -46,6 +46,12 @@ ChartJS.register(
 ChartJS.defaults.font.family = FONT_SANS;
 ChartJS.defaults.font.size = LABEL_FONT_SIZE;
 
+// Charts redraw on every date, line, and metric change, which is what people do most, so they
+// draw at once. A chart that should arrive as an event opts back in (useIntroAnimation).
+ChartJS.defaults.animation = false;
+const activeTransition = ChartJS.defaults.transitions.active;
+if (activeTransition?.animation) activeTransition.animation.duration = 0;
+
 // Hovers render in the shared HTML card (ChartHoverCard) instead of Chart.js's canvas tooltip.
 ChartJS.defaults.plugins.tooltip.enabled = false;
 ChartJS.defaults.plugins.tooltip.external = externalHoverCard;

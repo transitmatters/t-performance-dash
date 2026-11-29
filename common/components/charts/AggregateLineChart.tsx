@@ -298,9 +298,6 @@ export const AggregateLineChart = ({
             },
             responsive: true,
             maintainAspectRatio: false,
-            // Each chunk that arrives rebuilds the chart; replaying the grow-in every time made it
-            // jump.
-            animation: loadingRanges ? false : undefined,
             // Make the tooltip display all 3 datapoints for each x axis entry.
             interaction: {
               mode: 'index',

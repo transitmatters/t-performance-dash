@@ -199,17 +199,28 @@ const FloatingCard = ({ card, ref }: { card: HoverCard; ref: Ref<HTMLDivElement>
   <div
     ref={ref}
     role="tooltip"
-    className="pointer-events-none fixed z-50 w-max max-w-80 min-w-44 animate-in rounded-xl bg-popover p-3 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 fade-in-0 data-placed:transition-[left,top] data-placed:duration-100 data-placed:ease-out"
+    className="pointer-events-none fixed top-0 left-0 z-50 w-max max-w-80 min-w-44 rounded-xl bg-popover p-3 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 data-placed:transition-[translate] data-placed:duration-100 motion-reduce:transition-none"
   >
     <HoverCardBody content={card.content} />
   </div>
 );
 
+// A card that comes back this soon after one closed is the same hover moving between charts or
+// series, so it appears at once instead of fading in again.
+const SAME_HOVER_MS = 300;
+let lastHiddenAt = Number.NEGATIVE_INFINITY;
+
 const moveCard = (element: HTMLDivElement, { left, top }: Rect) => {
-  element.style.left = `${left}px`;
-  element.style.top = `${top}px`;
+  // translate, not left/top, so following the pointer stays on the compositor
+  element.style.translate = `${left}px ${top}px`;
   // Glide between points, but not in from the corner on first show
   if (!('placed' in element.dataset)) {
+    if (performance.now() - lastHiddenAt > SAME_HOVER_MS && 'animate' in element) {
+      element.animate(
+        { opacity: [0, 1] },
+        { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    }
     void element.offsetWidth;
     element.dataset.placed = '';
   }
@@ -242,6 +253,13 @@ export const ChartHoverCard = () => {
       moveCard(pointRef.current, rect);
     }
   }, [point, annotation]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    return () => {
+      lastHiddenAt = performance.now();
+    };
+  }, [open]);
 
   // The card is placed in viewport coordinates, so any scroll would leave it behind.
   useEffect(() => {

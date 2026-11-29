@@ -5,7 +5,7 @@ interface RollingNumberProps {
   value: number;
   /** Formats the interpolated number for display each frame (units, rounding, compaction). */
   format: (value: number) => string;
-  /** Total roll-up travel time. Kept a touch longer than a reveal so the count reads. */
+  /** Total roll-up travel time. */
   durationMs?: number;
   className?: string;
 }
@@ -24,14 +24,14 @@ const prefersReducedMotion = (): boolean =>
  * as a false figure. Only later in-place changes (a data refetch, a metric/line swap) animate,
  * and every in-between frame then sits between two real values. Snaps straight for reduced motion.
  *
- * The count is written straight to the span's text via a ref, so ~40 frames/roll cost zero React
+ * The count is written straight to the span's text via a ref, so each frame of a roll costs zero React
  * renders. Animates from whatever is currently on screen to `value`, so it survives React's dev
  * Strict-Mode double-invoke and resumes cleanly if `value` changes mid-roll.
  */
 export const RollingNumber = ({
   value,
   format,
-  durationMs = 650,
+  durationMs = 250,
   className,
 }: RollingNumberProps) => {
   const spanRef = useRef<HTMLSpanElement>(null);

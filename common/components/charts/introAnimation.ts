@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChartOptions, ScriptableContext } from 'chart.js';
 
 /** How long the whole series takes to draw in. */
-const DURATION_MS = 2400;
+const DURATION_MS = 1200;
 
 const prefersReducedMotion = () =>
   'window' in globalThis && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -64,12 +64,10 @@ export const useIntroAnimation = (enabled: boolean, count: number) => {
     const timer = window.setTimeout(() => setPending(false), DURATION_MS + 200);
     return () => window.clearTimeout(timer);
   }, [pending]);
-  // Once it has played, rebuilds (the callout arriving, a theme change) draw at once rather than
-  // running Chart.js's default grow-in over the finished chart.
+  // Charts don't animate by default (setupCharts), so the intro turns animation back on just while
+  // it plays; rebuilds after it (the callout arriving, a theme change) draw at once.
   const options: Pick<ChartOptions<'line'>, 'animation' | 'animations'> = pending
-    ? { animations: progressive(count) }
-    : enabled
-      ? { animation: false }
-      : {};
+    ? { animation: { duration: DURATION_MS }, animations: progressive(count) }
+    : {};
   return { pending, options };
 };
