@@ -39,7 +39,7 @@ export const METRICS: Record<MetricId, MetricMethod> = {
       "Trips per day compared with the line's busiest stretch at least 3 years ago, and how much of the schedule actually ran.",
     definitions: {
       subway:
-        'On the subway this counts trips that actually ran per day (the 12-week median), compared with the busiest 4-week stretch at least 3 years ago. Also shows the share of scheduled service hours delivered over the last 4 complete weeks.',
+        "On the subway this counts trips that actually ran per day (the 12-week median), compared with the busiest 4-week stretch at least 3 years ago. Also shows trains run against trips scheduled at a typical stop over the last 4 complete weeks; extra trains can carry it past 100%. The line's Service page compares service hours instead, which read higher when trains run slow and lower when they beat a padded schedule.",
       commuterRail: SCHEDULED_SERVICE,
       frequentBus: `${SCHEDULED_SERVICE} ${BUS_DELIVERED}`,
       bus: `${SCHEDULED_SERVICE} ${BUS_DELIVERED}`,
