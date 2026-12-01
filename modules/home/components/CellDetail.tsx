@@ -42,9 +42,11 @@ const PartDetail = ({ part }: { part: CellPart }) => {
           {formatValue(part.score, part.scoreUnit)}
           {part.unitLabel && part.score !== null && ` ${part.unitLabel}`}
         </span>
-        <span className={cn('ml-auto font-medium', STATUS_TONE[part.status])}>
-          {STATUS_LABELS[part.status]}
-        </span>
+        {STATUS_LABELS[part.status] && (
+          <span className={cn('ml-auto font-medium', STATUS_TONE[part.status])}>
+            {STATUS_LABELS[part.status]}
+          </span>
+        )}
       </div>
       {thresholds && <p className="pl-5 text-xs text-muted-foreground">{thresholds}</p>}
     </li>

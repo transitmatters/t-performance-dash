@@ -19,9 +19,9 @@ export function Home() {
           generatedAt={data?.generatedAt}
           failed={state === 'error'}
         />
-        <SystemStatements statements={buildStatements(data)} state={state} />
         <Scoreboard rows={data?.rows} state={state} onRetry={retry} />
         <StatusLegend />
+        <SystemStatements statements={buildStatements(data)} state={state} />
         <DonateCallout />
       </div>
     </PageWrapper>

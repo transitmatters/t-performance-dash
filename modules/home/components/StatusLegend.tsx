@@ -2,7 +2,7 @@ import { STATUS_LABELS } from '../copy';
 import type { Status } from '../types';
 import { StatusNode } from './StatusNode';
 
-const ORDER: Status[] = ['win', 'good', 'room', 'problem', 'insufficient', 'na'];
+const ORDER: Status[] = ['win', 'good', 'insufficient', 'na'];
 
 export const StatusLegend = () => (
   <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
