@@ -1,7 +1,7 @@
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { InfoTooltip } from '../../../common/components/general/InfoTooltip';
 import { Link } from '../../../common/components/general/Link';
-import { Card, CardContent, CardHeader, CardTitle } from '../../../common/components/ui/card';
+import { Card, CardContent } from '../../../common/components/ui/card';
 import { Button } from '../../../common/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../common/components/ui/popover';
 import { RouteBullet } from '../../../common/components/transit/RouteBullet';
@@ -9,32 +9,13 @@ import { RouteLine } from '../../../common/components/transit/RouteLine';
 import { cn } from '../../../common/utils/cn';
 import { METRICS, UNSCORED_METRICS, ROWS, SCORED_METRICS } from '../config';
 import type { RowConfig } from '../config';
-import { HEADLINE_LABELS, STATUS_LABELS } from '../copy';
+import { STATUS_LABELS } from '../copy';
 import { formatCell, roundedPercent } from '../format';
-import type { Cell, HeadlineKind, MetricId, Row } from '../types';
+import type { Cell, MetricId, Row } from '../types';
 import type { HomeState } from '../useHomeData';
 import { CellDetail } from './CellDetail';
 import { Placeholder } from './Placeholder';
 import { StatusNode } from './StatusNode';
-
-const HEADLINE_TONE: Record<HeadlineKind, string> = {
-  strong: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
-  good: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
-  room: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  needsWork: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
-  limited: 'border-border text-muted-foreground',
-};
-
-const HeadlineBadge = ({ row }: { row: Row }) => (
-  <span
-    className={cn(
-      'tm-fade-in inline-flex w-fit items-center rounded-md border border-transparent px-1.5 py-0.5 text-xs font-medium whitespace-nowrap',
-      HEADLINE_TONE[row.headline.kind]
-    )}
-  >
-    {HEADLINE_LABELS[row.headline.kind]}
-  </span>
-);
 
 /** A line in the scoreboard: its config is always there, its built row once the data is in. */
 interface ScoreboardLine {
@@ -42,28 +23,28 @@ interface ScoreboardLine {
   row?: Row;
 }
 
-const RowTitle = ({ line: { config, row }, state }: { line: ScoreboardLine; state: HomeState }) => (
-  <div className="flex min-w-0 flex-col gap-1">
-    <Link href={config.href} className="flex items-center gap-2 font-semibold hover:underline">
-      <span className="text-primary">
-        <RouteBullet />
-      </span>
-      {config.label}
-    </Link>
-    {row ? (
-      <HeadlineBadge row={row} />
-    ) : (
-      <Placeholder className="h-[22px] w-20" pulse={state === 'loading'} />
-    )}
-  </div>
+const RowTitle = ({ line: { config } }: { line: ScoreboardLine }) => (
+  <Link
+    href={config.href}
+    className="flex min-w-0 items-center gap-2 font-semibold hover:underline"
+  >
+    <span className="text-primary">
+      <RouteBullet />
+    </span>
+    {config.label}
+  </Link>
 );
 
-const cellLabel = (row: Row, cell: Cell) =>
-  UNSCORED_METRICS.includes(cell.metric) && cell.status === 'unscored'
-    ? `${row.label} ${METRICS[cell.metric].label}: ${formatCell(cell, true)} from a year earlier. Show details.`
-    : `${row.label} ${METRICS[cell.metric].label}: ${STATUS_LABELS[cell.status]}${
-        cell.status === 'na' ? '' : `, ${formatCell(cell, true)}`
-      }. Show details.`;
+const cellLabel = (row: Row, cell: Cell) => {
+  const name = `${row.label} ${METRICS[cell.metric].label}`;
+  if (UNSCORED_METRICS.includes(cell.metric) && cell.status === 'unscored') {
+    return `${name}: ${formatCell(cell, true)} from a year earlier. Show details.`;
+  }
+  const status = STATUS_LABELS[cell.status];
+  if (cell.status === 'na') return `${name}: ${status}. Show details.`;
+  const figure = formatCell(cell, true);
+  return `${name}: ${status ? `${status}, ${figure}` : figure}. Show details.`;
+};
 
 /**
  * One stop on the strip: the node opens the detail, with the figure and its status beneath. An
@@ -97,7 +78,7 @@ const Stop = ({ row, cell, layout }: { row: Row; cell: Cell; layout: 'column' | 
         {layout === 'row' && (
           <span className="flex-1 text-sm font-medium">{METRICS[cell.metric].label}</span>
         )}
-        {/* The node's shape carries the status (see the legend); the label names it in words. */}
+        {/* The node's shape carries the status (see the legend). */}
         <span
           className={cn(
             'text-sm font-semibold tabular-nums',
@@ -226,7 +207,7 @@ const DesktopTable = ({ lines, state }: { lines: ScoreboardLine[]; state: HomeSt
       style={{ '--reveal-index': index }}
     >
       <th scope="row" className="w-56 py-3 pr-2 pl-6 text-left align-top font-normal">
-        <RowTitle line={line} state={state} />
+        <RowTitle line={line} />
       </th>
       {SCORED_METRICS.map((metric, i) => (
         <td key={metric} className="relative px-1 py-3 align-top">
@@ -256,14 +237,14 @@ const DesktopTable = ({ lines, state }: { lines: ScoreboardLine[]; state: HomeSt
     <table className="hidden w-full table-fixed text-sm lg:table">
       <thead>
         <tr className="border-b">
-          <th scope="col" className="w-56 pb-2 pl-6 text-left">
+          <th scope="col" className="w-56 pt-4 pb-2 pl-6 text-left">
             <span className="sr-only">Line</span>
           </th>
           {SCORED_METRICS.map((metric) => (
             <th
               scope="col"
               key={metric}
-              className="pb-2 align-bottom text-xs font-medium text-muted-foreground"
+              className="pt-4 pb-2 align-bottom text-xs font-medium text-muted-foreground"
             >
               <MetricHeader metric={metric} />
             </th>
@@ -275,7 +256,7 @@ const DesktopTable = ({ lines, state }: { lines: ScoreboardLine[]; state: HomeSt
               key={metric}
               className={cn(
                 UNSCORED_CELL,
-                'pb-2 align-bottom text-xs font-medium text-muted-foreground'
+                'pt-4 pb-2 align-bottom text-xs font-medium text-muted-foreground'
               )}
             >
               <MetricHeader metric={metric} />
@@ -297,7 +278,7 @@ const MobileStrips = ({ lines, state }: { lines: ScoreboardLine[]; state: HomeSt
         className="tm-reveal rounded-xl border bg-card px-4 py-3"
         style={{ '--reveal-index': index }}
       >
-        <RowTitle line={line} state={state} />
+        <RowTitle line={line} />
         <div className="relative mt-2">
           <span className="pointer-events-none absolute top-5 bottom-5 left-2.5 -translate-x-1/2 text-primary opacity-40">
             <RouteLine orientation="vertical" />
@@ -338,16 +319,14 @@ export const Scoreboard = ({
     return { config, row: row && { ...row, label: config.label } };
   });
   return (
-    <Card id="card" aria-busy={state === 'loading'} className="scroll-mt-6">
-      <CardHeader>
-        <CardTitle>Every line, every measure</CardTitle>
-      </CardHeader>
+    <Card id="card" aria-busy={state === 'loading'} className="scroll-mt-6 lg:py-0">
+      <h2 className="sr-only">Scoreboard</h2>
       <CardContent className="px-3 lg:px-0">
         {state === 'loading' && <p className="sr-only">Loading the latest numbers.</p>}
         {state === 'error' && (
           <div
             role="alert"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm lg:mx-6"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm lg:mx-6 lg:mt-4"
           >
             <span>
               Couldn't load the latest numbers. Each line's own pages are still up to date.

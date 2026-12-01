@@ -160,16 +160,16 @@ describe('formatThresholds', () => {
         direction: 'lower',
         scoreUnit: 'pct',
       })
-    ).toBe('Win ≤1.0% · Good ≤2.0% · Room to grow ≤5.0%');
+    ).toBe('Win ≤1.0% · Good ≤2.0%');
   });
 
   it('lists the cut-offs in the score unit', () => {
     expect(
       formatThresholds({ thresholds: [1, 0.92, 0.8], direction: 'higher', scoreUnit: 'pct' })
-    ).toBe('Win ≥100% · Good ≥92% · Room to grow ≥80%');
+    ).toBe('Win ≥100% · Good ≥92%');
     expect(
       formatThresholds({ thresholds: [30, 60, 120], direction: 'lower', scoreUnit: 'seconds' })
-    ).toBe('Win ≤30 s · Good ≤60 s · Room to grow ≤120 s');
+    ).toBe('Win ≤30 s · Good ≤60 s');
   });
 
   it('is empty for a cell that is not judged', () => {

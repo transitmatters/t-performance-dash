@@ -90,7 +90,7 @@ const formatThreshold = (value: number, unit: Unit, metric?: Cell['metric']) =>
         ? `${value} s`
         : `${value} yr`;
 
-/** "Win ≥100% · Good ≥92% · Room to grow ≥80%", or undefined for a cell that isn't judged. */
+/** "Win ≥100% · Good ≥92%", or undefined for a cell that isn't judged. */
 export const formatThresholds = ({
   thresholds,
   direction,
@@ -99,8 +99,8 @@ export const formatThresholds = ({
 }: Pick<Cell, 'thresholds' | 'direction' | 'scoreUnit'> & { metric?: Cell['metric'] }) => {
   if (!thresholds || !direction || !scoreUnit) return undefined;
   const op = direction === 'higher' ? '≥' : '≤';
-  const [win, good, room] = thresholds.map((t) => formatThreshold(t, scoreUnit, metric));
-  return `Win ${op}${win} · Good ${op}${good} · Room to grow ${op}${room}`;
+  const [win, good] = thresholds.map((t) => formatThreshold(t, scoreUnit, metric));
+  return `Win ${op}${win} · Good ${op}${good}`;
 };
 
 /** The top delay cause as the Delays page names it, or undefined without one it knows. */
