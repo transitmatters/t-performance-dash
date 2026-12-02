@@ -8,6 +8,7 @@ import type { LeaderboardMetricConfig, Period } from '../types';
 import { groupLeaderboardByBusRoute, periodDateRange, rankAndSetAside } from '../utils';
 import { BusDwellSummary } from './BusDwellSummary';
 import { BusSpeedRouteLeaderboard } from './BusSpeedRouteLeaderboard';
+import { LeaderboardSkeleton } from './LeaderboardSkeleton';
 
 const LEADERBOARD_PREVIEW_SIZE = 25;
 // The backend caches the full ranked list regardless of the requested limit (see
@@ -38,7 +39,9 @@ export const BusSpeedRouteLeaderboardSection = ({
   );
 
   if (!date || !dateRange) return <p>Select a date to load the rankings.</p>;
-  if (leaderboard.isError || !leaderboard.data) return <ChartPlaceHolder query={leaderboard} />;
+  if (leaderboard.isError) return <ChartPlaceHolder query={leaderboard} />;
+  if (!leaderboard.data)
+    return <LeaderboardSkeleton variant="route" rows={LEADERBOARD_PREVIEW_SIZE} />;
 
   const grouped = groupLeaderboardByBusRoute(leaderboard.data, dateRange.end_date);
   const routes = frequentRoutesOnly ? grouped.filter((entry) => entry.isFrequentRoute) : grouped;
