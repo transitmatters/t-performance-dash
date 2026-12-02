@@ -242,7 +242,13 @@ export type LeaderboardViewMode = 'route' | 'segment';
 /**
  * What the route leaderboard ranks by. Only speed has a segment view; the rest are per route.
  */
-export type LeaderboardMetric = 'speed' | 'battery' | 'bunched' | 'reliability' | 'dropped';
+export type LeaderboardMetric =
+  | 'speed'
+  | 'dwell'
+  | 'battery'
+  | 'bunched'
+  | 'reliability'
+  | 'dropped';
 
 export interface LeaderboardMetricConfig {
   key: LeaderboardMetric;

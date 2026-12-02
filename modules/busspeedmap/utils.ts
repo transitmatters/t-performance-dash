@@ -7,14 +7,7 @@ import { getBusRouteGroup } from '../../common/utils/stations';
 import { getFormattedTimeString } from '../../common/utils/time';
 import type { HeadwayField } from '../reliability/utils';
 import { HEADWAY_FIELDS } from '../reliability/utils';
-import {
-  DAY_TYPES,
-  DIRECTIONS,
-  TIME_BANDS,
-  DWELL_SUMMARY_SIZE,
-  MIN_DWELL_STOPS_PER_DAY,
-  MIN_RUNNING_SPEED_SEGMENT_M,
-} from './constants';
+import { DAY_TYPES, DIRECTIONS, TIME_BANDS, MIN_RUNNING_SPEED_SEGMENT_M } from './constants';
 import type {
   BusDwellProperties,
   BusSpeedSegmentLeaderboardEntry,
@@ -432,48 +425,6 @@ export const groupLeaderboardByBusRoute = (
     ...sumPresent(members, TRIP_COUNT_FIELDS),
     isFrequentRoute: members.some((entry) => FREQUENT_BUS_ROUTES.has(entry.route)),
   }));
-};
-
-export interface BusDwellSummary {
-  /** Seconds per stop and share of route time, pooled over every route given that has dwell. */
-  overall: { averageDwell: number; dwellShare: number } | undefined;
-  /** Longest average dwell per stop first, among routes serving enough stops. */
-  byAverageDwell: GroupedBusSpeedLeaderboardEntry[];
-  /** Largest share of route time spent at stops first, among routes serving enough stops. */
-  byDwellShare: GroupedBusSpeedLeaderboardEntry[];
-}
-
-/** Seconds spent around each stop, on average. */
-export const averageDwell = (entry: GroupedBusSpeedLeaderboardEntry): number =>
-  entry.total_dwell / entry.n_dwell_stops;
-
-/** The share of time spent around stops, as total_time runs arrival to arrival. */
-export const dwellShare = (entry: GroupedBusSpeedLeaderboardEntry): number =>
-  entry.total_dwell / entry.total_time;
-
-/**
- * The leaderboard's dwell summary: the routes with the longest average dwell per stop, and with
- * the largest share of their time spent at stops. Routes serving fewer than
- * MIN_DWELL_STOPS_PER_DAY stops per day of service are left out of both lists, which also drops
- * leaderboards computed before the dwell fields existed (no stops, no days).
- */
-export const summarizeDwell = (entries: GroupedBusSpeedLeaderboardEntry[]): BusDwellSummary => {
-  const withDwell = entries.filter((entry) => entry.n_dwell_stops > 0);
-  const totalDwell = withDwell.reduce((sum, entry) => sum + entry.total_dwell, 0);
-  const totalStops = withDwell.reduce((sum, entry) => sum + entry.n_dwell_stops, 0);
-  const totalTime = withDwell.reduce((sum, entry) => sum + entry.total_time, 0);
-  const ranked = withDwell.filter(
-    (entry) => entry.n_days > 0 && entry.n_dwell_stops >= MIN_DWELL_STOPS_PER_DAY * entry.n_days
-  );
-  const top = (value: (entry: GroupedBusSpeedLeaderboardEntry) => number) =>
-    [...ranked].toSorted((a, b) => value(b) - value(a)).slice(0, DWELL_SUMMARY_SIZE);
-  return {
-    overall: withDwell.length
-      ? { averageDwell: totalDwell / totalStops, dwellShare: totalDwell / totalTime }
-      : undefined,
-    byAverageDwell: top(averageDwell),
-    byDwellShare: top(dwellShare),
-  };
 };
 
 export interface RankedBusRoute {
