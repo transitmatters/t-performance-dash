@@ -6,6 +6,7 @@ import { useDelimitatedRoute } from '../../common/utils/router';
 import { prettyDate } from '../../common/utils/date';
 import { ButtonGroup } from '../../common/components/general/ButtonGroup';
 import { CarouselGraphDiv } from '../../common/components/charts/CarouselGraphDiv';
+import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 
 interface Props {
   scheduledService: ScheduledService;
@@ -17,23 +18,19 @@ export const DailyServiceHistogram: React.FC<Props> = (props) => {
   const { color, line } = useDelimitatedRoute();
 
   const data = useMemo(() => {
-    const {
-      start_date_service_levels: {
-        [dayKind]: { date: startDate, service_levels: startServiceLevels },
-      },
-      end_date_service_levels: {
-        [dayKind]: { date: endDate, service_levels: endServiceLevels },
-      },
-    } = scheduledService;
+    // A day kind is null when the date range contains no day of that kind.
+    const start = scheduledService.start_date_service_levels?.[dayKind];
+    const end = scheduledService.end_date_service_levels?.[dayKind];
+    if (!start?.service_levels || !end?.service_levels) return [];
     return [
       {
-        label: prettyDate(startDate),
-        data: startServiceLevels!.map((value) => value / 2),
+        label: prettyDate(start.date),
+        data: start.service_levels.map((value) => value / 2),
         style: { opacity: 0.5 },
       },
       {
-        label: prettyDate(endDate),
-        data: endServiceLevels!.map((value) => value / 2),
+        label: prettyDate(end.date),
+        data: end.service_levels.map((value) => value / 2),
       },
     ];
   }, [scheduledService, dayKind]);
@@ -41,12 +38,16 @@ export const DailyServiceHistogram: React.FC<Props> = (props) => {
   return (
     <>
       <CarouselGraphDiv>
-        <ByHourHistogram
-          data={data}
-          style={{ color }}
-          valueAxis={{ title: 'Scheduled round trips', tooltipItemLabel: 'round trips' }}
-          datasetRoundTrips
-        />
+        {data.length ? (
+          <ByHourHistogram
+            data={data}
+            style={{ color }}
+            valueAxis={{ title: 'Scheduled round trips', tooltipItemLabel: 'round trips' }}
+            datasetRoundTrips
+          />
+        ) : (
+          <NoDataNotice isLineMetric />
+        )}
       </CarouselGraphDiv>
       <div className={'flex w-full justify-center pt-2'}>
         <ButtonGroup

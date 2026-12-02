@@ -14,10 +14,20 @@ import { ServiceGraphWrapper } from './ServiceGraphWrapper';
 import { PercentageServiceGraphWrapper } from './PercentageServiceGraphWrapper';
 import { ServiceHoursGraph } from './ServiceHoursGraph';
 import { DailyServiceHistogram } from './DailyServiceHistogram';
+import { BusServiceDetails } from './BusServiceDetails';
 
 dayjs.extend(utc);
 
 export function ServiceDetails() {
+  const { line } = useDelimitatedRoute();
+  return (
+    <PageWrapper pageTitle={'Service'}>
+      {line === 'line-bus' ? <BusServiceDetails /> : <RailServiceDetails />}
+    </PageWrapper>
+  );
+}
+
+function RailServiceDetails() {
   const {
     line,
     lineShort,
@@ -63,47 +73,45 @@ export function ServiceDetails() {
   }
 
   return (
-    <PageWrapper pageTitle={'Service'}>
-      <ChartPageDiv>
-        <Widget title="Daily round trips" ready={[tripsData, scheduledData]}>
-          <ServiceGraphWrapper
-            data={tripsData.data!}
-            predictedData={scheduledData!}
-            config={config}
+    <ChartPageDiv>
+      <Widget title="Daily round trips" ready={[tripsData, scheduledData]}>
+        <ServiceGraphWrapper
+          data={tripsData.data!}
+          predictedData={scheduledData!}
+          config={config}
+          startDate={startDate}
+          endDate={endDate}
+        />
+      </Widget>
+      <Widget
+        title="Service delivered"
+        subtitle={`Compared to ${comparison}`}
+        ready={[tripsData, scheduledData]}
+      >
+        <PercentageServiceGraphWrapper
+          data={tripsData.data!}
+          predictedData={scheduledData!}
+          config={config}
+          startDate={startDate}
+          endDate={endDate}
+          comparison={comparison}
+          setComparison={setComparison}
+        />
+      </Widget>
+      {showServiceHours && (
+        <Widget title="Hours of service" subtitle="Across all trains" ready={[serviceHoursData]}>
+          <ServiceHoursGraph
+            serviceHours={serviceHoursData.data!}
+            agg={config.agg}
             startDate={startDate}
             endDate={endDate}
           />
         </Widget>
-        <Widget
-          title="Service delivered"
-          subtitle={`Compared to ${comparison}`}
-          ready={[tripsData, scheduledData]}
-        >
-          <PercentageServiceGraphWrapper
-            data={tripsData.data!}
-            predictedData={scheduledData!}
-            config={config}
-            startDate={startDate}
-            endDate={endDate}
-            comparison={comparison}
-            setComparison={setComparison}
-          />
-        </Widget>
-        {showServiceHours && (
-          <Widget title="Hours of service" subtitle="Across all trains" ready={[serviceHoursData]}>
-            <ServiceHoursGraph
-              serviceHours={serviceHoursData.data!}
-              agg={config.agg}
-              startDate={startDate}
-              endDate={endDate}
-            />
-          </Widget>
-        )}
-        <Widget title="Scheduled service by hour" subtitle="Round trips" ready={[scheduledData]}>
-          <DailyServiceHistogram scheduledService={scheduledData!} />
-        </Widget>
-      </ChartPageDiv>
-    </PageWrapper>
+      )}
+      <Widget title="Scheduled service by hour" subtitle="Round trips" ready={[scheduledData]}>
+        <DailyServiceHistogram scheduledService={scheduledData!} />
+      </Widget>
+    </ChartPageDiv>
   );
 }
 

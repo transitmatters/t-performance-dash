@@ -141,7 +141,7 @@ export const ALL_PAGES: PageMap = {
     key: 'service',
     path: '/service',
     name: 'Service',
-    lines: ['line-red', 'line-orange', 'line-blue', 'line-green', 'line-mattapan'],
+    lines: ['line-red', 'line-orange', 'line-blue', 'line-green', 'line-mattapan', 'line-bus'],
     dateStoreSection: 'line',
     icon: faClockFour,
   },
@@ -206,7 +206,7 @@ export const ALL_PAGES: PageMap = {
 /* Groups of pages for tab sections */
 export const TRIP_PAGES = [ALL_PAGES.singleTrips, ALL_PAGES.multiTrips];
 
-export const BUS_OVERVIEW = [ALL_PAGES.ridership];
+export const BUS_OVERVIEW = [ALL_PAGES.service, ALL_PAGES.ridership];
 
 export const COMMUTER_RAIL_OVERVIEW = [ALL_PAGES.ridership];
 
