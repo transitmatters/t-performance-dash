@@ -7,6 +7,7 @@ import { Button } from '../../../common/components/ui/button';
 import type { LeaderboardMetricConfig, Period } from '../types';
 import {
   groupLeaderboardByBusRoute,
+  leaderboardScale,
   periodDateRange,
   poolSystemWide,
   rankAndSetAside,
@@ -62,6 +63,7 @@ export const BusSpeedRouteLeaderboardSection = ({
     poolSystemWide(leaderboard.data, routes, dateRange.end_date),
     metric
   );
+  const scale = leaderboardScale([...ranked, ...setAside], systemWide?.value);
 
   return (
     <>
@@ -75,6 +77,7 @@ export const BusSpeedRouteLeaderboardSection = ({
               label: frequentRoutesOnly ? 'All frequent bus routes' : 'All MBTA bus routes',
             }
           }
+          scale={scale}
         />
       ) : (
         emptyNotice
@@ -93,7 +96,12 @@ export const BusSpeedRouteLeaderboardSection = ({
         <section className="mt-2 flex flex-col gap-1 border-t border-border pt-4">
           <h3 className="text-base font-semibold text-foreground">{metric.setAside.title}</h3>
           <p className="text-sm text-muted-foreground">{metric.setAside.description}</p>
-          <BusSpeedRouteLeaderboard data={setAside} metric={metric} numbered={false} />
+          <BusSpeedRouteLeaderboard
+            data={setAside}
+            metric={metric}
+            numbered={false}
+            scale={scale}
+          />
         </section>
       )}
       {metric.note && <p className="text-xs text-muted-foreground">{metric.note}</p>}
