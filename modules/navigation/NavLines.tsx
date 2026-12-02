@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { Link } from '../../common/components/general/Link';
@@ -18,7 +19,7 @@ import { LINE_OBJECTS } from '../../common/constants/lines';
 import { lineColorVar } from '../../common/styles/general';
 import { usePageRoute } from '../../common/utils/router';
 import { NavPageItems } from './NavPageItems';
-import { NAV_LINES, hrefForLine, lineIcon, pagesForLine } from './lineNav';
+import { NAV_LINES, hrefForLine, lineIcon, navGroupsForLine } from './lineNav';
 
 interface NavLinesProps {
   close?: () => void;
@@ -70,7 +71,19 @@ export const NavLines = ({ close }: NavLinesProps) => {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub className="mx-0 ml-[1.05rem] border-l border-(--line-color)/40 pr-1 pl-4">
-                    <NavPageItems pages={pagesForLine(line)} close={close} />
+                    {navGroupsForLine(line, route).map(({ label, pages }) => (
+                      <Fragment key={label ?? 'pages'}>
+                        {label && (
+                          <li
+                            role="presentation"
+                            className="px-2 pt-2 pb-0.5 text-xs font-medium text-sidebar-foreground/60 first:pt-1"
+                          >
+                            {label}
+                          </li>
+                        )}
+                        <NavPageItems pages={pages} close={close} />
+                      </Fragment>
+                    ))}
                   </SidebarMenuSub>
                 </CollapsibleContent>
               </SidebarMenuItem>
