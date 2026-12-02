@@ -42,6 +42,7 @@ import type {
   DayType,
   DirectionFilter,
   Period,
+  SpeedMeasure,
   StationProperties,
   StopDwell,
   TimeBand,
@@ -63,6 +64,7 @@ import {
   isDwellProperties,
   isSegmentProperties,
   isStationProperties,
+  layerFieldNames,
 } from './featureProperties';
 import { findStopBounds } from './stopBounds';
 
@@ -158,16 +160,41 @@ const DWELLS_SOURCE_ID = 'bus-dwells';
 const DWELLS_LAYER_ID = 'bus-dwells';
 const DWELLS_HITBOX_LAYER_ID = 'bus-dwells-hitbox';
 
+const rampColor = (property: string): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['get', property],
+  ...SPEED_COLOR_STOPS.flat(),
+];
+
+/** One speed on the ramp, or no data for a segment without it. */
+const strictSpeedColor = (property: string): DataDrivenPropertyValueSpecification<string> => [
+  'case',
+  ['has', property],
+  rampColor(property),
+  NO_SPEED_COLOR,
+];
+
 /**
- * Running speed, or arrival to arrival in an archive from before there was one (see segmentSpeed
- * in utils.ts). A segment with neither is too short to time, and drawn as no data.
+ * For an archive carrying both speeds, the one picked and only that (see segmentSpeedMeasure in
+ * utils.ts). Both on the same ramp, so the two views compare segment for segment.
  */
-const speedColor: DataDrivenPropertyValueSpecification<string> = [
+const SPEED_COLORS: Record<SpeedMeasure, DataDrivenPropertyValueSpecification<string>> = {
+  running: strictSpeedColor('p50_running_speed_mph'),
+  arrival: strictSpeedColor('p50_speed_mph'),
+};
+
+/**
+ * For an archive with one speed, or until the map knows which it has: running speed, or arrival
+ * to arrival in an archive from before there was one. A segment with neither is too short to time,
+ * and drawn as no data.
+ */
+const ARCHIVE_SPEED_COLOR: DataDrivenPropertyValueSpecification<string> = [
   'case',
   ['has', 'p50_running_speed_mph'],
-  ['interpolate', ['linear'], ['get', 'p50_running_speed_mph'], ...SPEED_COLOR_STOPS.flat()],
+  rampColor('p50_running_speed_mph'),
   ['has', 'p50_speed_mph'],
-  ['interpolate', ['linear'], ['get', 'p50_speed_mph'], ...SPEED_COLOR_STOPS.flat()],
+  rampColor('p50_speed_mph'),
   NO_SPEED_COLOR,
 ];
 
@@ -362,6 +389,7 @@ interface SegmentLayersOptions {
   hoveredFilter?: ExpressionSpecification;
   /** Whether a segment is hovered, which fades the rest back. */
   dimmed: boolean;
+  speedColor: DataDrivenPropertyValueSpecification<string>;
   /** The halo mounts on hover, after the rest, so it needs this to land beneath them. */
   haloBeforeId: string;
   /** Drawn between the lines and their hitbox. */
@@ -381,6 +409,7 @@ const segmentLayers = ({
   hitboxFilter,
   hoveredFilter,
   dimmed,
+  speedColor,
   haloBeforeId,
   extra,
 }: SegmentLayersOptions): ReactElement[] => {
@@ -561,6 +590,13 @@ interface BusSpeedMapViewProps {
    * these straight from the clicked row. Requires routeFilter to also be set.
    */
   segmentStops?: SegmentStops;
+  /**
+   * The speed to draw, only for an archive carrying both, which the caller learns from
+   * onArchiveFields. Unset, each segment is drawn by the speed the archive has.
+   */
+  speedMeasure?: SpeedMeasure;
+  /** Hands back the properties the archive's segments can carry, once its metadata is read. */
+  onArchiveFields?: (pmtilesUrl: string, fields: string[]) => void;
 }
 
 export const BusSpeedMapView = ({
@@ -572,6 +608,8 @@ export const BusSpeedMapView = ({
   direction,
   routeFilter,
   segmentStops,
+  speedMeasure,
+  onArchiveFields,
 }: BusSpeedMapViewProps) => {
   const [hovered, setHovered] = useState<Hovered | undefined>();
   // The arrow layer only mounts once its image exists: maplibre drops a symbol whose icon is
@@ -628,6 +666,25 @@ export const BusSpeedMapView = ({
   // layers as each re-renders, in no fixed order.
   const [segmentLayersAdded, setSegmentLayersAdded] = useState(false);
   const stopsUrl = stopsKey && segmentLayersAdded ? `pmtiles://${stopsKey}` : undefined;
+
+  const speedColor = speedMeasure ? SPEED_COLORS[speedMeasure] : ARCHIVE_SPEED_COLOR;
+
+  // The archive maplibre reads, so this shares its header rather than fetching another.
+  useEffect(() => {
+    if (!onArchiveFields) return undefined;
+    let cancelled = false;
+    archiveFor(pmtilesUrl)
+      ?.getMetadata()
+      .then((metadata) => {
+        if (!cancelled)
+          onArchiveFields(pmtilesUrl, layerFieldNames(metadata, PMTILES_SOURCE_LAYER));
+      })
+      // Left to running speed, which every archive since the dwell layer has.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [pmtilesUrl, onArchiveFields]);
 
   // Kept as of the end of each zoom, for the route's own lines below.
   const [zoom, setZoom] = useState<number>();
@@ -1078,6 +1135,7 @@ export const BusSpeedMapView = ({
           hitboxFilter,
           hoveredFilter,
           dimmed: hovered?.kind === 'segment',
+          speedColor,
           haloBeforeId: stopsUrl ? BUS_STOPS_LAYER_ID : ROUTE_LAYER_IDS.casing,
         })}
       </Source>
@@ -1090,6 +1148,7 @@ export const BusSpeedMapView = ({
           hitboxFilter,
           hoveredFilter,
           dimmed: hovered?.kind === 'segment',
+          speedColor,
           haloBeforeId: stopsUrl ? BUS_STOPS_LAYER_ID : ROUTE_LAYER_IDS.casing,
           // Direction of travel, only once a route is picked: unfiltered, many routes share each
           // street and one route's inbound can run against another's, so arrows there would be
@@ -1253,7 +1312,11 @@ export const BusSpeedMapView = ({
             />
           )}
           {hovered.kind === 'segment' && (
-            <SegmentPopupContent segments={hovered.segments} period={period} />
+            <SegmentPopupContent
+              segments={hovered.segments}
+              period={period}
+              measure={speedMeasure}
+            />
           )}
         </Popup>
       )}

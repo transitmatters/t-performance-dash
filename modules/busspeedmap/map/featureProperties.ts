@@ -35,3 +35,15 @@ export const isBusStopProperties = (value: unknown): value is BusStopProperties 
 
 export const isStationProperties = (value: unknown): value is StationProperties =>
   isProperties(value) && hasStrings(value, ['stop_id', 'stop_name', 'lines', 'routes']);
+
+/**
+ * The property names a layer's features can carry, off the `vector_layers` tippecanoe writes into
+ * an archive's metadata. Empty if the metadata doesn't list the layer.
+ */
+export const layerFieldNames = (metadata: unknown, layerId: string): string[] => {
+  if (!isProperties(metadata) || !Array.isArray(metadata.vector_layers)) return [];
+  const layer: unknown = metadata.vector_layers.find(
+    (candidate: unknown) => isProperties(candidate) && candidate.id === layerId
+  );
+  return isProperties(layer) && isProperties(layer.fields) ? Object.keys(layer.fields) : [];
+};

@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import { getBusRouteDisplayName } from '../../common/constants/lines';
 import { useOption } from '../../common/hooks/useChartToggle';
 import { getBusSpeedMapRouteHref, usePageRoute } from '../../common/utils/router';
@@ -9,11 +10,13 @@ import {
   DEFAULT_LEADERBOARD_METRIC,
   DEFAULT_LEADERBOARD_VIEW_MODE,
   DEFAULT_PERIOD,
+  DEFAULT_SPEED_MEASURE,
   DEFAULT_TIME_BAND,
   DIRECTIONS,
   LEADERBOARD_METRICS,
   LEADERBOARD_VIEW_MODES,
   PERIODS,
+  SPEED_MEASURES,
   TIME_BANDS,
 } from './constants';
 import type {
@@ -22,9 +25,10 @@ import type {
   LeaderboardMetric,
   LeaderboardViewMode,
   Period,
+  SpeedMeasure,
   TimeBand,
 } from './types';
-import { directionAndDaysLabel, periodLabel } from './utils';
+import { directionAndDaysLabel, offersSpeedChoice, periodLabel } from './utils';
 
 // The speed map's and Rankings' filters. The header renders their controls and the pages read
 // them, so each is a hook over its URL param, like common/hooks/usePageFilters.ts.
@@ -37,6 +41,7 @@ const DAY_TYPE_OPTIONS = options(DAY_TYPES);
 const DIRECTION_OPTIONS = options(DIRECTIONS);
 const METRIC_OPTIONS = options(LEADERBOARD_METRICS);
 const VIEW_MODE_OPTIONS = options(LEADERBOARD_VIEW_MODES);
+const SPEED_MEASURE_OPTIONS = options(SPEED_MEASURES);
 const TIME_BAND_OPTIONS: [TimeBand, string][] = TIME_BANDS.map(({ key, label, hours }) => [
   key,
   key === 'all_day' ? label : `${label} · ${hours}`,
@@ -50,6 +55,31 @@ export const useTimeBand = () => useOption<TimeBand>(DEFAULT_TIME_BAND, TIME_BAN
 
 export const useDirection = () =>
   useOption<DirectionFilter>(DEFAULT_DIRECTION, DIRECTION_OPTIONS, 'direction');
+
+/** The speed the map draws, where the archive has both (see SPEED_MEASURES). */
+export const useSpeedMeasure = () =>
+  useOption<SpeedMeasure>(DEFAULT_SPEED_MEASURE, SPEED_MEASURE_OPTIONS, 'speed');
+
+/**
+ * The speed the map draws off `pmtilesUrl`, and the choice between the two, where it carries both.
+ * The map reads which it carries off the archive's metadata and hands them back through
+ * `onArchiveFields`. Until then, and for good where it has only one, `measure` is unset: each
+ * segment is read by the speed the archive has (see segmentSpeedMeasure).
+ */
+export const useSpeedMeasureChoice = (pmtilesUrl: string | undefined) => {
+  const speedMeasure = useSpeedMeasure();
+  const [archiveFields, setArchiveFields] = useState<{ url: string; fields: string[] }>();
+  const onArchiveFields = useCallback(
+    (url: string, fields: string[]) => setArchiveFields({ url, fields }),
+    []
+  );
+  const hasChoice =
+    archiveFields !== undefined &&
+    archiveFields.url === pmtilesUrl &&
+    offersSpeedChoice(archiveFields.fields);
+  const measure: SpeedMeasure | undefined = hasChoice ? speedMeasure.value : undefined;
+  return { measure, choice: hasChoice ? speedMeasure : undefined, onArchiveFields };
+};
 
 /** The speed map's direction and days in words, as "Outbound · Weekdays" (see directionAndDaysLabel). */
 export const useDirectionAndDays = () => {
