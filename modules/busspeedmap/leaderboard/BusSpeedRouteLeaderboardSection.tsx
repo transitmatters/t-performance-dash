@@ -5,7 +5,13 @@ import { ChartPlaceHolder } from '../../../common/components/graphics/ChartPlace
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { Button } from '../../../common/components/ui/button';
 import type { LeaderboardMetricConfig, Period } from '../types';
-import { groupLeaderboardByBusRoute, periodDateRange, rankAndSetAside } from '../utils';
+import {
+  groupLeaderboardByBusRoute,
+  periodDateRange,
+  poolSystemWide,
+  rankAndSetAside,
+  systemWideFigure,
+} from '../utils';
 import { BusSpeedRouteLeaderboard } from './BusSpeedRouteLeaderboard';
 import { LeaderboardSkeleton } from './LeaderboardSkeleton';
 
@@ -52,11 +58,24 @@ export const BusSpeedRouteLeaderboardSection = ({
 
   const hasMore = ranked.length > LEADERBOARD_PREVIEW_SIZE;
   const visible = showAll ? ranked : ranked.slice(0, LEADERBOARD_PREVIEW_SIZE);
+  const systemWide = systemWideFigure(
+    poolSystemWide(leaderboard.data, routes, dateRange.end_date),
+    metric
+  );
 
   return (
     <>
       {ranked.length > 0 ? (
-        <BusSpeedRouteLeaderboard data={visible} metric={metric} />
+        <BusSpeedRouteLeaderboard
+          data={visible}
+          metric={metric}
+          systemWide={
+            systemWide && {
+              entry: systemWide,
+              label: frequentRoutesOnly ? 'All frequent bus routes' : 'All MBTA bus routes',
+            }
+          }
+        />
       ) : (
         emptyNotice
       )}
