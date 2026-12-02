@@ -1,3 +1,4 @@
+import Color from 'color';
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
 import { DATE_FORMAT } from '../../common/constants/dates';
@@ -14,6 +15,8 @@ import {
   DWELL_SUMMARY_SIZE,
   MIN_DWELL_STOPS_PER_DAY,
   MIN_RUNNING_SPEED_SEGMENT_M,
+  NO_SPEED_COLOR,
+  SPEED_COLOR_STOPS,
 } from './constants';
 import type {
   BusDwellProperties,
@@ -191,6 +194,28 @@ export const formatSegmentSpeed = (
 ): string => {
   const speed = segmentSpeed(segment);
   return speed == null ? 'No speed' : `${speed.toFixed(1)} mph`;
+};
+
+/**
+ * The colour the map draws a segment in, for the swatch in its popup: the speed ramp read the way
+ * the map's linear `interpolate` reads it, clamped at either end, or grey with no speed.
+ */
+export const segmentSpeedColor = (
+  segment: Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph' | 'p50_speed_mph'>
+): string => {
+  const speed = segmentSpeed(segment);
+  if (speed == null) return NO_SPEED_COLOR;
+  const upper = SPEED_COLOR_STOPS.findIndex(([stop]) => speed <= stop);
+  if (upper === 0) return SPEED_COLOR_STOPS[0][1];
+  if (upper === -1) return SPEED_COLOR_STOPS[SPEED_COLOR_STOPS.length - 1][1];
+  const [[fromSpeed, fromColor], [toSpeed, toColor]] = [
+    SPEED_COLOR_STOPS[upper - 1],
+    SPEED_COLOR_STOPS[upper],
+  ];
+  return Color(fromColor)
+    .mix(Color(toColor), (speed - fromSpeed) / (toSpeed - fromSpeed))
+    .hex()
+    .toLowerCase();
 };
 
 const formatMiles = (meters: number): string => `${(meters / METERS_PER_MILE).toFixed(2)} mi`;
