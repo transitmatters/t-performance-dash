@@ -12,12 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../common/components/ui/select';
+import { Skeleton } from '../../../common/components/ui/skeleton';
 import { FREQUENT_BUS_ROUTE_IDS } from '../../../common/constants/lines';
 import { getBusRouteGroup } from '../../../common/utils/stations';
 import type { BusSpeedSegmentLeaderboardEntry, DayType, Period, TimeBand } from '../types';
 import { isKeyedByBand, isKeyedByDayType, selectSegmentLeaderboardEntries } from '../utils';
 import { BusSpeedSegmentLeaderboard } from './BusSpeedSegmentLeaderboard';
 import { BusSpeedSegmentMapDialog } from './BusSpeedSegmentMapDialog';
+import { LeaderboardSkeleton } from './LeaderboardSkeleton';
 
 const FREQUENT_BUS_ROUTES = new Set(FREQUENT_BUS_ROUTE_IDS);
 const LEADERBOARD_PREVIEW_SIZE = 50;
@@ -67,7 +69,19 @@ export const BusSpeedSegmentLeaderboardSection = ({
 
   const renderList = () => {
     if (!date) return <p>Select a date to load the rankings.</p>;
-    if (leaderboard.isLoading) return <ChartPlaceHolder />;
+    if (leaderboard.isLoading)
+      return (
+        <>
+          {/* The running-speed note: four lines on a phone, two on wider screens. */}
+          <div className="flex h-16 flex-col justify-around sm:h-8">
+            <Skeleton className="h-2.5 w-full" />
+            <Skeleton className="h-2.5 w-full" />
+            <Skeleton className="h-2.5 w-full sm:w-2/3" />
+            <Skeleton className="h-2.5 w-1/2 sm:hidden" />
+          </div>
+          <LeaderboardSkeleton variant="segment" rows={LEADERBOARD_PREVIEW_SIZE} />
+        </>
+      );
     // A date with no published file isn't a failure, it's just outside coverage.
     if (leaderboard.error instanceof BusSpeedDataUnavailableError)
       return <NoDataNotice isLineMetric />;
@@ -127,6 +141,8 @@ export const BusSpeedSegmentLeaderboardSection = ({
 
   return (
     <>
+      {/* Holds the route filter's place while it loads, so the list doesn't shift down under it. */}
+      {leaderboard.isLoading && <Skeleton className="h-7 w-36 self-start" />}
       {availableRoutes.length > 0 && (
         <div className="flex items-center gap-2 self-start text-sm">
           <span className="text-stone-600">Route</span>
