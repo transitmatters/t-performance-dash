@@ -1220,7 +1220,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs."
+            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together."
           },
           {
             "in": "query",
@@ -2661,7 +2661,7 @@
         "type": "array"
       },
       "ScheduledServiceParams": {
-        "description": "Parameters for the `/api/scheduledservice` endpoint.\n\nAttributes:\n    start_date: Start of date range.\n    end_date: End of date range.\n    route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`).\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
+        "description": "Parameters for the `/api/scheduledservice` endpoint.\n\nAttributes:\n    start_date: Start of date range.\n    end_date: End of date range.\n    route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`), or several comma-separated\n        route identifiers (e.g., `17,19`) to sum their service together.\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
         "properties": {
           "start_date": {
             "description": "Start of the date range, inclusive (YYYY-MM-DD).",
@@ -2676,7 +2676,7 @@
             "type": "string"
           },
           "route_id": {
-            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs.",
+            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together.",
             "title": "Route Id",
             "type": "string"
           },

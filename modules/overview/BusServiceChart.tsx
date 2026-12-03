@@ -8,6 +8,7 @@ import type { HoverCardContent } from '../../common/components/charts/hoverCard/
 import { ChartStack } from '../../common/components/charts/ChartStack';
 import { Notice } from '../../common/components/notices/Notice';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
+import { TrackingGapNotice } from '../../common/components/notices/TrackingGapNotice';
 import type { BusTripCounts } from '../../common/types/dataPoints';
 import type { TripTotals } from '../../common/utils/busTripCounts';
 import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
@@ -120,16 +121,6 @@ const VALUE_AXIS: ValueAxis = {
 };
 
 const HIDDEN_LEGEND = { visible: false };
-
-const TrackingGapNotice = ({ dropped, waived }: Pick<TripTotals, 'dropped' | 'waived'>) => (
-  <Notice variant="warning" title="Some of these may be tracking gaps">
-    <p>
-      {waived === 0 ? 'None' : `Only ${waived.toLocaleString()}`} of the {dropped.toLocaleString()}{' '}
-      trips with no recorded stops {waived === 1 ? 'has' : 'have'} an MBTA waiver. Buses that ran
-      without tracking may make this rate too high.
-    </p>
-  </Notice>
-);
 
 const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: string }) => {
   const { days, end, current } = summary;

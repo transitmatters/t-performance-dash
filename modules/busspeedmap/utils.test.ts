@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
 import { getBusRouteGroup } from '../../common/utils/stations';
-import { LEADERBOARD_METRICS, MIN_SCHEDULED_TRIPS } from './constants';
+import {
+  LEADERBOARD_METRICS,
+  MIN_SCHEDULED_TRIPS,
+  NO_SPEED_COLOR,
+  SPEED_COLOR_STOPS,
+} from './constants';
 import type {
   BusDwellProperties,
   BusSpeedSegmentLeaderboardEntry,
@@ -30,6 +35,7 @@ import {
   segmentDistanceAndTime,
   segmentDwell,
   segmentSpeed,
+  segmentSpeedColor,
   segmentSpeedRange,
   sharedRouteKeys,
   stepPeriod,
@@ -105,6 +111,26 @@ describe('segmentSpeed', () => {
 
   it('formats to a tenth', () => {
     expect(formatSegmentSpeed({ p50_running_speed_mph: 16 })).toBe('16.0 mph');
+  });
+});
+
+describe('segmentSpeedColor', () => {
+  it('reads the ramp the way the map does, clamped at either end', () => {
+    const [[slowest, slowColor], [nextSpeed, nextColor]] = SPEED_COLOR_STOPS;
+    const [fastest, fastColor] = SPEED_COLOR_STOPS[SPEED_COLOR_STOPS.length - 1];
+    expect(segmentSpeedColor({ p50_running_speed_mph: slowest - 2 })).toBe(slowColor);
+    expect(segmentSpeedColor({ p50_running_speed_mph: nextSpeed })).toBe(nextColor);
+    expect(segmentSpeedColor({ p50_running_speed_mph: fastest + 10 })).toBe(fastColor);
+  });
+
+  it('mixes between neighbouring stops', () => {
+    // Halfway from #a50026 to #f46d43.
+    expect(segmentSpeedColor({ p50_running_speed_mph: 6.5 })).toBe('#cd3735');
+  });
+
+  it('falls back to the older speed, then to grey', () => {
+    expect(segmentSpeedColor({ p50_speed_mph: 4 })).toBe(SPEED_COLOR_STOPS[0][1]);
+    expect(segmentSpeedColor({})).toBe(NO_SPEED_COLOR);
   });
 });
 

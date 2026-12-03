@@ -9,7 +9,6 @@ import type { MapLayerMouseEvent, MapRef } from 'react-map-gl/maplibre';
 import type {
   DataDrivenPropertyValueSpecification,
   ExpressionSpecification,
-  FilterSpecification,
   MapGeoJSONFeature,
   Map as MaplibreMap,
 } from 'maplibre-gl';
@@ -140,6 +139,7 @@ const ARCHIVE_LAYER_IDS = {
   halo: 'bus-speed-hover-halo',
   casing: CASING_LAYER_ID,
   lines: 'bus-speed-lines',
+  hovered: 'bus-speed-hovered-lines',
   hitbox: HITBOX_LAYER_ID,
 };
 
@@ -150,6 +150,7 @@ const ROUTE_LAYER_IDS = {
   halo: 'bus-speed-route-hover-halo',
   casing: 'bus-speed-route-casing',
   lines: 'bus-speed-route-lines',
+  hovered: 'bus-speed-route-hovered-lines',
   hitbox: 'bus-speed-route-hitbox',
 };
 
@@ -209,6 +210,17 @@ const lineDashes: DataDrivenPropertyValueSpecification<number[]> = [
 ];
 const casingWidth = zoomWidth(3.5, 5.5, 8);
 const hoverHaloWidth = zoomWidth(7, 11, 16);
+/** The hovered segment, redrawn a touch wider than the rest so it reads as the one picked out. */
+const hoveredLineWidth = zoomWidth(2.5, 4.5, 7.5);
+/**
+ * Every other segment fades back while one is hovered, so the hovered one stands out where several
+ * cross or run side by side. A constant rather than an expression on the hovered segment: changing
+ * a data-driven paint value makes maplibre lay every tile out again, on each mouse move.
+ */
+const DIMMED_SEGMENT_OPACITY = 0.35;
+const OPACITY_TRANSITION = { duration: 150, delay: 0 };
+/** A filter no feature passes, for the hovered layer with nothing hovered. */
+const NO_FEATURES: ExpressionSpecification = ['boolean', false];
 
 /** Below this the segments are too short and dense for arrows to read as anything but noise. */
 const ARROWS_MIN_ZOOM = 13;
@@ -345,9 +357,11 @@ interface SegmentLayersOptions {
   /** The archive's layer, or none for a GeoJSON source. */
   sourceLayer?: string;
   zooms: { minzoom: number } | { maxzoom: number };
-  filter: FilterSpecification;
-  hitboxFilter: FilterSpecification;
-  hoveredFilter?: FilterSpecification;
+  filter: ExpressionSpecification;
+  hitboxFilter: ExpressionSpecification;
+  hoveredFilter?: ExpressionSpecification;
+  /** Whether a segment is hovered, which fades the rest back. */
+  dimmed: boolean;
   /** The halo mounts on hover, after the rest, so it needs this to land beneath them. */
   haloBeforeId: string;
   /** Drawn between the lines and their hitbox. */
@@ -366,9 +380,11 @@ const segmentLayers = ({
   filter,
   hitboxFilter,
   hoveredFilter,
+  dimmed,
   haloBeforeId,
   extra,
 }: SegmentLayersOptions): ReactElement[] => {
+  const opacity = dimmed ? DIMMED_SEGMENT_OPACITY : 1;
   const shared = { ...(sourceLayer && { 'source-layer': sourceLayer }), ...zooms };
   return [
     // A glow around the hovered segment, beneath the stop dots and every segment layer so it
@@ -394,7 +410,12 @@ const segmentLayers = ({
       {...shared}
       filter={filter}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': 'rgba(0, 0, 0, 0.35)', 'line-width': casingWidth }}
+      paint={{
+        'line-color': 'rgba(0, 0, 0, 0.35)',
+        'line-width': casingWidth,
+        'line-opacity': opacity,
+        'line-opacity-transition': OPACITY_TRANSITION,
+      }}
     />,
     <Layer
       key={ids.lines}
@@ -406,6 +427,23 @@ const segmentLayers = ({
       paint={{
         'line-color': speedColor,
         'line-width': lineWidth,
+        'line-dasharray': lineDashes,
+        'line-opacity': opacity,
+        'line-opacity-transition': OPACITY_TRANSITION,
+      }}
+    />,
+    // The hovered segment again, at full strength above the faded rest. Always mounted, so it
+    // keeps its place in the stack rather than landing on top of the stops and arrows on hover.
+    <Layer
+      key={ids.hovered}
+      id={ids.hovered}
+      type="line"
+      {...shared}
+      filter={hoveredFilter ? ['all', filter, hoveredFilter] : NO_FEATURES}
+      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+      paint={{
+        'line-color': speedColor,
+        'line-width': hoveredLineWidth,
         'line-dasharray': lineDashes,
       }}
     />,
@@ -1039,6 +1077,7 @@ export const BusSpeedMapView = ({
           filter,
           hitboxFilter,
           hoveredFilter,
+          dimmed: hovered?.kind === 'segment',
           haloBeforeId: stopsUrl ? BUS_STOPS_LAYER_ID : ROUTE_LAYER_IDS.casing,
         })}
       </Source>
@@ -1050,6 +1089,7 @@ export const BusSpeedMapView = ({
           filter,
           hitboxFilter,
           hoveredFilter,
+          dimmed: hovered?.kind === 'segment',
           haloBeforeId: stopsUrl ? BUS_STOPS_LAYER_ID : ROUTE_LAYER_IDS.casing,
           // Direction of travel, only once a route is picked: unfiltered, many routes share each
           // street and one route's inbound can run against another's, so arrows there would be

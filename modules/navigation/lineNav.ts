@@ -8,15 +8,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { pickBy } from '@lodash-utils';
 import type { Page, PageMetadata } from '../../common/constants/pages';
-import {
-  ALL_PAGES,
-  BUS_OVERVIEW,
-  COMMUTER_RAIL_OVERVIEW,
-  FERRY_OVERVIEW,
-  LINE_PAGES,
-  NAV_TRIP_PAGES,
-  OVERVIEW_PAGE,
-} from '../../common/constants/pages';
+import { ALL_PAGES, LINE_PAGES } from '../../common/constants/pages';
 import { FERRY_DEFAULTS } from '../../common/state/defaults/dateDefaults';
 import type { Line } from '../../common/types/lines';
 import type { QueryParams, Route } from '../../common/types/router';
@@ -58,26 +50,9 @@ export const lineIcon = (line: Line): IconDefinition => {
   }
 };
 
-/** The pages each mode actually supports. Modes differ, so this is per-line rather than shared. */
-export const pagesForLine = (line: Line): PageMetadata[] => {
-  const forThisLine = LINE_PAGES.filter((page) => page.lines.includes(line));
-  switch (line) {
-    case 'line-bus':
-      return [...BUS_OVERVIEW, ...NAV_TRIP_PAGES];
-    case 'line-commuter-rail':
-      return [
-        ...COMMUTER_RAIL_OVERVIEW,
-        ...forThisLine.filter((page) => !COMMUTER_RAIL_OVERVIEW.includes(page)),
-        ...NAV_TRIP_PAGES,
-      ];
-    case 'line-ferry':
-      return [...FERRY_OVERVIEW, ...NAV_TRIP_PAGES];
-    case 'line-RIDE':
-      return forThisLine;
-    default:
-      return [...OVERVIEW_PAGE, ...forThisLine, ...NAV_TRIP_PAGES];
-  }
-};
+/** The pages a line supports, in the same order for every mode. */
+export const pagesForLine = (line: Line): PageMetadata[] =>
+  LINE_PAGES.filter((page) => page.lines.includes(line));
 
 const FERRY_ENTRY_PATH = '/ferry/trips/single/';
 const RIDE_ENTRY_PATH = '/the-ride/ridership/';
