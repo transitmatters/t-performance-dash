@@ -15,6 +15,8 @@ import type { DelayRow } from '../reasonSeries';
 import {
   type DelayAgg,
   AGG_PERIOD,
+  DELAY_BAR,
+  alignDelayYAxis,
   barAxisBounds,
   delayAxisTicks,
   delayPeriodTitle,
@@ -55,23 +57,22 @@ export const DelayTotalBars = ({
   const totals = data.map((point) => point.total_delay_time);
   const reason = focus ? REASON_BY_KEY[focus] : null;
 
-  const bar = { barPercentage: 0.9, categoryPercentage: 1, borderRadius: 2 };
   const datasets = reason
     ? [
         {
-          ...bar,
+          ...DELAY_BAR,
           label: reasonLabel(reason, line),
           backgroundColor: reasonFill(reason.key),
           data: data.map((point) => point[reason.key]),
         },
         {
-          ...bar,
+          ...DELAY_BAR,
           label: 'Everything else',
           backgroundColor: hexWithAlpha(lineColor, 0.3),
           data: data.map((point, index) => Math.max(0, totals[index] - point[reason.key])),
         },
       ]
-    : [{ ...bar, label: 'Time delayed', backgroundColor: lineColor, data: totals }];
+    : [{ ...DELAY_BAR, label: 'Time delayed', backgroundColor: lineColor, data: totals }];
 
   return (
     <ChartStack className={fill ? 'h-full' : undefined}>
@@ -144,6 +145,7 @@ export const DelayTotalBars = ({
               y: {
                 stacked: true,
                 min: 0,
+                afterFit: alignDelayYAxis,
                 border: { display: false },
                 grid: { color: chartTheme.grid },
                 ticks: { color: chartTheme.tick, ...delayAxisTicks(Math.max(0, ...totals)) },

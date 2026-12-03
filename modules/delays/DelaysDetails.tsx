@@ -24,8 +24,10 @@ const STACK_MODE_OPTIONS: ['minutes' | 'share', string][] = [
 export function DelaysDetails() {
   const { line } = useLinePage();
   const { startDate, endDate } = useDateRange();
-  const { alertDelays, agg, period, isActual, delayData, series, rangeData, rangeQueries } =
-    useDelays(startDate, endDate);
+  const { alertDelays, agg, period, delayData, series, rangeData, rangeQueries } = useDelays(
+    startDate,
+    endDate
+  );
 
   const { focus, setFocus } = useFocusedReason();
   const { value: stackMode, control: stackModeControl } = useChartToggle(
@@ -38,26 +40,9 @@ export function DelaysDetails() {
     <>
       <ChartPageDiv>
         {rangeData && <DelayStats data={rangeData} agg={agg} line={line} />}
+        {/* First, so the two charts over time sit together and a cause clicked here shows right below (#1712) */}
         <Widget
-          title="How much delay"
-          subtitle={
-            isActual
-              ? `Minutes a delay alert was up, per ${period}`
-              : `Minutes delayed per ${period}, from rider alerts`
-          }
-          ready={[alertDelays]}
-        >
-          <DelayTotalBars
-            data={delayData ?? []}
-            startDate={startDate}
-            endDate={endDate}
-            agg={agg}
-            focus={focus}
-          />
-        </Widget>
-        <Widget
-          title="What caused it"
-          subtitle="Total for these dates. Click a cause to see it in the chart above."
+          title="Total delay by cause"
           ready={rangeQueries}
           action={
             focus && (
@@ -79,13 +64,17 @@ export function DelaysDetails() {
             onFocus={setFocus}
           />
         </Widget>
+        <Widget title={`Delay per ${period}`} ready={[alertDelays]}>
+          <DelayTotalBars
+            data={delayData ?? []}
+            startDate={startDate}
+            endDate={endDate}
+            agg={agg}
+            focus={focus}
+          />
+        </Widget>
         <Widget
-          title="How the causes changed"
-          subtitle={
-            stackMode === 'share'
-              ? `Detail: each ${period} as a share of all delay time. Periods with very little delay are left blank.`
-              : `Detail: each cause over time, in minutes per ${period}`
-          }
+          title={`Delays by cause per ${period}`}
           ready={[alertDelays]}
           action={stackModeControl}
         >
@@ -130,6 +119,11 @@ export function DelaysDetails() {
               Commuter Rail alerts are about individual trains and stay up until that train finishes
               its trip, so for Commuter Rail we use the stated delay, which is how far behind
               schedule the train ran.
+            </p>
+            <p className="mt-2">
+              In the "% of total" view, a day, week or month with very little delay (under 5% of a
+              typical one) is left blank, since a few minutes say little about the mix of causes.
+              Hover over it to see the causes it had.
             </p>
           </div>
           <div>

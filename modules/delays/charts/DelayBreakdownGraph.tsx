@@ -1,10 +1,9 @@
 import { useRef } from 'react';
-import { Line } from '@chartjs-components';
+import { Bar } from '@chartjs-components';
 import { round } from '@lodash-utils';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
-import dayjs from 'dayjs';
 
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
@@ -17,14 +16,14 @@ import { DelaysEmbedButton } from '../DelaysEmbedButton';
 import type { LineDelays } from '../../../common/types/delays';
 import {
   type DelayAgg,
-  axisStart,
+  DELAY_BAR,
+  alignDelayYAxis,
+  barAxisBounds,
   delayAxisTicks,
   delayPeriodTitle,
   delayTimeAxis,
   formatDelay,
 } from '../format';
-import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
-import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
 import type { ReasonSeries } from '../reasonSeries';
 import { hasShare, minShareMinutes, periodTotals, shareValues } from '../reasonSeries';
 import { hideZeroUnlessAllZero } from '../../../common/components/charts/hoverCard/external';
@@ -61,21 +60,7 @@ export const DelayBreakdownGraph = ({
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.date);
   const isShare = mode === 'share';
-  // An embed has no cause list beside it to read the colors from, so it always takes the legend.
-  const showLegend = isMobile || fill;
   const timeAxis = delayTimeAxis(agg);
-
-  // ISO date strings sort chronologically
-  const sortedDates = [...labels].toSorted();
-  const remainingBlocks = getRemainingBlockAnnotation(
-    sortedDates.length
-      ? dayjs(sortedDates[sortedDates.length - 1]).format(DATE_FORMAT)
-      : TODAY.format(DATE_FORMAT)
-  );
-  const earlierBlocks = getRemainingBlockAnnotation(
-    undefined,
-    sortedDates.length ? dayjs(sortedDates[0]).format(DATE_FORMAT) : undefined
-  );
 
   const totals = periodTotals(data);
   const floor = minShareMinutes(totals);
@@ -86,8 +71,9 @@ export const DelayBreakdownGraph = ({
 
   return (
     <ChartStack className={fill ? 'h-full' : undefined}>
-      <ChartDiv isMobile={isMobile} fill={fill}>
-        <Line
+      {/* Taller than the delay chart above by about its legend, so the bars come out as tall */}
+      <ChartDiv isMobile={isMobile} fill={fill} height={isMobile ? 'h-80' : 'h-72'}>
+        <Bar
           id={`breakdownDelay-${mode}-${linePath}`}
           role="img"
           aria-label={summary}
@@ -95,18 +81,13 @@ export const DelayBreakdownGraph = ({
           ref={ref}
           data={{
             labels,
-            datasets: series.map((layer, index) => ({
+            datasets: series.map((layer) => ({
+              ...DELAY_BAR,
               label: layer.label,
-              borderColor: 'rgba(255,255,255,0.55)',
-              borderWidth: 0.75,
               backgroundColor: layer.fill,
-              pointRadius: 0,
-              pointHoverRadius: 6,
-              pointBorderWidth: 0,
-              pointHoverBackgroundColor: layer.color,
-              stepped: true,
-              // Fill to the layer below; filling to zero lets the top layer cover the rest
-              fill: index === 0 ? 'origin' : '-1',
+              // A hairline in the card's color between the causes in a bar, so two close colors stay apart
+              borderColor: chartTheme.surface,
+              borderWidth: { top: 1, right: 0, bottom: 0, left: 0 },
               data: isShare ? shareValues(layer.values, totals, floor) : layer.values,
             })),
           }}
@@ -143,10 +124,10 @@ export const DelayBreakdownGraph = ({
                   },
                 },
               },
-              // The cause list is the color key on wider screens; on a phone and in an embed a legend
-              // stands in. It never filters: the cause list is the only filter.
+              // The cause list sits at the top of the page, two cards up, so the chart keeps its own
+              // color key. It never filters: the cause list is the only filter.
               legend: {
-                display: showLegend,
+                display: true,
                 position: 'bottom',
                 onClick: () => undefined,
                 labels: {
@@ -159,9 +140,6 @@ export const DelayBreakdownGraph = ({
                 display: showTitle,
                 text: '',
               },
-              annotation: {
-                annotations: [...earlierBlocks, ...remainingBlocks],
-              },
             },
             scales: {
               y: {
@@ -169,6 +147,7 @@ export const DelayBreakdownGraph = ({
                 min: 0,
                 // Chart.js treats undefined as unset, falling back to its defaults
                 max: isShare ? 100 : undefined,
+                afterFit: alignDelayYAxis,
                 display: true,
                 border: { display: false },
                 grid: { color: chartTheme.grid },
@@ -185,9 +164,10 @@ export const DelayBreakdownGraph = ({
                 },
               },
               x: {
-                min: axisStart(data, startDate),
-                max: endDate,
+                stacked: true,
                 type: 'time',
+                ...barAxisBounds(data, startDate, endDate, agg),
+                offset: false,
                 // Vertical rules add noise without helping readers compare values.
                 grid: { display: false },
                 border: { color: chartTheme.axisBorder },

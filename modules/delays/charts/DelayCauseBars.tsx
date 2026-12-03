@@ -20,7 +20,7 @@ interface DelayCauseBarsProps {
   startDate: string;
   endDate: string;
   focus: DelayReasonKey | null;
-  /** Clicking a cause highlights it in the total chart. An embed has no total chart, so leaves it out. */
+  /** Clicking a cause highlights it in the total chart below. An embed has no total chart, so leaves it out. */
   onFocus?: (key: DelayReasonKey | null) => void;
   /** Fill the parent's height and leave out the buttons, as an embed does. */
   fill?: boolean;
@@ -84,7 +84,7 @@ export const DelayCauseBars = ({
         ? [
             key === focus
               ? 'Click to clear the highlight'
-              : 'Click to highlight it in the chart above',
+              : 'Click to highlight it in the chart below',
           ]
         : [],
     };
@@ -180,20 +180,27 @@ export const DelayCauseBars = ({
                 aria-pressed={focus === row.key}
                 onClick={() => onFocus(focus === row.key ? null : row.key)}
               >
-                Highlight {row.label} in the chart above
+                Highlight {row.label} in the chart below
               </button>
             </li>
           ))}
         </ul>
       )}
-      <ChartActions
-        datasetName="delay-causes"
-        chartRef={ref}
-        startDate={startDate}
-        endDate={endDate}
-        chartSubtitle="Total for these dates"
-        embed={<DelaysEmbedButton chart="causes" />}
-      />
+      <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1">
+        {onFocus && (
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            Click a cause to see it in the chart below.
+          </p>
+        )}
+        <ChartActions
+          className="ml-auto"
+          datasetName="delay-causes"
+          chartRef={ref}
+          startDate={startDate}
+          endDate={endDate}
+          embed={<DelaysEmbedButton chart="causes" />}
+        />
+      </div>
     </ChartStack>
   );
 };
