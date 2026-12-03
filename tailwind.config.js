@@ -5,9 +5,6 @@ import { BREAKPOINTS } from './common/constants/breakpoints.js';
 export default {
   content: ['./common/**/*.{js,ts,jsx,tsx}', './modules/**/*.{js,ts,jsx,tsx}'],
   darkMode: 'class',
-  future: {
-    hoverOnlyWhenSupported: true,
-  },
   theme: {
     screens: BREAKPOINTS,
     fontFamily: {

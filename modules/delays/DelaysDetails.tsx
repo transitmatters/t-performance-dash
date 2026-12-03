@@ -150,43 +150,35 @@ export function DelaysDetails() {
           <div>
             <h4 className="font-semibold">Example alerts</h4>
             <blockquote className="my-2 border-s-4 border-gray-300 bg-gray-50 p-4 dark:border-gray-500 dark:bg-gray-800">
-              <span className="animate-text bg-clip-text text-mbta-blue shadow-none transition-shadow duration-300">
-                Blue Line
-              </span>
-              : Delays of about{' '}
-              <span className="animate-text bg-linear-to-r from-red-500 to-blue-500 bg-clip-text font-semibold text-transparent shadow-none transition-shadow duration-300">
+              <span className="bg-clip-text text-mbta-blue">Blue Line</span>: Delays of about{' '}
+              <span className="bg-linear-to-r from-red-500 to-blue-500 bg-clip-text font-semibold text-transparent">
                 20 minutes
               </span>{' '}
               due to a{' '}
-              <span className="animate-text bg-yellow-400 bg-clip-text font-semibold text-transparent shadow-none transition-shadow duration-300">
+              <span className="bg-yellow-400 bg-clip-text font-semibold text-transparent">
                 power issue
               </span>{' '}
               near wood island. Some trains may hold at stations.
             </blockquote>
             <blockquote className="my-2 border-s-4 border-gray-300 bg-gray-50 p-4 dark:border-gray-500 dark:bg-gray-800">
-              <span className="animate-text bg-clip-text text-mbta-orange shadow-none transition-shadow duration-300">
-                Orange Line
-              </span>
-              : Delays of about{' '}
-              <span className="animate-text bg-linear-to-r from-red-500 to-blue-500 bg-clip-text font-semibold text-transparent shadow-none transition-shadow duration-300">
+              <span className="bg-clip-text text-mbta-orange">Orange Line</span>: Delays of about{' '}
+              <span className="bg-linear-to-r from-red-500 to-blue-500 bg-clip-text font-semibold text-transparent">
                 10 minutes
               </span>{' '}
               due to a{' '}
-              <span className="animate-text bg-red-500 bg-clip-text font-semibold text-transparent shadow-none transition-shadow duration-300">
+              <span className="bg-red-500 bg-clip-text font-semibold text-transparent">
                 disabled train
               </span>{' '}
               at Northeastern.
             </blockquote>
             <blockquote className="my-2 border-s-4 border-gray-300 bg-gray-50 p-4 dark:border-gray-500 dark:bg-gray-800">
-              <span className="animate-text bg-clip-text text-mbta-green shadow-none transition-shadow duration-300">
-                Green Line D Branch
-              </span>
-              : Delays of about{' '}
-              <span className="animate-text bg-linear-to-r from-red-500 to-blue-500 bg-clip-text font-semibold text-transparent shadow-none transition-shadow duration-300">
+              <span className="bg-clip-text text-mbta-green">Green Line D Branch</span>: Delays of
+              about{' '}
+              <span className="bg-linear-to-r from-red-500 to-blue-500 bg-clip-text font-semibold text-transparent">
                 10 minutes
               </span>{' '}
               eastbound due to a maintenance train{' '}
-              <span className="animate-text bg-yellow-400 bg-clip-text font-semibold text-transparent shadow-none transition-shadow duration-300">
+              <span className="bg-yellow-400 bg-clip-text font-semibold text-transparent">
                 inspecting the overhead
               </span>{' '}
               between riverside and kenmore.

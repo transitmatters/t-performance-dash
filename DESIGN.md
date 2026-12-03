@@ -309,10 +309,18 @@ A small filled circle (10 / 14 / 16px) in the line's color. It identifies a line
 
 ### Motion
 
-- **Arrival (`.tm-reveal`):** Rows that carry fresh data rise 8px and fade in over 420ms, staggered 60ms apart (`--reveal-index`), so a list arrives one stop at a time.
+Motion has a job (feedback, where something came from, or a change of state) or it isn't there. Anything people do many times a day, or trigger from the keyboard, happens at once.
+
+- **One curve:** Everything eases out on `--ease-smooth-out`, `cubic-bezier(0.22, 1, 0.36, 1)`. It's also Tailwind's default transition curve, so every `transition-*` utility uses it. Nothing eases in.
+- **Arrival (`.tm-reveal`):** Rows that carry fresh data rise 8px and fade in over 250ms, staggered 30ms apart (`--reveal-index`), so a list arrives one stop at a time.
 - **Fill-in (`.tm-fade-in`):** A value replacing its placeholder fades in over 200ms without moving.
-- **Overlays:** Open in 250ms and close in 150ms on `cubic-bezier(0.22, 1, 0.36, 1)`.
-- All of these are disabled under `prefers-reduced-motion`.
+- **Overlays:** Popovers, menus, selects, and tooltips grow from their trigger (from 95% scale, never 0), dialogs from center. They open in 250ms (tooltips 150ms) and close in 150ms. They enter with CSS transitions (`@starting-style`), not keyframes, so reopening one mid-close picks up from where it is. Tooltips wait 500ms the first time, then neighbors open at once.
+- **Pills:** The tab and segmented-control pill slides in 180ms (`--duration-slide`).
+- **Press:** Buttons, toggles, tabs, sidebar items, and scoreboard cells shrink to 97% while pressed.
+- **Instant:** Charts redraw without animating (the home hero's one-time draw-in is the exception). The command palette (⌘K, `/`) and the sidebar collapse (⌘B) snap.
+- **Only transform and opacity:** Motion animates `transform`, `translate`, `scale`, and `opacity`, never layout. The chart hover card follows the pointer with `translate`.
+- **Hover** styles apply only to a fine pointer that can hover, so taps never leave one stuck.
+- **Reduced motion** cuts travel but keeps fades. Rows fade in without rising, overlays (`.tm-overlay`) fade without zooming or sliding, and hover scales, the accordion, and number rolls stop.
 
 ## Do's and Don'ts
 

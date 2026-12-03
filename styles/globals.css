@@ -6,6 +6,27 @@
 */
 @custom-variant dark (&:is(.dark *));
 
+/* Hover styles only for a real mouse or trackpad, so a tap never leaves one stuck on. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  /* Every transition-* utility eases out on the same curve as the motion tokens below. */
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A quicker turn makes the same wait feel shorter. */
+  --animate-spin: spin 0.7s linear infinite;
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
 @config '../tailwind.config.js';
 
 /*
@@ -106,14 +127,13 @@
   --sidebar-border: #46453f;
   --sidebar-ring: #a8a29e;
 
-  --duration-quick: 150ms; /* modal/dropdown close */
-  --duration-fast: 250ms; /* modal/dropdown open, tabs sliding */
-  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1); /* modal/dropdown open + close */
-  --tabs-dur: 250ms;
-  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-reveal: 420ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1); /* everything that enters, leaves, or slides */
+  --duration-quick: 150ms; /* overlay close, tooltips */
+  --duration-slide: 180ms; /* tab and segmented-control pills */
+  --duration-fast: 250ms; /* overlay open */
+  --duration-reveal: 250ms;
   --duration-fade-in: 200ms;
-  --stagger-step: 60ms;
+  --stagger-step: 30ms;
 }
 
 [data-line='line-red'],
@@ -372,9 +392,21 @@ a {
   animation: tm-fade-in var(--duration-fade-in) var(--ease-smooth-out) both;
 }
 
+/*
+  Reduced motion cuts travel but keeps fades: rows fade in without rising or staggering, and
+  overlays (marked .tm-overlay) fade without zooming or sliding.
+*/
 @media (prefers-reduced-motion: reduce) {
-  .tm-reveal,
-  .tm-fade-in {
-    animation: none;
+  .tm-reveal {
+    animation-name: tm-fade-in;
+    animation-duration: var(--duration-fade-in);
+    animation-delay: 0s;
+  }
+
+  .tm-overlay {
+    transition-property: opacity;
+    --tw-exit-scale: 1;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
   }
 }

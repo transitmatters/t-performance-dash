@@ -99,7 +99,7 @@ export const ButtonGroup: <T extends string, K extends string>(
       <span
         ref={pillRef}
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 z-0 h-0 w-0 rounded-lg bg-(--line-color) transition-[transform,width] duration-(--tabs-dur) ease-(--tabs-ease) motion-reduce:transition-none"
+        className="pointer-events-none absolute top-0 left-0 z-0 h-0 w-0 rounded-lg bg-(--line-color) transition-[transform,width] duration-(--duration-slide) ease-(--ease-smooth-out) motion-reduce:transition-none"
       />
       <ToggleGroup
         type="single"
