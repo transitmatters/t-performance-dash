@@ -96,9 +96,12 @@ export const getMonthlyDelta = (points: DatedValue[], reducer: Reducer): Monthly
   return { thisMonth, priorMonth, delta, percentChange };
 };
 
-/** One reduced value per calendar month, oldest to newest — sparkline input. */
-export const getMonthlyTrend = (points: DatedValue[], reducer: Reducer): number[] =>
-  bucketByCalendarMonth(points).map((bucket) => reduce(bucket.values, reducer));
+/** One reduced value per calendar month (dated the 1st), oldest to newest — sparkline input. */
+export const getMonthlyTrend = (points: DatedValue[], reducer: Reducer): DatedValue[] =>
+  bucketByCalendarMonth(points).map((bucket) => ({
+    date: bucket.month,
+    value: reduce(bucket.values, reducer),
+  }));
 
 export interface WindowDelta {
   current: number;

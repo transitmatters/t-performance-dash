@@ -14,7 +14,7 @@ import type { TripTotals } from '../../common/utils/busTripCounts';
 import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
 import { groupByCalendarMonth, splitTrailingWindows } from '../../common/utils/dateAggregation';
 import { formatPercent } from '../../common/utils/percent';
-import { deltaSentimentFor } from './scorecardUtils';
+import { deltaSentimentFor, lastTrendMonths } from './scorecardUtils';
 import type { ScorecardRow } from './types';
 
 /** A bus route's service, from LAMP's trip counts (see TripTotals). */
@@ -84,8 +84,11 @@ export const buildBusServiceRow = (
   const currentValue = deliveredPct(current);
   const delta = prior ? currentValue - deliveredPct(prior) : null;
   const sentiment = deltaSentimentFor(delta, prior ? noiseBand(current, prior) : 0, true);
-  const trend = groupByCalendarMonth(weekly.filter(hasTripCounts)).map(({ items }) =>
-    deliveredPct(sumTrips(items))
+  const trend = lastTrendMonths(
+    groupByCalendarMonth(weekly.filter(hasTripCounts)).map(({ month, items }) => ({
+      date: month,
+      value: deliveredPct(sumTrips(items)),
+    }))
   );
 
   return {
