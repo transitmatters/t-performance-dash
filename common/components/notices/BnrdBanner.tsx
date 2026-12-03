@@ -99,7 +99,7 @@ export const BnrdBanner = ({ busRoute }: BnrdBannerProps) => {
 
   if (isBNRDRoute(busRoute)) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-card px-4 py-3 text-card-foreground ring-1 ring-foreground/10">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-card px-4 py-3 text-card-foreground ring-1 ring-foreground/10">
         <FontAwesomeIcon
           icon={faCircleExclamation}
           className="mt-0.5 h-4 w-4 shrink-0 self-start text-muted-foreground"

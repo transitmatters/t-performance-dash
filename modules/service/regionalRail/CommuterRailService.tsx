@@ -166,7 +166,7 @@ export function CommuterRailService() {
             </Widget>
             <Widget
               title="Hours with a train every 30 minutes"
-              subtitle={`Of the ${SPAN_HOURS} hours from 5am to 1am, on a ${day} · higher is better`}
+              subtitle={`Of the ${SPAN_HOURS} hours from 5am to 1am, on a ${day}`}
               ready={ready}
             >
               <ScorecardGraph
@@ -186,7 +186,7 @@ export function CommuterRailService() {
             </Widget>
             <Widget
               title="Longest wait between trains"
-              subtitle={`${WAIT_WINDOWS[wait]}, on a ${day} · lower is better`}
+              subtitle={`${WAIT_WINDOWS[wait]}, on a ${day}`}
               ready={ready}
               action={waitControl}
             >

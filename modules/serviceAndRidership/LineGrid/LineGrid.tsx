@@ -177,7 +177,7 @@ export const LineGrid = (props: Props) => {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-2 rounded-xl py-10 text-sm text-muted-foreground ring-1 ring-foreground/10">
+        <div className="flex flex-col items-center gap-2 rounded-md py-10 text-sm text-muted-foreground ring-1 ring-foreground/10">
           No routes or lines match.
           <Button
             variant="outline"

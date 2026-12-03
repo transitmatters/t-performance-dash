@@ -33,7 +33,7 @@ export const PokeySchleppieAwardBanner = ({ busRoute }: PokeySchleppieAwardBanne
   }
 
   return (
-    <div className="flex items-start gap-x-3 rounded-xl bg-card px-4 py-3 text-card-foreground ring-1 ring-foreground/10">
+    <div className="flex items-start gap-x-3 rounded-md bg-card px-4 py-3 text-card-foreground ring-1 ring-foreground/10">
       <FontAwesomeIcon
         icon={faTrophy}
         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"

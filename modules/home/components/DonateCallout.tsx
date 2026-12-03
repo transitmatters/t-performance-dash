@@ -4,7 +4,7 @@ import { DONATE_URL } from '../../../common/utils/constants';
 export const DonateCallout = () => (
   <section
     aria-labelledby="donate-title"
-    className="flex flex-col gap-4 rounded-xl bg-tm-red px-6 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8"
+    className="flex flex-col gap-4 rounded-md bg-tm-red px-6 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8"
   >
     <div className="flex max-w-2xl flex-col gap-1">
       <h2 id="donate-title" className="text-2xl font-bold">

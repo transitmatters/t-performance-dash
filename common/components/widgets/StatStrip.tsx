@@ -132,7 +132,7 @@ export const StatStripGrid = ({ children }: { children: ReactNode }) => (
   <div
     // The container color shows through the 1px gaps as the hairlines between cells, so it has to
     // be a border token rather than a fixed black tint that vanishes on a dark card.
-    className="mt-3 grid gap-px overflow-hidden rounded-lg bg-border"
+    className="mt-3 grid gap-px overflow-hidden rounded-sm bg-border"
     style={{ gridTemplateColumns: `repeat(auto-fit, minmax(9rem, 1fr))` }}
   >
     {children}

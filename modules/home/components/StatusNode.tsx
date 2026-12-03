@@ -45,7 +45,7 @@ export const StatusNode = ({ status, className }: StatusNodeProps) => {
       }
     >
       {status === 'win' && <Star className="size-3 fill-current text-background" />}
-      {status === 'problem' && <span className="text-[11px] leading-none font-bold">!</span>}
+      {status === 'problem' && <span className="text-xs leading-none font-bold">!</span>}
     </span>
   );
 };

@@ -44,11 +44,11 @@ export const PackageRow = ({ pkg }: { pkg: OssPackage }) => (
       </div>
       <CollapsibleContent>
         {pkg.licenseText ? (
-          <pre className="font-mono mx-4 mb-3 max-h-80 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap text-muted-foreground">
+          <pre className="font-mono mx-4 mb-3 max-h-80 overflow-auto rounded-sm bg-muted p-3 text-xs whitespace-pre-wrap text-muted-foreground">
             {pkg.licenseText}
           </pre>
         ) : (
-          <p className="mx-4 mb-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+          <p className="mx-4 mb-3 rounded-sm bg-muted p-3 text-xs text-muted-foreground">
             No license file shipped with this package. See the project page for its terms.
           </p>
         )}

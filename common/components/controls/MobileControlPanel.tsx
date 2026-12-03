@@ -99,7 +99,7 @@ export const MobileControlPanel = () => {
           Edit
         </SheetTrigger>
       </div>
-      <SheetContent side="bottom" className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-2xl">
+      <SheetContent side="bottom" className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-lg">
         <SheetHeader>
           <SheetTitle>
             {lineName} · {pageTitle}

@@ -199,7 +199,7 @@ const FloatingCard = ({ card, ref }: { card: HoverCard; ref: Ref<HTMLDivElement>
   <div
     ref={ref}
     role="tooltip"
-    className="pointer-events-none fixed z-50 w-max max-w-80 min-w-44 animate-in rounded-xl bg-popover p-3 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 fade-in-0 data-placed:transition-[left,top] data-placed:duration-100 data-placed:ease-out"
+    className="pointer-events-none fixed z-50 w-max max-w-80 min-w-44 animate-in rounded-lg bg-popover p-3 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 fade-in-0 data-placed:transition-[left,top] data-placed:duration-100 data-placed:ease-out"
   >
     <HoverCardBody content={card.content} />
   </div>

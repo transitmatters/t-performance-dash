@@ -57,7 +57,7 @@ export function BusSpeedMapDetails() {
   const routeIds =
     routeId === ALL_ROUTES ? (busRoute ? getBusRouteDataIds(busRoute) : []) : [routeId];
 
-  const mapBox = 'h-[28rem] w-full overflow-hidden rounded-lg md:h-[36rem]';
+  const mapBox = 'h-[28rem] w-full overflow-hidden rounded-sm md:h-[36rem]';
 
   const renderBody = () => {
     const serviceEnd = serviceEndBefore(busRoute, date, period);
