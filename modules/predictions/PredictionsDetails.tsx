@@ -8,12 +8,8 @@ import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
 import { usePredictionData } from '../../common/api/hooks/predictions';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
-import {
-  formatPercent,
-  formatPercentChange,
-  halvesDetail,
-  statDelta,
-} from '../../common/utils/statDelta';
+import { formatShare } from '../../common/utils/percent';
+import { formatPercentChange, halvesDetail, statDelta } from '../../common/utils/statDelta';
 import { DataNotes } from '../../common/components/notices/DataNotes';
 import { useGreenBranch } from '../../common/hooks/useGreenBranch';
 import { prettyDate } from '../../common/utils/date';
@@ -45,31 +41,23 @@ export function PredictionsDetails() {
           <StatCardGrid>
             <StatCard
               label="Prediction accuracy"
-              value={`${Math.round(stats.overallAccuracy * 100)}%`}
+              value={formatShare(stats.overallAccuracy)}
               delta={statDelta({
                 delta: stats.accuracyDelta,
                 negligible: 0.005,
                 magnitude: formatPercentChange(stats.accuracyDelta),
                 words: ['better', 'worse'],
-                detail: halvesDetail(stats.accuracyBefore, stats.accuracyAfter, formatPercent),
+                detail: halvesDetail(stats.accuracyBefore, stats.accuracyAfter, formatShare),
               })}
             />
             <StatCard
               label="Best week"
-              value={
-                Number.isFinite(stats.peakAccuracy)
-                  ? `${Math.round(stats.peakAccuracy * 100)}%`
-                  : '—'
-              }
+              value={formatShare(stats.peakAccuracy)}
               unit={prettyDate(stats.peakDate, false)}
             />
             <StatCard
               label="Worst week"
-              value={
-                Number.isFinite(stats.worstAccuracy)
-                  ? `${Math.round(stats.worstAccuracy * 100)}%`
-                  : '—'
-              }
+              value={formatShare(stats.worstAccuracy)}
               unit={prettyDate(stats.worstDate, false)}
             />
           </StatCardGrid>

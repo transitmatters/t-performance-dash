@@ -1,14 +1,14 @@
 import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
 import { cn } from '../../../../common/utils/cn';
+import { formatShare } from '../../../../common/utils/percent';
 import { NEGLIGIBLE_TREND } from '../../config';
-import { formatChange, formatDroppedShare } from '../../format';
+import { formatChange } from '../../format';
 import type { Mark, Viz } from '../../statements';
 
 // Small charts beside each statement. Each row wears its line's color through `data-line`; the
 // numbers stay in text colors.
 
-const pct = (value: number) => `${Math.round(value * 100)}%`;
 const LABEL_COLUMN = 'grid grid-cols-[7.5rem_minmax(0,1fr)_3.5rem] items-center gap-2.5';
 
 const MarkRow = ({
@@ -62,7 +62,7 @@ const RuleLabels = ({
           style={{ left: `${(rule.value / cap) * 100}%` }}
         >
           {rule.label}
-          {showValues && ` ${pct(rule.value)}`}
+          {showValues && ` ${formatShare(rule.value)}`}
         </span>
       ))}
     </span>
@@ -85,8 +85,8 @@ const Dots = ({ viz }: { viz: Extract<Viz, { kind: 'dots' }> }) => (
       <MarkRow
         key={mark.row}
         mark={mark}
-        value={pct(mark.value)}
-        title={`${mark.label}: ${pct(mark.value)} of gaps on schedule`}
+        value={formatShare(mark.value)}
+        title={`${mark.label}: ${formatShare(mark.value)} of gaps on schedule`}
       >
         <span className="relative h-[22px]">
           <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded bg-muted" />
@@ -160,8 +160,8 @@ const Shares = ({ viz }: { viz: Extract<Viz, { kind: 'shares' }> }) => {
           <MarkRow
             key={mark.row}
             mark={mark}
-            value={formatDroppedShare(mark.value)}
-            title={`${mark.label}: ${formatDroppedShare(mark.value)} of scheduled trips ${viz.noun}`}
+            value={formatShare(mark.value)}
+            title={`${mark.label}: ${formatShare(mark.value)} of scheduled trips ${viz.noun}`}
           >
             <span className="flex items-center">
               <span
@@ -234,8 +234,8 @@ const Meters = ({ viz }: { viz: Extract<Viz, { kind: 'meters' }> }) => (
       <MarkRow
         key={mark.row}
         mark={mark}
-        value={pct(mark.value)}
-        title={`${mark.label}: ${pct(mark.value)}${viz.rule ? ` of its ${viz.rule.label.toLowerCase()}` : ''}`}
+        value={formatShare(mark.value)}
+        title={`${mark.label}: ${formatShare(mark.value)}${viz.rule ? ` of its ${viz.rule.label.toLowerCase()}` : ''}`}
       >
         <span className="relative h-3 rounded bg-muted">
           <span

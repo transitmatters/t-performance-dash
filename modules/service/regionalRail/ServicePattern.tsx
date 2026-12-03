@@ -3,6 +3,7 @@ import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { StatCell, StatStripGrid } from '../../../common/components/widgets/StatStrip';
 import type { CrScorecardEntry } from '../../../common/types/dataPoints';
+import { formatShare } from '../../../common/utils/percent';
 import { HourGrid, HourGridHeader, HourGridLegend, HourGridRow } from './HourGrid';
 import type { getScorecardStats } from './utils';
 import {
@@ -14,7 +15,6 @@ import {
   formatCount,
   formatHour,
   formatMinutes,
-  formatShare,
 } from './utils';
 
 interface ServicePatternProps {
