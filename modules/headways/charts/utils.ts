@@ -45,7 +45,7 @@ export const getHeadwayBuckets = (headways: HeadwayTrip[]): Record<string, Headw
         key,
         {
           count,
-          pctTrips: Math.floor((100 * count) / headways.length),
+          pctTrips: (100 * count) / headways.length,
           benchmark: sorted.length
             ? { median: median(sorted), min: sorted[0], max: sorted[sorted.length - 1] }
             : undefined,

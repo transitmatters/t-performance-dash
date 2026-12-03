@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { Line } from '@chartjs-components';
-import { round } from '@lodash-utils';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
@@ -10,6 +9,7 @@ import type { FleetMetrics } from '../../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useChartTheme } from '../../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../../common/utils/general';
+import { formatPercent } from '../../../common/utils/percent';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -118,7 +118,7 @@ export const FleetMixChart = ({
                   ...callbacks,
                   label: (context) => {
                     if (context.parsed.y === null || context.parsed.y === undefined) return '';
-                    return `${types[context.datasetIndex].label}: ${round(context.parsed.y, 1)}%`;
+                    return `${types[context.datasetIndex].label}: ${formatPercent(context.parsed.y)}`;
                   },
                 },
               },

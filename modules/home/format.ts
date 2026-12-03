@@ -1,4 +1,5 @@
 import type { Line } from '../../common/types/lines';
+import { formatShare } from '../../common/utils/percent';
 import { REASON_BY_KEY, reasonLabel } from '../delays/constants/reasons';
 import { NEGLIGIBLE_POINTS, NEGLIGIBLE_TREND } from './config';
 import type { Cell, Direction, Status, Unit } from './types';
@@ -21,7 +22,7 @@ export const formatValue = (value: number | null, unit: Unit | 'minutes'): strin
   if (value === null || !Number.isFinite(value)) return '—';
   switch (unit) {
     case 'pct':
-      return `${Math.round(value * 100)}%`;
+      return formatShare(value);
     case 'mph':
       return `${round(value, 1)} mph`;
     case 'seconds':
@@ -47,13 +48,6 @@ export const formatChange = (value: number) => {
   return rounded > 0 ? `+${rounded}%` : rounded < 0 ? `−${-rounded}%` : '0%';
 };
 
-/**
- * A share of trips dropped: to a tenth under 10%, where a whole percent hides the difference
- * between lines. The scoreboard, the statement and its chart all print it this way.
- */
-export const formatDroppedShare = (value: number) =>
-  value < 0.1 ? `${(value * 100).toFixed(1)}%` : `${Math.round(value * 100)}%`;
-
 /** The figure shown on a stop; `withUnit` adds the count's label (trips/day) for the detail. */
 export const formatCell = (cell: Cell, withUnit = false) => {
   if (cell.status === 'na') return 'n/a';
@@ -62,7 +56,8 @@ export const formatCell = (cell: Cell, withUnit = false) => {
   if (cell.status === 'insufficient' && !withUnit) return '—';
   if (cell.value === null || !Number.isFinite(cell.value)) return '—';
   if (cell.metric === 'ridership') return formatChange(cell.value);
-  if (cell.metric === 'dropped') return formatDroppedShare(cell.value);
+  // A share whatever unit the cell carries, so a tenth under 10% tells lines apart.
+  if (cell.metric === 'dropped') return formatShare(cell.value);
   const text = formatValue(cell.value, cell.unit);
   return withUnit && cell.unit === 'count' && cell.unitLabel && text !== '—'
     ? `${text} ${cell.unitLabel}`
@@ -82,13 +77,11 @@ export const formatTrend = (cell: Pick<Cell, 'trend' | 'trendBasis'>) => {
 };
 
 const formatThreshold = (value: number, unit: Unit, metric?: Cell['metric']) =>
-  metric === 'dropped'
-    ? formatDroppedShare(value)
-    : unit === 'pct'
-      ? `${Math.round(value * 100)}%`
-      : unit === 'seconds'
-        ? `${value} s`
-        : `${value} yr`;
+  metric === 'dropped' || unit === 'pct'
+    ? formatShare(value)
+    : unit === 'seconds'
+      ? `${value} s`
+      : `${value} yr`;
 
 /** "Win ≥100% · Good ≥92%", or undefined for a cell that isn't judged. */
 export const formatThresholds = ({

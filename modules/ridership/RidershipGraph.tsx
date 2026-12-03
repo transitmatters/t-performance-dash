@@ -12,6 +12,7 @@ import type { RidershipCount } from '../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../common/components/charts/Title';
 import { HERO_LINE_WIDTH } from '../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../common/utils/general';
+import { formatShare } from '../../common/utils/percent';
 import type { ParamsType } from '../speed/constants/speeds';
 import {
   flatRidershipMaximum,
@@ -154,7 +155,6 @@ export const RidershipGraph = ({
                       const count = item?.parsed.y;
                       if (!item || !count) return null;
                       const seasonalPeak = seasonalPeaks?.[item.dataIndex];
-                      const percentOf = (max: number) => ((100 * count) / max).toFixed(1);
                       return {
                         hero: {
                           value: count.toLocaleString('en-us'),
@@ -164,13 +164,13 @@ export const RidershipGraph = ({
                         meter: seasonalPeak
                           ? {
                               fraction: count / seasonalPeak.value,
-                              label: `${percentOf(seasonalPeak.value)}% of the maximum for ${seasonalPeak.season} (${Math.round(seasonalPeak.value).toLocaleString('en-us')})`,
+                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season} (${Math.round(seasonalPeak.value).toLocaleString('en-us')})`,
                               color: lineColor,
                             }
                           : showFlatPeak
                             ? {
                                 fraction: count / peak,
-                                label: `${percentOf(peak)}% of historical maximum (${peak.toLocaleString('en-us')})`,
+                                label: `${formatShare(count / peak)} of historical maximum (${peak.toLocaleString('en-us')})`,
                                 color: lineColor,
                               }
                             : undefined,
