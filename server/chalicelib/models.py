@@ -221,13 +221,17 @@ class ScheduledServiceParams(BaseModel):
     Attributes:
         start_date: Start of date range.
         end_date: End of date range.
-        route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`).
+        route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`), or several comma-separated
+            route identifiers (e.g., `17,19`) to sum their service together.
         agg: Aggregation level — `daily`, `weekly`, or `monthly`.
     """
 
     start_date: date = Field(description=_DATE_RANGE_START_DESC)
     end_date: date = Field(description=_DATE_RANGE_END_DESC)
-    route_id: str = Field(description=_ROUTE_ID_DESC)
+    route_id: str = Field(
+        description=_ROUTE_ID_DESC
+        + " Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together."
+    )
     agg: AggregationPeriod = Field(description=_AGG_DESC)
 
 
