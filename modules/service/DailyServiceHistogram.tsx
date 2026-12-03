@@ -6,6 +6,7 @@ import { useLinePage } from '../../common/hooks/usePageParams';
 import { prettyDate } from '../../common/utils/date';
 import { ChartStack } from '../../common/components/charts/ChartStack';
 import { ChartActions } from '../../common/components/charts/ChartActions';
+import { isServiceEmbed } from '../../common/constants/staticRoutes';
 import { ServiceEmbedButton } from './ServiceEmbedButton';
 
 interface Props {
@@ -13,6 +14,11 @@ interface Props {
   dayKind: DayKind;
   /** Fill the parent's height, as an embed does. */
   fill?: boolean;
+  /**
+   * Rail counts round trips, half the scheduled trips. Bus pages count one-way trips, both
+   * directions together, as their trip counts do.
+   */
+  unit?: 'round trips' | 'trips';
 }
 
 const DAY_KIND_NAMES: Record<DayKind, string> = {
@@ -22,8 +28,9 @@ const DAY_KIND_NAMES: Record<DayKind, string> = {
 };
 
 export const DailyServiceHistogram = (props: Props) => {
-  const { scheduledService, dayKind, fill = false } = props;
-  const { color } = useLinePage();
+  const { scheduledService, dayKind, fill = false, unit = 'round trips' } = props;
+  const { color, linePath } = useLinePage();
+  const perTrip = unit === 'round trips' ? 2 : 1;
   const ref = useRef(null);
 
   const compared = useMemo(() => {
@@ -36,23 +43,23 @@ export const DailyServiceHistogram = (props: Props) => {
     const data = [
       {
         label: prettyDate(startDate),
-        data: startServiceLevels.map((value) => value / 2),
+        data: startServiceLevels.map((value) => value / perTrip),
         style: { opacity: 0.5 },
       },
       {
         label: prettyDate(endDate),
-        data: endServiceLevels.map((value) => value / 2),
+        data: endServiceLevels.map((value) => value / perTrip),
       },
     ];
     return { data, startDate, endDate };
-  }, [scheduledService, dayKind]);
+  }, [scheduledService, dayKind, perTrip]);
 
   const histogram = compared ? (
     <ByHourHistogram
       data={compared.data}
       style={{ color }}
-      valueAxis={{ title: 'Scheduled round trips', tooltipItemLabel: 'round trips' }}
-      datasetRoundTrips
+      valueAxis={{ title: `Scheduled ${unit}`, tooltipItemLabel: unit }}
+      headways={unit === 'round trips' ? 'round-trips' : 'one-way-trips'}
       compareDatasets
       fill={fill}
       chartRef={ref}
@@ -71,7 +78,9 @@ export const DailyServiceHistogram = (props: Props) => {
         chartRef={ref}
         startDate={compared?.startDate}
         endDate={compared?.endDate}
-        embed={<ServiceEmbedButton chart="by-hour" />}
+        embed={
+          isServiceEmbed(linePath, 'by-hour') ? <ServiceEmbedButton chart="by-hour" /> : undefined
+        }
       />
     </ChartStack>
   );
