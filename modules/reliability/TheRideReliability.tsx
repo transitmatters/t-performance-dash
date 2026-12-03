@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Widget } from '../../common/components/widgets';
+import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import type { ReliabilityEntry } from '../../common/types/dataPoints';
 import { formatPercent } from '../../common/utils/percent';
@@ -41,8 +42,12 @@ export const TheRideReliability = ({
         </StatCardGrid>
       )}
       <Widget
-        title="On-time performance"
-        subtitle="Share of completed trips that picked up on time"
+        title={
+          <TitleWithInfo
+            title="Share of completed trips on time"
+            info="Completed trips that picked up on time, out of every completed trip. The MBTA's own figure, shown from January 2026, also counts rider no-shows as on time and missed trips as late."
+          />
+        }
         ready={ready}
       >
         <ReliabilityGraph
