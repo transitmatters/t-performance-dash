@@ -51,16 +51,8 @@ const regionalRailCaveats = (
         Caveats on Commuter Rail data
       </AccordionTrigger>
       <AccordionContent className="text-stone-500">
-        The MBTA doesn't provide us daily Commuter Rail ridership from before June 2020. We estimate
-        a baseline (100%) value for February 2020 based on{' '}
-        <a
-          href="https://mbta-massdot.opendata.arcgis.com/datasets/MassDOT::mbta-commuter-rail-ridership-by-trip-season-route-line-and-stop/explore"
-          target="_blank"
-          rel="noreferrer"
-        >
-          2018 per-line ridership values
-        </a>
-        .
+        The MBTA doesn't provide us daily Commuter Rail ridership from before June 2020, so
+        ridership starts then.
       </AccordionContent>
     </AccordionItem>
   </Accordion>
@@ -111,9 +103,10 @@ export const LineCard = (props: Props) => {
     return null;
   }, [generateHref, id, lineKind, shortName, startDate, endDate]);
 
+  // Each heading names its chart's x-axis, so the two aren't read against each other (#1710)
   const ridershipAndFrequencyLabel = ridershipHistory
-    ? 'Weekday ridership and service levels'
-    : 'Weekday service levels (ridership not available)';
+    ? 'Weekday ridership and service by week'
+    : 'Weekday service by week (ridership not available)';
 
   const renderSectionLabel = (label: string, rightElement: ReactNode = null) => {
     return (
@@ -133,7 +126,7 @@ export const LineCard = (props: Props) => {
 
   return (
     <Widget title={title} titleHref={href} details={renderDetails()} className="pb-16">
-      {renderSectionLabel('Current service levels')}
+      {renderSectionLabel('Trips per hour by time of day')}
       <ButtonGroup
         options={serviceDayItems.map((item): [ServiceDay, string] => [item.value, item.label])}
         pressFunction={setServiceDay}
@@ -146,15 +139,17 @@ export const LineCard = (props: Props) => {
         color={color}
         highestTph={highestTph}
       />
-      {renderSectionLabel(ridershipAndFrequencyLabel)}
-      <ServiceRidershipChart
-        lineId={lineData.id}
-        startDate={startDate}
-        endDate={endDate}
-        ridershipHistory={ridershipHistory}
-        serviceHistory={serviceHistory}
-        color={color}
-      />
+      <div className="mt-6 border-t border-stone-200 dark:border-stone-800">
+        {renderSectionLabel(ridershipAndFrequencyLabel)}
+        <ServiceRidershipChart
+          lineId={lineData.id}
+          startDate={startDate}
+          endDate={endDate}
+          ridershipHistory={ridershipHistory}
+          serviceHistory={serviceHistory}
+          color={color}
+        />
+      </div>
     </Widget>
   );
 };
