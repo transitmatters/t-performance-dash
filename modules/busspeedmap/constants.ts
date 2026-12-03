@@ -1,4 +1,5 @@
 import { COLORS } from '../../common/constants/colors';
+import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
 import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
 import { BUNCHED, headwayShare, ON_TIME } from '../reliability/utils';
 import type {
@@ -260,6 +261,24 @@ export const ALL_ROUTES = 'all';
  */
 export const MIN_SCHEDULED_TRIPS = 500;
 
+/**
+ * Routes must average at least this many stops with a dwell per day of service to be ranked by time
+ * at stops. Below it, a route's average swings 3-8s from one weekday to the next (October 2026),
+ * against about 1s for busier routes, so a handful of trips could top the list. At 200 it leaves
+ * out 3 of 121 routes on a weekday, Route 55 (about 140 stops) among them.
+ */
+export const MIN_DWELL_STOPS_PER_DAY = 200;
+
+/**
+ * Seconds spent around each stop, on average, or undefined for a route serving too few stops a day
+ * to rank (see MIN_DWELL_STOPS_PER_DAY). That also leaves out leaderboards computed before the dwell
+ * fields existed, which have no stops and no days.
+ */
+const averageDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboardEntry) =>
+  total_dwell && n_dwell_stops && n_days && n_dwell_stops >= MIN_DWELL_STOPS_PER_DAY * n_days
+    ? total_dwell / n_dwell_stops
+    : undefined;
+
 /** One decimal, without rounding down to 0% while any trip was dropped. */
 const formatDroppedPct = (pct: number) => (pct > 0 && pct < 0.05 ? '<0.1%' : `${pct.toFixed(1)}%`);
 
@@ -278,6 +297,25 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     format: (mph) => `${mph.toFixed(1)} mph`,
     order: 'ascending',
     emptyMessage: 'No route has speed data for this period.',
+  },
+  {
+    key: 'dwell',
+    label: 'Time at stops',
+    title: 'Longest stops',
+    rankedBy: 'Ranked by average time at each stop',
+    value: averageDwell,
+    format: (seconds) => `${Math.round(seconds)}s`,
+    // How much of the trip that adds up to, which is higher where stops are close together.
+    detail: (entry) =>
+      entry.total_dwell && entry.total_time > 0
+        ? `${Math.round((100 * entry.total_dwell) / entry.total_time)}% of time at stops`
+        : '',
+    order: 'descending',
+    emptyMessage: 'No route has time at stops counted for this period.',
+    note:
+      'Time around each stop, so slow traffic near a stop counts as well as time with the doors ' +
+      "open. Each trip's first stop is left out, and so are routes serving fewer than " +
+      `${MIN_DWELL_STOPS_PER_DAY} stops a day.`,
   },
   {
     key: 'battery',
@@ -358,14 +396,3 @@ export const LEADERBOARD_VIEW_MODES: { key: LeaderboardViewMode; label: string }
 ];
 
 export const DEFAULT_LEADERBOARD_VIEW_MODE: LeaderboardViewMode = 'route';
-
-/**
- * Routes on the leaderboard's dwell summary must average at least this many stops with a dwell
- * per day of service. Below it, a route's average swings 3-8s from one weekday to the next
- * (October 2026), against about 1s for busier routes, so a handful of trips could top the list.
- * At 200 it leaves out 3 of 121 routes on a weekday, Route 55 (about 140 stops) among them.
- */
-export const MIN_DWELL_STOPS_PER_DAY = 200;
-
-/** How many routes each of the dwell summary's two lists shows. */
-export const DWELL_SUMMARY_SIZE = 5;
