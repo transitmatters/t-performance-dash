@@ -187,11 +187,12 @@ export const useSubwayScorecardRows = (
 
   const slots: ScorecardSlot[] = line
     ? [
-        toSlot(SPEED, [tripMetrics], () => speedRow),
-        toSlot(RELIABILITY, [reliability], () => reliabilityRow),
+        // The line's tab order (LINE_PAGES)
         toSlot(SERVICE, [tripMetrics], () => serviceRow),
-        ...(hasRidership ? [toSlot(RIDERSHIP, [ridership], () => ridershipRow)] : []),
+        toSlot(RELIABILITY, [reliability], () => reliabilityRow),
+        toSlot(SPEED, [tripMetrics], () => speedRow),
         ...(hasSlowZones ? [toSlot(SLOW_ZONES, [allSlow], () => slowZoneRow)] : []),
+        ...(hasRidership ? [toSlot(RIDERSHIP, [ridership], () => ridershipRow)] : []),
       ]
     : [];
 

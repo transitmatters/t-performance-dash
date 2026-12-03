@@ -1,8 +1,8 @@
 import dayjs from 'dayjs';
 import { LINE_COLORS } from '../../../common/constants/colors';
 import type { LineColorKey } from '../../../common/types/lines';
-import { HeroChart } from './HeroChart';
 import { Placeholder } from './Placeholder';
+import { RidershipHero } from './RidershipHero';
 
 // The strip across the top: one segment per mode, in the T's own colors.
 const STRIPE: LineColorKey[] = [
@@ -22,8 +22,8 @@ interface HomeHeroProps {
 }
 
 /**
- * The top of the page: the title, a one-line answer from the report card, and yesterday's
- * headways on the line that ran the most unevenly.
+ * The top of the page: the title, a one-line answer from the report card, and whether more people
+ * are riding the T than a year ago.
  */
 export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
   <header className="flex flex-col gap-6">
@@ -78,6 +78,6 @@ export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
         )}
       </p>
     </div>
-    <HeroChart />
+    <RidershipHero />
   </header>
 );

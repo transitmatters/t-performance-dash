@@ -171,6 +171,7 @@ export const ALL_PAGES: PageMap = {
       'line-blue',
       'line-green',
       'line-mattapan',
+      'line-bus',
       'line-commuter-rail',
     ],
     dateStoreSection: 'line',
@@ -290,32 +291,25 @@ export const TRIP_PAGES = [ALL_PAGES.singleTrips, ALL_PAGES.multiTrips];
 /* Multi-day trips is reached from the in-page TripModeToggle, not the sidebar */
 export const NAV_TRIP_PAGES = [ALL_PAGES.singleTrips];
 
-export const BUS_OVERVIEW = [
-  ALL_PAGES.overview,
-  ALL_PAGES.ridership,
-  ALL_PAGES.speed,
-  ALL_PAGES.fleet,
-  ALL_PAGES.delays,
-  ALL_PAGES.reliability,
-  ALL_PAGES.speedmap,
-  ALL_PAGES.leaderboard,
-];
-
-export const COMMUTER_RAIL_OVERVIEW = [ALL_PAGES.overview, ALL_PAGES.ridership];
-
-export const FERRY_OVERVIEW = [ALL_PAGES.ridership];
-
-export const OVERVIEW_PAGE = [ALL_PAGES.overview];
-
+/**
+ * Every line's tabs, in one order that follows the homepage scoreboard's columns: service,
+ * reliability, delays, speed, ridership. Slow zones sits by Speed, since the scoreboard's Speed
+ * cell counts time lost to them. Pages only some modes have come after. Each line shows the ones
+ * whose `lines` include it.
+ */
 export const LINE_PAGES = [
+  ALL_PAGES.overview,
   ALL_PAGES.service,
-  ALL_PAGES.slowzones,
+  ALL_PAGES.reliability,
+  ALL_PAGES.delays,
   ALL_PAGES.speed,
+  ALL_PAGES.slowzones,
+  ALL_PAGES.ridership,
   ALL_PAGES.fleet,
   ALL_PAGES.predictions,
-  ALL_PAGES.delays,
-  ALL_PAGES.ridership,
-  ALL_PAGES.reliability,
+  ALL_PAGES.speedmap,
+  ALL_PAGES.leaderboard,
+  ...NAV_TRIP_PAGES,
 ];
 
 export const SUB_PAGES_MAP: Record<string, Record<string, Page>> = {
