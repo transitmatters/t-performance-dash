@@ -17,7 +17,7 @@ export const LINE_PAGE_LINES = {
   predictions: RAIL_LINES,
   reliability: [...RAIL_LINES, 'bus', 'commuter-rail', 'the-ride'],
   ridership: [...WITHOUT_MATTAPAN, 'the-ride'],
-  service: [...RAIL_LINES, 'commuter-rail'],
+  service: [...RAIL_LINES, 'bus', 'commuter-rail'],
   slowzones: RAIL_LINES,
   speed: [...RAIL_LINES, 'bus'],
   speedmap: ['bus'],

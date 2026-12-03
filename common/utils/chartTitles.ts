@@ -40,6 +40,7 @@ const CHART_TITLES = {
   'reliability-on-time-performance': 'On-time performance',
   'cr-cancelled-trains': 'Trains cancelled',
   'bus-trips-dropped': 'Trips dropped',
+  'bus-service': 'Daily trips',
   'ride-trips': 'Trips per day',
   'ride-missed-trips': 'Missed trips and no-shows per day',
   'cr-hours-at-target': 'Hours with a train every 30 minutes',

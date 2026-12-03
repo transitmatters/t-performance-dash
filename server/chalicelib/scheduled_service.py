@@ -1,6 +1,8 @@
 """Scheduled service data aggregation and day-kind service level lookups."""
 
+import concurrent.futures
 from datetime import date, datetime
+from itertools import zip_longest
 from typing import List, Dict, TypedDict, Union, Literal
 
 from .dynamo import query_scheduled_service
@@ -115,6 +117,70 @@ def get_service_levels(
     }
 
 
+def combine_scheduled_service(services_by_route: List[ScheduledService]) -> ScheduledService:
+    """Sum several routes' daily scheduled service into one list, as if they were a single route.
+
+    Trip counts, service minutes and hourly totals are summed per date, and a date has service
+    exceptions if any route does. A route with no record on a date (one that didn't run yet, or
+    was discontinued) contributes nothing to it.
+
+    Args:
+      services_by_route: List[ScheduledService]: One daily scheduled service list per route.
+
+    Returns:
+      ScheduledService: Combined daily records, sorted by date.
+    """
+    combined: Dict[str, Dict] = {}
+    for service in services_by_route:
+        for day in service:
+            totals = day.get("byHour", {}).get("totals", [])
+            existing = combined.get(day["date"])
+            if existing is None:
+                combined[day["date"]] = {
+                    "date": day["date"],
+                    "count": day["count"],
+                    "serviceMinutes": day["serviceMinutes"],
+                    "hasServiceExceptions": bool(day.get("hasServiceExceptions")),
+                    "byHour": {"totals": list(totals)},
+                }
+                continue
+            existing["count"] += day["count"]
+            existing["serviceMinutes"] += day["serviceMinutes"]
+            existing["hasServiceExceptions"] |= bool(day.get("hasServiceExceptions"))
+            existing["byHour"]["totals"] = [
+                a + b for a, b in zip_longest(existing["byHour"]["totals"], totals, fillvalue=0)
+            ]
+    return [combined[day] for day in sorted(combined)]
+
+
+def query_combined_scheduled_service(start_date: date, end_date: date, route_id: str) -> ScheduledService:
+    """Query scheduled service for one route, or for several comma-separated routes summed together.
+
+    Bus routes the dashboard shows as one (e.g. 17/19, or the Silver Line's 741,742,743,746) are
+    separate GTFS routes, so callers pass `route_id="17,19"` to get their combined service. Each
+    route is a separate DynamoDB query, run in parallel.
+
+    Args:
+      start_date: date: Start of date range (inclusive).
+      end_date: date: End of date range (inclusive).
+      route_id: str: A route ID, or several separated by commas.
+
+    Returns:
+      ScheduledService: Daily scheduled service records, sorted by date.
+    """
+    route_ids = [r.strip() for r in route_id.split(",") if r.strip()]
+    if len(route_ids) == 1:
+        return query_scheduled_service(start_date=start_date, end_date=end_date, route_id=route_ids[0])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+        services_by_route = list(
+            executor.map(
+                lambda r: query_scheduled_service(start_date=start_date, end_date=end_date, route_id=r),
+                route_ids,
+            )
+        )
+    return combine_scheduled_service(services_by_route)
+
+
 def get_scheduled_service(
     start_date: date,
     end_date: date,
@@ -130,12 +196,12 @@ def get_scheduled_service(
       start_date: date: Start of date range (inclusive).
       end_date: date: End of date range (inclusive).
       agg: AggTypes: Aggregation period ("daily", "weekly", or "monthly").
-      route_id: str: The route ID to query. (Default value = None)
+      route_id: str: The route ID to query, or several comma-separated route IDs to sum. (Default value = None)
 
     Returns:
       dict: Contains "counts", "service_minutes", date range, and service level breakdowns.
     """
-    scheduled_service = query_scheduled_service(
+    scheduled_service = query_combined_scheduled_service(
         start_date=start_date,
         end_date=end_date,
         route_id=route_id,
