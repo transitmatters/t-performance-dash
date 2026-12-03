@@ -23,6 +23,7 @@ import {
   getStripMapWatermark,
 } from '../../../common/utils/stripmap';
 import { segmentSlowZones } from './segment';
+import type { SlowZonesSegment } from './segment';
 import { SlowSegmentLabel } from './SlowSegmentLabel';
 import { SlowZonesTooltip } from './SlowZonesTooltip';
 
@@ -32,6 +33,13 @@ interface SlowZonesMapProps extends Pick<ComponentProps<typeof LineMap>, 'direct
   speedRestrictions: SpeedRestriction[];
   lineName: SlowZonesLineName;
 }
+
+/** Whether a segment has slow zones or speed restrictions in either direction, to draw on the map. */
+const isMarkedSegment = ({ slowZones, speedRestrictions }: SlowZonesSegment) =>
+  slowZones['0'].length > 0 ||
+  slowZones['1'].length > 0 ||
+  speedRestrictions['0'].length > 0 ||
+  speedRestrictions['1'].length > 0;
 
 const getSegmentLabelOverrides = (
   segmentLocation: SegmentLocation,
@@ -89,67 +97,54 @@ export const SlowZonesMap = ({
   );
 
   const getSegmentsForSlowZones = ({ isHorizontal: horizontal }: { isHorizontal: boolean }) => {
-    return segments
-      .filter((segment) => {
-        // Include segments that have slow zones OR speed restrictions in any direction
-        const hasSlowZones = segment.slowZones['0'].length > 0 || segment.slowZones['1'].length > 0;
-        const hasSpeedRestrictions =
-          segment.speedRestrictions['0'].length > 0 || segment.speedRestrictions['1'].length > 0;
-        return hasSlowZones || hasSpeedRestrictions;
-      })
-      .map((segment) => {
-        // Build strokes for each direction that has either slow zones or speed restrictions
-        const strokes: { offset: number; stroke: string; strokeWidth: number; opacity: number }[] =
-          [];
+    return segments.filter(isMarkedSegment).map((segment) => {
+      // Build strokes for each direction that has either slow zones or speed restrictions
+      const strokes: { offset: number; stroke: string; strokeWidth: number; opacity: number }[] =
+        [];
 
-        for (const dir of ['0', '1'] as const) {
-          const zones = segment.slowZones[dir];
-          const restrictions = segment.speedRestrictions[dir];
+      for (const dir of ['0', '1'] as const) {
+        const zones = segment.slowZones[dir];
+        const restrictions = segment.speedRestrictions[dir];
 
-          if (zones.length > 0 || restrictions.length > 0) {
-            const offset = dir === '0' ? 1 : -1;
+        if (zones.length > 0 || restrictions.length > 0) {
+          const offset = dir === '0' ? 1 : -1;
 
-            if (zones.length > 0) {
-              // We have a detected slow zone - use delay-based opacity
-              const totalDelay = zones.reduce((sum, zone) => sum + zone.dayDelay, 0);
-              strokes.push({
-                offset,
-                stroke: line.color,
-                strokeWidth: 2,
-                opacity: getSlowZoneOpacity(totalDelay),
-              });
-            } else {
-              // Speed restriction only (no detected slow zone) - use a fixed opacity with dashed style indication
-              strokes.push({
-                offset,
-                stroke: line.color,
-                strokeWidth: 2,
-                opacity: 0.5,
-              });
-            }
+          if (zones.length > 0) {
+            // We have a detected slow zone - use delay-based opacity
+            const totalDelay = zones.reduce((sum, zone) => sum + zone.dayDelay, 0);
+            strokes.push({
+              offset,
+              stroke: line.color,
+              strokeWidth: 2,
+              opacity: getSlowZoneOpacity(totalDelay),
+            });
+          } else {
+            // Speed restriction only (no detected slow zone) - use a fixed opacity with dashed style indication
+            strokes.push({
+              offset,
+              stroke: line.color,
+              strokeWidth: 2,
+              opacity: 0.5,
+            });
           }
         }
+      }
 
-        return {
-          location: segment.segmentLocation,
-          labels: [
-            {
-              mapSide: '0' as const,
-              boundingSize: horizontal ? 15 : 20,
-              ...getSegmentLabelOverrides(segment.segmentLocation, horizontal),
-              content: (size: { width: number; height: number }) => (
-                <SlowSegmentLabel
-                  isHorizontal={horizontal}
-                  segment={segment}
-                  line={line}
-                  {...size}
-                />
-              ),
-            },
-          ],
-          strokes,
-        };
-      });
+      return {
+        location: segment.segmentLocation,
+        labels: [
+          {
+            mapSide: '0' as const,
+            boundingSize: horizontal ? 15 : 20,
+            ...getSegmentLabelOverrides(segment.segmentLocation, horizontal),
+            content: (size: { width: number; height: number }) => (
+              <SlowSegmentLabel isHorizontal={horizontal} segment={segment} line={line} {...size} />
+            ),
+          },
+        ],
+        strokes,
+      };
+    });
   };
 
   const renderSlowZonesTooltip = (options: {
@@ -175,17 +170,25 @@ export const SlowZonesMap = ({
   };
 
   return (
-    <SvgChart datasetName="slowzone-map" startDate={endDate}>
-      <LineMap
-        diagram={diagram}
-        strokeOptions={{ stroke: line.color }}
-        direction={direction}
-        getSegments={getSegmentsForSlowZones}
-        getStationLabel={abbreviateStationName}
-        minHorizontalScale={getMinHorizontalScale(lineName)}
-        tooltip={{ snapToSegment: true, maxDistance: 20, render: renderSlowZonesTooltip }}
-        watermark={getStripMapWatermark(isHorizontal, isDark)}
-      />
-    </SvgChart>
+    <>
+      {/* Otherwise a line with nothing to mark looks like a map that failed to load */}
+      {!segments.some(isMarkedSegment) && (
+        <p className="text-sm text-muted-foreground">
+          No slow zones or speed restrictions on the {line.name}.
+        </p>
+      )}
+      <SvgChart datasetName="slowzone-map" startDate={endDate}>
+        <LineMap
+          diagram={diagram}
+          strokeOptions={{ stroke: line.color }}
+          direction={direction}
+          getSegments={getSegmentsForSlowZones}
+          getStationLabel={abbreviateStationName}
+          minHorizontalScale={getMinHorizontalScale(lineName)}
+          tooltip={{ snapToSegment: true, maxDistance: 20, render: renderSlowZonesTooltip }}
+          watermark={getStripMapWatermark(isHorizontal, isDark)}
+        />
+      </SvgChart>
+    </>
   );
 };
