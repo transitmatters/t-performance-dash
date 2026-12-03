@@ -4,6 +4,7 @@ import { useDateRange, useLinePage } from '../../common/hooks/usePageParams';
 import { useRidershipData, useStationRidershipData } from '../../common/api/hooks/ridership';
 import {
   useRidershipBaseline,
+  useRidershipBaselineWindow,
   useSeasonalRidershipMaximums,
 } from '../../common/api/hooks/baselines';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
@@ -18,7 +19,12 @@ import { useBreakpoint } from '../../common/hooks/useBreakpoint';
 import { Button } from '../../common/components/inputs/Button';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import { RidershipGraphWrapper } from './RidershipGraphWrapper';
-import { getRidershipStats, ridershipDelta } from './utils/utils';
+import {
+  baselineWindowSpan,
+  getRidershipStats,
+  ridershipDelta,
+  seasonalPeakWhen,
+} from './utils/utils';
 import { StationRidershipMap } from './map';
 import { BusStopRidership } from './BusStopRidership';
 import { getStationAverages, getStationSeries, isStationRidershipLine } from './map/utils';
@@ -66,6 +72,7 @@ export function RidershipDetails() {
   const selectedStationName = selectedStationId && getStationById(selectedStationId)?.stop_name;
 
   const peakRidership = useRidershipBaseline(line, busRoute, crRoute, ferryRoute);
+  const peakWindow = useRidershipBaselineWindow(line, busRoute, crRoute, ferryRoute);
   const seasonal = useSeasonalRidershipMaximums(line, busRoute, crRoute, ferryRoute);
   const stats = ridership.data
     ? getRidershipStats(ridership.data, peakRidership, seasonal.maximumFor)
@@ -90,8 +97,10 @@ export function RidershipDetails() {
                 <StatCard
                   label={
                     stats.seasonalPeak
-                      ? `Of the maximum for ${stats.seasonalPeak.season}`
-                      : 'Of historical maximum'
+                      ? `Of the maximum for ${stats.seasonalPeak.season} · ${seasonalPeakWhen(stats.seasonalPeak)}`
+                      : peakWindow
+                        ? `Of historical maximum · ${baselineWindowSpan(peakWindow)}`
+                        : 'Of historical maximum'
                   }
                   value={formatShare(stats.percentage)}
                 />

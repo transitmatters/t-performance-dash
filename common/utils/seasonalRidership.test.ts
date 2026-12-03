@@ -67,10 +67,24 @@ describe('getSeasonalMaximums', () => {
       ]),
       '2023-11-09'
     );
-    expect(maximums.get('Thanksgiving')).toBe(190_000);
-    expect(maximums.get('week-48')).toBe(203_000);
-    expect(maximums.get('week-47')).toBe(195_000);
-    expect(maximums.get('Christmas')).toBe(105_000);
+    expect(maximums.get('Thanksgiving')?.value).toBe(190_000);
+    expect(maximums.get('week-48')?.value).toBe(203_000);
+    expect(maximums.get('week-47')?.value).toBe(195_000);
+    expect(maximums.get('Christmas')?.value).toBe(105_000);
+  });
+
+  it('keeps the Monday of the week that set each maximum', () => {
+    const maximums = getSeasonalMaximums(
+      counts([
+        ['2018-11-19', 190_000], // Thanksgiving 2018
+        ['2019-11-25', 157_000], // Thanksgiving 2019
+        ['2019-03-06', 20_000], // A mid-week record stands in for its week, but the week is still the Monday's
+        ['2020-03-02', 20_000], // Ties go to the earlier year
+      ]),
+      '2023-11-09'
+    );
+    expect(maximums.get('Thanksgiving')).toEqual({ value: 190_000, weekOf: '2018-11-19' });
+    expect(maximums.get('week-10')).toEqual({ value: 20_000, weekOf: '2019-03-04' });
   });
 
   it('lets an ordinary week borrow holiday weeks with its ISO week number', () => {
@@ -86,7 +100,9 @@ describe('getSeasonalMaximums', () => {
     expect(getSeasonalMaximum(maximums, '2026-08-31')?.value).toBe(202_356);
     expect(getSeasonalMaximum(maximums, '2026-09-07')).toEqual({
       value: 202_356,
+      weekOf: '2018-09-03',
       season: 'Labor Day week',
+      holiday: 'Labor Day',
     });
   });
 
@@ -99,8 +115,8 @@ describe('getSeasonalMaximums', () => {
       ]),
       '2023-11-09'
     );
-    expect(maximums.get('Veterans Day')).toBe(100_000);
-    expect(maximums.get('week-44')).toBe(120_000);
+    expect(maximums.get('Veterans Day')?.value).toBe(100_000);
+    expect(maximums.get('week-44')?.value).toBe(120_000);
   });
 
   it("prefers a week's Monday record to stray mid-week ones, as data-ingestion does", () => {
@@ -113,8 +129,8 @@ describe('getSeasonalMaximums', () => {
       ]),
       '2023-11-09'
     );
-    expect(maximums.get('week-10')).toBe(10_000);
-    expect(maximums.get('week-11')).toBe(10_000);
+    expect(maximums.get('week-10')?.value).toBe(10_000);
+    expect(maximums.get('week-11')?.value).toBe(10_000);
   });
 
   it('skips missing and zero weeks', () => {
@@ -127,17 +143,20 @@ describe('getSeasonalMaximums', () => {
 
 describe('getSeasonalMaximum', () => {
   const maximums = new Map([
-    ['Christmas', 105_674],
-    ['week-44', 213_703],
+    ['Christmas', { value: 105_674, weekOf: '2018-12-24' }],
+    ['week-44', { value: 213_703, weekOf: '2018-10-29' }],
   ]);
 
-  it('looks up the season of any date and names a holiday week', () => {
+  it('looks up the season of any date, names a holiday week, and says when the maximum was', () => {
     expect(getSeasonalMaximum(maximums, '2025-12-22')).toEqual({
       value: 105_674,
+      weekOf: '2018-12-24',
       season: 'Christmas week',
+      holiday: 'Christmas',
     });
     expect(getSeasonalMaximum(maximums, '2026-10-26')).toEqual({
       value: 213_703,
+      weekOf: '2018-10-29',
       season: 'this time of year',
     });
   });

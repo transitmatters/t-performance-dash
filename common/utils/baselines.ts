@@ -29,6 +29,20 @@ export const getBaseline = <
   return series?.heldBack ? (heldBackFallback as HeldBackFallback) : fallback;
 };
 
+/**
+ * The weeks a published baseline averaged, e.g. its best four. Only when getBaseline returns the
+ * published value: the hard-coded peaks it falls back on have no dates.
+ */
+export const getBaselineWindow = (
+  baselines: HistoricalBaselines | null | undefined,
+  metric: BaselineMetric,
+  seriesId: string | undefined
+): { start: string; end: string } | undefined => {
+  const series = seriesId ? baselines?.metrics[metric]?.series[seriesId] : undefined;
+  if (typeof series?.value !== 'number' || series.value <= 0) return undefined;
+  return series.bestWindow ?? undefined;
+};
+
 // Scheduled service and ridership series use GTFS-style line ids ('line-Red'); speed uses ours ('line-red').
 export const lineSeriesId = (line: Line | undefined): string | undefined =>
   line ? (RIDERSHIP_KEYS[line] ?? line) : undefined;

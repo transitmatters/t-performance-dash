@@ -3,7 +3,12 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ONE_HOUR } from '../../constants/time';
 import { PEAK_SCHEDULED_SERVICE, PEAK_SPEED } from '../../constants/baselines';
 import type { BusRoute, CommuterRailRoute, FerryRoute, Line } from '../../types/lines';
-import { getBaseline, lineSeriesId, ridershipFallbackPeak } from '../../utils/baselines';
+import {
+  getBaseline,
+  getBaselineWindow,
+  lineSeriesId,
+  ridershipFallbackPeak,
+} from '../../utils/baselines';
 import { getRidershipLineId } from '../../utils/ridership';
 import { getSeasonalMaximum, getSeasonalMaximums } from '../../utils/seasonalRidership';
 import { fetchHistoricalBaselines } from '../baselines';
@@ -47,6 +52,21 @@ export const useRidershipBaseline = (
     'ridership',
     getRidershipLineId(line, busRoute, crRoute, ferryRoute),
     ridershipFallbackPeak(line, busRoute, crRoute, ferryRoute)
+  );
+};
+
+/** The weeks useRidershipBaseline's maximum averaged, when it has dates (see getBaselineWindow). */
+export const useRidershipBaselineWindow = (
+  line: Line | undefined,
+  busRoute?: BusRoute,
+  crRoute?: CommuterRailRoute,
+  ferryRoute?: FerryRoute
+) => {
+  const { data } = useHistoricalBaselines();
+  return getBaselineWindow(
+    data,
+    'ridership',
+    getRidershipLineId(line, busRoute, crRoute, ferryRoute)
   );
 };
 

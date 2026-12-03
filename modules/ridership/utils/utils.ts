@@ -51,6 +51,21 @@ export const getRidershipStats = (
 
 const riders = (value: number) => Math.round(value).toLocaleString('en-us');
 
+const pretty = (date: string) => dayjs(date).format(PRETTY_DATE_FORMAT);
+
+/**
+ * When a maximum for the time of year was set, to follow its season. A holiday season already says
+ * "week" ("Thanksgiving week · Nov 25, 2019"), so only the others say "week of".
+ */
+export const seasonalPeakWhen = ({ weekOf, holiday }: SeasonalMaximum) =>
+  holiday ? pretty(weekOf) : `week of ${pretty(weekOf)}`;
+
+/** The weeks the all-time maximum averaged, e.g. "Oct 8 – Nov 4, 2018". */
+export const baselineWindowSpan = ({ start, end }: { start: string; end: string }) =>
+  dayjs(start).year() === dayjs(end).year()
+    ? `${dayjs(start).format('MMM D')} – ${pretty(end)}`
+    : `${pretty(start)} – ${pretty(end)}`;
+
 /** Change badge for average weekday riders, second half of the range vs. the first. */
 export const ridershipDelta = (before: number, after: number) =>
   statDelta({

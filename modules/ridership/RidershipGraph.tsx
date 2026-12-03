@@ -17,6 +17,7 @@ import type { ParamsType } from '../speed/constants/speeds';
 import {
   flatRidershipMaximum,
   useRidershipBaseline,
+  useRidershipBaselineWindow,
   useSeasonalRidershipMaximums,
 } from '../../common/api/hooks/baselines';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
@@ -26,6 +27,7 @@ import { ChartDiv } from '../../common/components/charts/ChartDiv';
 import { getNoDataSinceLatestAnnotation } from '../service/utils/graphUtils';
 import { getMajorEventAnnotations, useMajorEvents } from '../../common/utils/majorEvents';
 import { useOtherLineShutdowns } from '../shutdowns';
+import { baselineWindowSpan, seasonalPeakWhen } from './utils/utils';
 
 interface RidershipGraphProps {
   data: RidershipCount[];
@@ -62,6 +64,7 @@ export const RidershipGraph = ({
   const isMobile = !useBreakpoint('md');
   const ref = useRef(null);
   const linePeak = useRidershipBaseline(line, busRoute, crRoute, ferryRoute);
+  const linePeakWindow = useRidershipBaselineWindow(line, busRoute, crRoute, ferryRoute);
   const seasonal = useSeasonalRidershipMaximums(line, busRoute, crRoute, ferryRoute);
   const seasonalMaximumFor = stationName ? undefined : seasonal.maximumFor;
   const seasonalPending = !stationName && seasonal.isPending;
@@ -80,6 +83,8 @@ export const RidershipGraph = ({
       hasSeasonal: Boolean(seasonalPeaks) || seasonalPending,
     });
     const showFlatPeak = peak > 0;
+    // When the flat maximum was set, if it came from baselines.json rather than a hard-coded peak
+    const peakWhen = linePeakWindow ? ` · ${baselineWindowSpan(linePeakWindow)}` : '';
 
     return (
       <ChartStack>
@@ -125,7 +130,7 @@ export const RidershipGraph = ({
                   ? [
                       {
                         // This null dataset produces the entry in the legend for the peak annotation.
-                        label: `Historical Maximum (${peak.toLocaleString('en-us')} fare validations)`,
+                        label: `Historical maximum (${peak.toLocaleString('en-us')} fare validations${peakWhen})`,
                         backgroundColor: CHART_COLORS.ANNOTATIONS,
                         data: null,
                       },
@@ -164,13 +169,13 @@ export const RidershipGraph = ({
                         meter: seasonalPeak
                           ? {
                               fraction: count / seasonalPeak.value,
-                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season} (${Math.round(seasonalPeak.value).toLocaleString('en-us')})`,
+                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season} (${Math.round(seasonalPeak.value).toLocaleString('en-us')} · ${seasonalPeakWhen(seasonalPeak)})`,
                               color: lineColor,
                             }
                           : showFlatPeak
                             ? {
                                 fraction: count / peak,
-                                label: `${formatShare(count / peak)} of historical maximum (${peak.toLocaleString('en-us')})`,
+                                label: `${formatShare(count / peak)} of historical maximum (${peak.toLocaleString('en-us')}${peakWhen})`,
                                 color: lineColor,
                               }
                             : undefined,
@@ -292,6 +297,7 @@ export const RidershipGraph = ({
     );
   }, [
     linePeak,
+    linePeakWindow,
     seasonalMaximumFor,
     seasonalPending,
     stationName,
