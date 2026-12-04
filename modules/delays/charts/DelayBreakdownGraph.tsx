@@ -20,10 +20,13 @@ import {
   alignDelayYAxis,
   barAxisBounds,
   delayAxisTicks,
+  delayMeasure,
   delayPeriodTitle,
   delayTimeAxis,
   formatDelay,
 } from '../format';
+import type { DelayReasonKey } from '../constants/reasons';
+import { reasonFill } from '../constants/reasons';
 import type { ReasonSeries } from '../reasonSeries';
 import { hasShare, minShareMinutes, periodTotals, shareValues } from '../reasonSeries';
 import { hideZeroUnlessAllZero } from '../../../common/components/charts/hoverCard/external';
@@ -39,6 +42,8 @@ interface DelayBreakdownGraphProps {
   summary?: string;
   showTitle?: boolean;
   agg?: DelayAgg;
+  /** A cause picked in the cause list: it moves to the bottom of each bar and the rest dim. */
+  focus?: DelayReasonKey | null;
   /** Fill the parent's height and leave out the buttons, as an embed does. */
   fill?: boolean;
 }
@@ -52,6 +57,7 @@ export const DelayBreakdownGraph = ({
   summary,
   showTitle = false,
   agg = 'weekly',
+  focus = null,
   fill = false,
 }: DelayBreakdownGraphProps) => {
   const { linePath } = useLinePage();
@@ -61,18 +67,26 @@ export const DelayBreakdownGraph = ({
   const labels = data.map((point) => point.date);
   const isShare = mode === 'share';
   const timeAxis = delayTimeAxis(agg);
+  // Taller than the delay chart above by about its legend, so the bars come out as tall. Past a
+  // dozen causes (long ranges) the legend takes another line.
+  const longLegend = series.length > 12;
+  const height = isMobile ? (longLegend ? 'h-88' : 'h-84') : longLegend ? 'h-80' : 'h-72';
+  const measure = delayMeasure(data.some((point) => point.delay_alert_minutes != null));
+  // On the baseline, the picked cause reads across periods the way it does in the totals chart
+  const layers = focus
+    ? [...series].toSorted((a, b) => Number(b.id === focus) - Number(a.id === focus))
+    : series;
 
   const totals = periodTotals(data);
   const floor = minShareMinutes(totals);
   // Too little delay to say anything about the mix, so the period is left blank.
   const showsShare = (index: number) => !isShare || hasShare(totals[index], floor);
   const minutesOf = (item: { datasetIndex: number; dataIndex: number }) =>
-    series[item.datasetIndex].values[item.dataIndex];
+    layers[item.datasetIndex].values[item.dataIndex];
 
   return (
     <ChartStack className={fill ? 'h-full' : undefined}>
-      {/* Taller than the delay chart above by about its legend, so the bars come out as tall */}
-      <ChartDiv isMobile={isMobile} fill={fill} height={isMobile ? 'h-80' : 'h-72'}>
+      <ChartDiv isMobile={isMobile} fill={fill} height={height}>
         <Bar
           id={`breakdownDelay-${mode}-${linePath}`}
           role="img"
@@ -81,10 +95,10 @@ export const DelayBreakdownGraph = ({
           ref={ref}
           data={{
             labels,
-            datasets: series.map((layer) => ({
+            datasets: layers.map((layer) => ({
               ...DELAY_BAR,
               label: layer.label,
-              backgroundColor: layer.fill,
+              backgroundColor: focus && layer.id !== focus ? reasonFill(layer.id, 0.3) : layer.fill,
               // A hairline in the card's color between the causes in a bar, so two close colors stay apart
               borderColor: chartTheme.surface,
               borderWidth: { top: 1, right: 0, bottom: 0, left: 0 },
@@ -159,7 +173,7 @@ export const DelayBreakdownGraph = ({
                 },
                 title: {
                   display: true,
-                  text: isShare ? 'Share of all delay time' : 'Time delayed',
+                  text: isShare ? 'Share of all delay time' : measure,
                   color: chartTheme.tick,
                 },
               },

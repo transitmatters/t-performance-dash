@@ -1,5 +1,13 @@
 import dayjs from 'dayjs';
 
+/**
+ * What the delay figures measure, named wherever they're read: subway and bus count how long the
+ * delay alerts were up, Commuter Rail the delay its alerts stated. "Time delayed" read as how late
+ * trains ran, which neither is.
+ */
+export const delayMeasure = (isActual: boolean) =>
+  isActual ? 'Time alerts were up' : 'Stated delay';
+
 /** Delay is counted in whole minutes, so it reads as hours and minutes, never seconds: "38m", "5h 20m". */
 export const formatDelay = (minutes: number) => {
   const total = Math.round(Math.abs(minutes));

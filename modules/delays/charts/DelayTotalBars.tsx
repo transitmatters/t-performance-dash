@@ -19,6 +19,7 @@ import {
   alignDelayYAxis,
   barAxisBounds,
   delayAxisTicks,
+  delayMeasure,
   delayPeriodTitle,
   delayTimeAxis,
   formatDelay,
@@ -56,6 +57,8 @@ export const DelayTotalBars = ({
   const labels = data.map((point) => point.date);
   const totals = data.map((point) => point.total_delay_time);
   const reason = focus ? REASON_BY_KEY[focus] : null;
+  // Subway and bus rows say how long alerts were up; Commuter Rail rows only the announced delay
+  const measure = delayMeasure(data.some((point) => point.delay_alert_minutes != null));
 
   const datasets = reason
     ? [
@@ -72,7 +75,7 @@ export const DelayTotalBars = ({
           data: data.map((point, index) => Math.max(0, totals[index] - point[reason.key])),
         },
       ]
-    : [{ ...DELAY_BAR, label: 'Time delayed', backgroundColor: lineColor, data: totals }];
+    : [{ ...DELAY_BAR, label: measure, backgroundColor: lineColor, data: totals }];
 
   return (
     <ChartStack className={fill ? 'h-full' : undefined}>
@@ -80,7 +83,7 @@ export const DelayTotalBars = ({
         <Bar
           id={`delayTotals-${linePath}`}
           role="img"
-          aria-label={`Time delayed per ${period}`}
+          aria-label={`${measure} per ${period}`}
           height={isMobile ? 240 : 200}
           ref={ref}
           data={{ labels, datasets }}
@@ -132,7 +135,7 @@ export const DelayTotalBars = ({
                     return {
                       hero: {
                         value: formatDelay(total),
-                        caption: isActual ? 'Alerts were up' : 'Time delayed',
+                        caption: delayMeasure(isActual),
                         color: lineColor,
                       },
                       rows,
@@ -151,7 +154,7 @@ export const DelayTotalBars = ({
                 ticks: { color: chartTheme.tick, ...delayAxisTicks(Math.max(0, ...totals)) },
                 title: {
                   display: true,
-                  text: 'Time delayed',
+                  text: measure,
                   color: chartTheme.tick,
                 },
               },

@@ -24,10 +24,8 @@ const STACK_MODE_OPTIONS: ['minutes' | 'share', string][] = [
 export function DelaysDetails() {
   const { line } = useLinePage();
   const { startDate, endDate } = useDateRange();
-  const { alertDelays, agg, period, delayData, series, rangeData, rangeQueries } = useDelays(
-    startDate,
-    endDate
-  );
+  const { alertDelays, agg, period, isActual, delayData, series, rangeData, rangeQueries } =
+    useDelays(startDate, endDate);
 
   const { focus, setFocus } = useFocusedReason();
   const { value: stackMode, control: stackModeControl } = useChartToggle(
@@ -39,7 +37,7 @@ export function DelaysDetails() {
   return (
     <>
       <ChartPageDiv>
-        {rangeData && <DelayStats data={rangeData} agg={agg} line={line} />}
+        {rangeData && <DelayStats data={rangeData} agg={agg} line={line} isActual={isActual} />}
         {/* First, so the two charts over time sit together and a cause clicked here shows right below (#1712) */}
         <Widget
           title="Total delay by cause"
@@ -86,6 +84,7 @@ export function DelaysDetails() {
             endDate={endDate}
             summary="Delay time by cause over the selected dates"
             agg={agg}
+            focus={focus}
           />
         </Widget>
         <DataNotes>
