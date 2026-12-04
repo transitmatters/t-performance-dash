@@ -129,7 +129,7 @@ export function SlowZonesDetails() {
         </Widget>
         <Widget
           title="Slow zone timeline"
-          subtitle={`${DirectionObject[direction]} time over baseline, by segment`}
+          subtitle={`${DirectionObject[direction]} time over baseline`}
           action={directionControl}
           ready={[allSlow]}
         >

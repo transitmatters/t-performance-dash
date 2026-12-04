@@ -98,7 +98,7 @@ export const BusSpeedSegmentMapDialog = ({
                 {lastEntry.from_stop_name} → {lastEntry.to_stop_name}
               </p>
             </DialogHeader>
-            <div className="h-72 w-full overflow-hidden rounded-lg sm:h-96">{renderMap()}</div>
+            <div className="h-72 w-full overflow-hidden rounded-sm sm:h-96">{renderMap()}</div>
             <p className="text-sm text-stone-600">
               <span className="font-semibold text-stone-900">{formatSegmentSpeed(lastEntry)}</span>{' '}
               {segmentDistanceAndTime(lastEntry) && `· ${segmentDistanceAndTime(lastEntry)} `}·
