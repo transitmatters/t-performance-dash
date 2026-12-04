@@ -110,7 +110,7 @@ export const BnrdBanner = ({ busRoute }: BnrdBannerProps) => {
           href={getUrl()}
           target="_blank"
           rel="noreferrer"
-          className="flex-none rounded-full px-3 py-1 text-sm font-medium ring-1 ring-foreground/15 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex-none rounded-md px-3 py-1 text-sm font-medium ring-1 ring-foreground/15 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           Read more <span aria-hidden="true">&rarr;</span>
         </a>

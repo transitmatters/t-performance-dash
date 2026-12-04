@@ -44,7 +44,7 @@ export const Notice = ({ variant = 'info', title, icon, className, children }: N
   return (
     <div
       className={classNames(
-        'flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1',
+        'flex items-start gap-3 rounded-md px-4 in-data-[slot=card]:rounded-sm py-3 text-sm ring-1',
         styles.container,
         className
       )}

@@ -38,8 +38,8 @@ const TrainConsist = ({ train }: { train: NonNullable<HoverCardContent['train']>
               className={cn(
                 'relative flex h-6 w-full items-center justify-center overflow-hidden rounded-[3px] text-xs font-medium tabular-nums',
                 // Rounder outer ends make the strip read as one train
-                index === 0 && 'rounded-l-[10px]',
-                index === lastIndex && 'rounded-r-[10px]',
+                index === 0 && 'rounded-l-md',
+                index === lastIndex && 'rounded-r-md',
                 car.noReading
                   ? 'border border-dashed border-muted-foreground/50 text-muted-foreground'
                   : !car.color && 'bg-muted'

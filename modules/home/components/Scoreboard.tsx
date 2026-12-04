@@ -275,7 +275,7 @@ const MobileStrips = ({ lines, state }: { lines: ScoreboardLine[]; state: HomeSt
       <li
         key={line.config.id}
         data-line={line.config.line}
-        className="tm-reveal rounded-md border bg-card px-4 py-3"
+        className="tm-reveal rounded-sm border bg-card px-4 py-3"
         style={{ '--reveal-index': index }}
       >
         <RowTitle line={line} />

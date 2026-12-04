@@ -54,7 +54,7 @@ export const PokeySchleppieAwardBanner = ({ busRoute }: PokeySchleppieAwardBanne
                 target="_blank"
                 rel="noreferrer"
                 title={`Read the ${placement.year} Pokey/Schleppie Awards`}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-foreground/15 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium ring-1 ring-foreground/15 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 {placement.rank === 1 && (
                   <FontAwesomeIcon icon={faTrophy} className="h-3 w-3 text-amber-500" aria-hidden />

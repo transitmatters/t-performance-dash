@@ -139,7 +139,7 @@ export function RidershipDetails() {
         {hasStationMap && (
           <Widget
             title="Station ridership"
-            subtitle="Average weekday fare validations · select a station to chart it"
+            subtitle="Average weekday fare validations"
             ready={[stationRidership]}
           >
             {Object.keys(stationAverages).length > 0 ? (

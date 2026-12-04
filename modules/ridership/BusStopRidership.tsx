@@ -109,7 +109,7 @@ export const BusStopRidership = ({ busRoute }: { busRoute: BusRoute }) => {
       subtitle={
         view
           ? `Average weekday boardings, ${view.season} · doesn't follow the date range`
-          : "Average weekday boardings, from the MBTA's yearly counts"
+          : "Average weekday boardings · doesn't follow the date range"
       }
       ready={[ridership]}
     >
