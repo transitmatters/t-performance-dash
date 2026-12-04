@@ -1,8 +1,10 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../common/components/ui/popover';
+import { ToggleControl } from '../../../common/hooks/useChartToggle';
 import { FOCUS_RING_ON_SURFACE } from '../../../common/styles/general';
 import { DWELL_COLOR, DWELL_RADIUS_STOPS, NO_SPEED_COLOR, SPEED_COLOR_STOPS } from '../constants';
+import type { SpeedMeasure } from '../types';
 import { formatDwell } from '../utils';
 
 interface BusSpeedLegendProps {
@@ -11,6 +13,14 @@ interface BusSpeedLegendProps {
    * before it have arrival-to-arrival speeds with the time at stops counted in.
    */
   hasDwells: boolean;
+  /** The speed the map draws, set only for an archive carrying both (see segmentSpeedMeasure). */
+  measure?: SpeedMeasure;
+  /** The choice between the two speeds, where the archive has both. Leads the row. */
+  speedChoice?: {
+    value: SpeedMeasure;
+    setValue: (value: SpeedMeasure) => void;
+    options: [SpeedMeasure, string][];
+  };
 }
 
 /** Dots for 15s, 30s and 60s, drawn as they are at zoom 14, a little over halfway in. */
@@ -22,14 +32,18 @@ const ITEM = 'flex items-center gap-1.5';
 
 /**
  * The ramp's label is load-bearing. A running speed leaves out the time at stops, which on the MBTA
- * is a large share of a trip, so read as door-to-door speed it looks too fast; an older archive's
- * arrival-to-arrival speed counts it, so read as driving speed it looks too slow. It says which.
+ * is a large share of a trip, so read as door-to-door speed it looks too fast; an arrival-to-arrival
+ * speed counts it, so read as driving speed it looks too slow. It says which.
  */
-export const BusSpeedLegend = ({ hasDwells }: BusSpeedLegendProps) => {
+export const BusSpeedLegend = ({ hasDwells, measure, speedChoice }: BusSpeedLegendProps) => {
+  const isRunning = hasDwells && measure !== 'arrival';
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-600 dark:text-stone-400">
+      {speedChoice && (
+        <ToggleControl variant="toggle" {...speedChoice} onChange={speedChoice.setValue} />
+      )}
       <div className="flex items-center gap-2">
-        <span>{hasDwells ? 'Running speed, mph' : 'Speed incl. time at stops, mph'}</span>
+        <span>{isRunning ? 'Running speed, mph' : 'Speed incl. time at stops, mph'}</span>
         <div className="flex overflow-hidden rounded-sm">
           {SPEED_COLOR_STOPS.map(([speed, color]) => (
             <div key={speed} className="flex w-9 flex-col items-center">
@@ -39,7 +53,7 @@ export const BusSpeedLegend = ({ hasDwells }: BusSpeedLegendProps) => {
           ))}
         </div>
       </div>
-      {hasDwells && (
+      {isRunning && (
         <span className={ITEM}>
           <span
             aria-hidden
@@ -82,10 +96,13 @@ export const BusSpeedLegend = ({ hasDwells }: BusSpeedLegendProps) => {
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 text-xs text-muted-foreground">
           <p>
-            {hasDwells
+            {isRunning
               ? 'Median speed between stops, from pulling away to pulling in. Time spent at stops is left out, and drawn as dots once zoomed in.'
               : 'Median speed from stop to stop, including time spent waiting at the stop — what a rider on board experiences.'}
           </p>
+          {hasDwells && !isRunning && (
+            <p>Zoomed in, dots show how much of that is time at each stop.</p>
+          )}
           <p>
             Zoomed in, dashes mark the first and last sections of most trips, which read differently
             from the rest of a route.

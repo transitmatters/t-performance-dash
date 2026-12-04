@@ -26,6 +26,7 @@ import {
   useDirectionAndDays,
   useRouteId,
   useShownPeriod,
+  useSpeedMeasureChoice,
   useTimeBand,
 } from './useBusSpeedParams';
 
@@ -43,6 +44,7 @@ export function BusSpeedMapDetails() {
   // Null for an archive from before dwell had a layer of its own. Read as running speeds until
   // that's known, as every archive from here on is.
   const { data: dwellsUrl } = useBusDwellsUrl({ date, period, timeBand });
+  const { measure, choice: speedChoice, onArchiveFields } = useSpeedMeasureChoice(pmtilesUrl);
 
   const band = TIME_BANDS.find(({ key }) => key === timeBand);
   const directionAndDays = useDirectionAndDays();
@@ -83,11 +85,17 @@ export function BusSpeedMapDetails() {
               direction={direction}
               // Narrowed to one route of a combined route like SL4/SL5 by the header's Route filter.
               routeFilter={routeId === ALL_ROUTES ? busRoute : routeId}
+              speedMeasure={measure}
+              onArchiveFields={onArchiveFields}
             />
           </ErrorBoundary>
         </div>
         {/* Only with a map to read it against, not under "No data available". */}
-        <BusSpeedLegend hasDwells={typeof dwellsUrl === 'string'} />
+        <BusSpeedLegend
+          hasDwells={typeof dwellsUrl === 'string'}
+          measure={measure}
+          speedChoice={speedChoice}
+        />
       </>
     );
   };
