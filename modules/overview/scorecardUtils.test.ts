@@ -7,6 +7,7 @@ import {
   YEAR_OVER_YEAR_START,
   buildRidershipRow,
   getOverviewWindow,
+  lastTrendMonths,
   toSlot,
   trailingWindowLabel,
 } from './scorecardUtils';
@@ -73,6 +74,32 @@ describe('buildRidershipRow for a retired route', () => {
     const row = buildRidershipRow(data, '#000', { yearOverYear: true, windowStart });
     expect(row?.formattedCurrent).toBe('3.0k');
     expect(row?.yearOverYear?.label).toBe('0% vs a year ago');
+  });
+});
+
+describe('lastTrendMonths', () => {
+  it('keeps the latest month and the 12 before it', () => {
+    // Oct 2025 to Nov 2026, as the window that starts on 2025-10-27 groups by month
+    const trend = Array.from({ length: 14 }, (_, i) => ({
+      date: dayjs('2025-10-01').add(i, 'month').format('YYYY-MM-DD'),
+      value: i,
+    }));
+    const kept = lastTrendMonths(trend);
+    expect(kept).toHaveLength(13);
+    expect(kept[0].date).toBe('2025-11-01');
+    expect(kept[kept.length - 1].date).toBe('2026-11-01');
+  });
+
+  it('counts calendar months, so a month with no data still counts', () => {
+    const trend = ['2025-10-01', '2025-11-01', '2026-03-01', '2026-11-01'].map((date) => ({
+      date,
+      value: 1,
+    }));
+    expect(lastTrendMonths(trend).map((point) => point.date)).toEqual([
+      '2025-11-01',
+      '2026-03-01',
+      '2026-11-01',
+    ]);
   });
 });
 

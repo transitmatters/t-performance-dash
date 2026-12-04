@@ -70,9 +70,6 @@ export const getCommuterRailStats = (data: ReliabilityEntry[]) => {
   };
 };
 
-export const formatPercent = (value?: number) =>
-  value == null || !Number.isFinite(value) ? '—' : `${value.toFixed(1)}%`;
-
 export const formatCount = (value?: number) =>
   value == null || !Number.isFinite(value) ? '—' : Math.round(value).toLocaleString('en-us');
 

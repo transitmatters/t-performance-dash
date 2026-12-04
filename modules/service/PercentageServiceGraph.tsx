@@ -6,12 +6,12 @@ import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 import Annotation from 'chartjs-plugin-annotation';
 
-import { round } from '@lodash-utils';
 import { useLinePage } from '../../common/hooks/usePageParams';
 import { CHART_COLORS, COLORS } from '../../common/constants/colors';
 import type { DeliveredTripMetrics } from '../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../common/components/charts/Title';
 import { hexWithAlpha } from '../../common/utils/general';
+import { formatPercent } from '../../common/utils/percent';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
 import type { ParamsType } from '../speed/constants/speeds';
 import { explainGaps, useOtherLineShutdowns, usePageShutdowns } from '../shutdowns';
@@ -122,7 +122,7 @@ export const PercentageServiceGraph = ({
                     const percent = items.find((item) => item.datasetIndex === 0)?.parsed.y;
                     if (!percent) return null;
                     return {
-                      hero: { value: `${round(percent, 1)}%`, color: lineColor },
+                      hero: { value: formatPercent(percent), color: lineColor },
                       meter: {
                         fraction: percent / 100,
                         label: `of ${comparison.toLowerCase()}`,

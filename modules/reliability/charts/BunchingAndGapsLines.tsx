@@ -8,16 +8,10 @@ import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
+import { formatPercent } from '../../../common/utils/percent';
 import type { AggType } from '../../speed/constants/speeds';
 import type { HeadwayRow } from '../utils';
-import {
-  BUNCHED,
-  bucketColor,
-  formatPercent,
-  HEADWAY_BUCKETS,
-  headwayShare,
-  LONG_GAP,
-} from '../utils';
+import { BUNCHED, bucketColor, HEADWAY_BUCKETS, headwayShare, LONG_GAP } from '../utils';
 import { periodName, periodTimeScale, periodTitle } from './timeAxis';
 
 interface BunchingAndGapsLinesProps {
