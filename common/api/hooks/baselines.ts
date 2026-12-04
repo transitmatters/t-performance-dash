@@ -85,7 +85,8 @@ export const flatRidershipMaximum = (
  * history the published ridership baseline searched. `maximumFor` is undefined for series without
  * a published baseline (held back, or too little history), where callers keep useRidershipBaseline
  * (which has no maximum for a held-back series), and until `isPending` clears, so a chart doesn't
- * draw the flat maximum and then swap it out.
+ * draw the flat maximum and then swap it out. `failed` says it's undefined because a request
+ * failed, so a caller can say why it fell back on the flat maximum.
  *
  * Costs one extra /api/ridership request per line. It ends at the baseline's cutoff, three years
  * back, so the API marks it cacheable for months and the edge cache serves it to every visitor
@@ -111,5 +112,9 @@ export const useSeasonalRidershipMaximums = (
     return (date: string) => getSeasonalMaximum(maximums, date);
   }, [ridership.data, history]);
   // isLoading, not isPending: a disabled query stays pending forever.
-  return { maximumFor, isPending: baselines.isPending || ridership.isLoading };
+  const isPending = baselines.isPending || ridership.isLoading;
+  // There should be a maximum for the time of year but there isn't: baselines.json or the history
+  // didn't load. Not for a series that has none on purpose (held back, or too little history).
+  const failed = !isPending && !maximumFor && (baselines.data === null || Boolean(history));
+  return { maximumFor, isPending, failed };
 };

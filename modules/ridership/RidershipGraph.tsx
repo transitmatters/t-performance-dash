@@ -27,7 +27,7 @@ import { ChartDiv } from '../../common/components/charts/ChartDiv';
 import { getNoDataSinceLatestAnnotation } from '../service/utils/graphUtils';
 import { getMajorEventAnnotations, useMajorEvents } from '../../common/utils/majorEvents';
 import { useOtherLineShutdowns } from '../shutdowns';
-import { baselineWindowSpan, seasonalPeakWhen } from './utils/utils';
+import { flatMaximumLegend, maximumRow } from './utils/utils';
 
 interface RidershipGraphProps {
   data: RidershipCount[];
@@ -68,6 +68,7 @@ export const RidershipGraph = ({
   const seasonal = useSeasonalRidershipMaximums(line, busRoute, crRoute, ferryRoute);
   const seasonalMaximumFor = stationName ? undefined : seasonal.maximumFor;
   const seasonalPending = !stationName && seasonal.isPending;
+  const seasonalFailed = !stationName && seasonal.failed;
   const events = useMajorEvents(line, startDate, endDate);
   const otherShutdowns = useOtherLineShutdowns(lineShort, startDate, endDate);
 
@@ -83,8 +84,6 @@ export const RidershipGraph = ({
       hasSeasonal: Boolean(seasonalPeaks) || seasonalPending,
     });
     const showFlatPeak = peak > 0;
-    // When the flat maximum was set, if it came from baselines.json rather than a hard-coded peak
-    const peakWhen = linePeakWindow ? ` · ${baselineWindowSpan(linePeakWindow)}` : '';
 
     return (
       <ChartStack>
@@ -130,7 +129,7 @@ export const RidershipGraph = ({
                   ? [
                       {
                         // This null dataset produces the entry in the legend for the peak annotation.
-                        label: `Historical maximum (${peak.toLocaleString('en-us')} fare validations${peakWhen})`,
+                        label: flatMaximumLegend(peak, linePeakWindow),
                         backgroundColor: CHART_COLORS.ANNOTATIONS,
                         data: null,
                       },
@@ -169,15 +168,25 @@ export const RidershipGraph = ({
                         meter: seasonalPeak
                           ? {
                               fraction: count / seasonalPeak.value,
-                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season} (${Math.round(seasonalPeak.value).toLocaleString('en-us')} · ${seasonalPeakWhen(seasonalPeak)})`,
+                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season}`,
                               color: lineColor,
                             }
                           : showFlatPeak
                             ? {
                                 fraction: count / peak,
-                                label: `${formatShare(count / peak)} of historical maximum (${peak.toLocaleString('en-us')}${peakWhen})`,
+                                label: `${formatShare(count / peak)} of historical maximum`,
                                 color: lineColor,
                               }
+                            : undefined,
+                        // When the maximum was and how many, in the grey of its line on the chart
+                        rows:
+                          seasonalPeak || showFlatPeak
+                            ? [
+                                {
+                                  ...maximumRow(seasonalPeak, peak, linePeakWindow),
+                                  color: CHART_COLORS.ANNOTATIONS,
+                                },
+                              ]
                             : undefined,
                       };
                     },
@@ -286,6 +295,11 @@ export const RidershipGraph = ({
             ]}
           />
         </ChartDiv>
+        {showFlatPeak && seasonalFailed && (
+          <p className="text-xs text-muted-foreground">
+            The maximum for each time of year didn't load, so the chart shows the all-time maximum.
+          </p>
+        )}
         <ChartActions
           datasetName="ridership"
           chartRef={ref}
@@ -300,6 +314,7 @@ export const RidershipGraph = ({
     linePeakWindow,
     seasonalMaximumFor,
     seasonalPending,
+    seasonalFailed,
     stationName,
     lineColor,
     data,

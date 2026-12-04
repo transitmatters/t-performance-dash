@@ -1,5 +1,5 @@
 import { PEAK_RIDERSHIP } from '../constants/baselines';
-import type { BaselineMetric, HistoricalBaselines } from '../types/baselines';
+import type { BaselineMetric, BaselineWindow, HistoricalBaselines } from '../types/baselines';
 import type { BusRoute, CommuterRailRoute, FerryRoute, Line } from '../types/lines';
 import { RIDERSHIP_KEYS } from '../types/lines';
 import { hasKey } from './hasKey';
@@ -37,7 +37,7 @@ export const getBaselineWindow = (
   baselines: HistoricalBaselines | null | undefined,
   metric: BaselineMetric,
   seriesId: string | undefined
-): { start: string; end: string } | undefined => {
+): BaselineWindow | undefined => {
   const series = seriesId ? baselines?.metrics[metric]?.series[seriesId] : undefined;
   if (typeof series?.value !== 'number' || series.value <= 0) return undefined;
   return series.bestWindow ?? undefined;

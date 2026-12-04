@@ -16,14 +16,27 @@ describe('getSeason', () => {
       key: 'Thanksgiving',
       week: 'week-47',
       holiday: 'Thanksgiving',
+      weekYear: 2018,
+      holidayYear: 2018,
     });
     expect(getSeason('2019-11-25')).toEqual({
       key: 'Thanksgiving',
       week: 'week-48',
       holiday: 'Thanksgiving',
+      weekYear: 2019,
+      holidayYear: 2019,
     });
     // The week after Thanksgiving 2018 has the ISO week Thanksgiving 2019 fell in
-    expect(getSeason('2018-11-26')).toEqual({ key: 'week-48', week: 'week-48' });
+    expect(getSeason('2018-11-26')).toEqual({ key: 'week-48', week: 'week-48', weekYear: 2018 });
+  });
+
+  it("gives a week straddling New Year's the right years", () => {
+    // Monday, December 30, 2019: ISO week 1 of 2020, and New Year's Day 2020
+    expect(getSeason('2019-12-30')).toMatchObject({ weekYear: 2020, holidayYear: 2020 });
+    // New Year's Day 2022 was observed Friday, December 31, 2021, in 2021's last ISO week
+    expect(getSeason('2021-12-27')).toMatchObject({ weekYear: 2021, holidayYear: 2022 });
+    // Christmas 2022 was observed Monday the 26th, in a week that ends on New Year's Day
+    expect(getSeason('2022-12-26')).toMatchObject({ weekYear: 2022, holidayYear: 2022 });
   });
 
   it('uses the observed date of weekend holidays', () => {
@@ -83,8 +96,21 @@ describe('getSeasonalMaximums', () => {
       ]),
       '2023-11-09'
     );
-    expect(maximums.get('Thanksgiving')).toEqual({ value: 190_000, weekOf: '2018-11-19' });
-    expect(maximums.get('week-10')).toEqual({ value: 20_000, weekOf: '2019-03-04' });
+    expect(maximums.get('Thanksgiving')).toEqual({
+      value: 190_000,
+      weekOf: '2018-11-19',
+      year: 2018,
+    });
+    expect(maximums.get('week-10')).toEqual({ value: 20_000, weekOf: '2019-03-04', year: 2019 });
+  });
+
+  it("dates a New Year's week by the holiday's year, and its ISO week by the week's", () => {
+    const maximums = getSeasonalMaximums(
+      counts([['2021-12-27', 150_000]]), // New Year's Day 2022, observed Friday, December 31
+      '2023-11-09'
+    );
+    expect(maximums.get("New Year's")?.year).toBe(2022);
+    expect(maximums.get('week-52')?.year).toBe(2021);
   });
 
   it('lets an ordinary week borrow holiday weeks with its ISO week number', () => {
@@ -101,6 +127,7 @@ describe('getSeasonalMaximums', () => {
     expect(getSeasonalMaximum(maximums, '2026-09-07')).toEqual({
       value: 202_356,
       weekOf: '2018-09-03',
+      year: 2018,
       season: 'Labor Day week',
       holiday: 'Labor Day',
     });
@@ -143,20 +170,22 @@ describe('getSeasonalMaximums', () => {
 
 describe('getSeasonalMaximum', () => {
   const maximums = new Map([
-    ['Christmas', { value: 105_674, weekOf: '2018-12-24' }],
-    ['week-44', { value: 213_703, weekOf: '2018-10-29' }],
+    ['Christmas', { value: 105_674, weekOf: '2018-12-24', year: 2018 }],
+    ['week-44', { value: 213_703, weekOf: '2018-10-29', year: 2018 }],
   ]);
 
   it('looks up the season of any date, names a holiday week, and says when the maximum was', () => {
     expect(getSeasonalMaximum(maximums, '2025-12-22')).toEqual({
       value: 105_674,
       weekOf: '2018-12-24',
+      year: 2018,
       season: 'Christmas week',
       holiday: 'Christmas',
     });
     expect(getSeasonalMaximum(maximums, '2026-10-26')).toEqual({
       value: 213_703,
       weekOf: '2018-10-29',
+      year: 2018,
       season: 'this time of year',
     });
   });
