@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { ChevronDown } from 'lucide-react';
+import dayjs from 'dayjs';
 
 import {
   Card,
@@ -46,6 +46,28 @@ const textColorFor = (sentiment: ScorecardRow['deltaSentiment']) => {
   return 'text-muted-foreground';
 };
 
+/** The 12-month sparkline, with its first and last months under the ends of the line. */
+const TrendCell = ({ row }: { row: ScorecardRow }) => {
+  const values = row.trend.map((point) => point.value);
+  // Sparkline draws nothing with fewer than two points, so neither do the labels.
+  const hasLine = values.filter((value) => Number.isFinite(value)).length >= 2;
+  return (
+    <TableCell className="hidden w-full pr-6 md:table-cell">
+      {/* A size container doesn't count toward the column's minimum width, so the labels can't
+          widen the table; they show once the column has room for both. */}
+      <div className="@container">
+        <Sparkline values={values} color={row.color} />
+        {hasLine && (
+          <div className="mt-1 hidden justify-between text-xs text-muted-foreground @min-[8rem]:flex">
+            <span>{dayjs(row.trend[0].date).format('MMM YYYY')}</span>
+            <span>{dayjs(row.trend[row.trend.length - 1].date).format('MMM YYYY')}</span>
+          </div>
+        )}
+      </div>
+    </TableCell>
+  );
+};
+
 const ReadyCells = ({ row }: { row: ScorecardRow }) => (
   <>
     <TableCell>
@@ -74,9 +96,7 @@ const ReadyCells = ({ row }: { row: ScorecardRow }) => (
         </div>
       )}
     </TableCell>
-    <TableCell className="hidden w-full pr-6 md:table-cell">
-      <Sparkline values={row.trend} color={row.color} />
-    </TableCell>
+    <TrendCell row={row} />
   </>
 );
 
@@ -206,10 +226,7 @@ export const MetricsScorecard = ({
                         {subtitle}
                       </span>
                       {isSelected && (
-                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary">
-                          <ChevronDown className="size-3" aria-hidden />
-                          Charted below
-                        </span>
+                        <span className="mt-1 text-xs font-medium text-primary">Charted below</span>
                       )}
                     </div>
                   </TableCell>

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatPercent,
-  formatPercentChange,
-  halvesDetail,
-  rangeEndsDetail,
-  statDelta,
-} from './statDelta';
+import { formatShare } from './percent';
+import { formatPercentChange, halvesDetail, rangeEndsDetail, statDelta } from './statDelta';
 
 describe('formatPercentChange', () => {
   it('shows a share difference as a signed whole percentage', () => {
@@ -25,13 +20,13 @@ describe('formatPercentChange', () => {
 
 describe('halvesDetail', () => {
   it('names both values and what they compare', () => {
-    expect(halvesDetail(0.2, 0.33, formatPercent)).toBe(
+    expect(halvesDetail(0.2, 0.33, formatShare)).toBe(
       '20% → 33%, first half vs. second half of the selected dates'
     );
   });
 
   it('is empty when either half is missing', () => {
-    expect(halvesDetail(NaN, 0.33, formatPercent)).toBeUndefined();
+    expect(halvesDetail(NaN, 0.33, formatShare)).toBeUndefined();
   });
 });
 

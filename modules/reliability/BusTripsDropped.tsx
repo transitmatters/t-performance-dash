@@ -4,11 +4,11 @@ import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { TrackingGapNotice } from '../../common/components/notices/TrackingGapNotice';
 import { Widget } from '../../common/components/widgets';
 import { mayIncludeTrackingGaps } from '../../common/utils/busTripCounts';
+import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
 import { periodName } from './charts/timeAxis';
 import { busTripPeriods, totalTrips } from './tripsDropped';
-import { formatPercent } from './utils';
 
 interface BusTripsDroppedProps {
   /** The route's GTFS ids, comma-separated, summed server-side for grouped routes */

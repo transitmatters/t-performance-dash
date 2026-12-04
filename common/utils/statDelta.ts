@@ -9,15 +9,12 @@ export interface StatDelta {
 
 const sign = (value: number) => (Math.round(value * 100) > 0 ? '+' : '');
 
-/** A 0–1 share as a whole-number percentage, e.g. 0.33 → "33%". */
-export const formatPercent = (value: number) => `${Math.round(value * 100)}%`;
-
 /**
  * The difference between two 0–1 shares, e.g. 0.13 → "+13%". Paired with a before → after detail,
  * so readers see it is a change in points rather than a relative change.
  */
 export const formatPercentChange = (delta: number, { signed = true } = {}) =>
-  `${signed ? sign(delta) : ''}${formatPercent(delta)}`;
+  `${signed ? sign(delta) : ''}${Math.round(delta * 100)}%`;
 
 const beforeAfter = (
   before: number,

@@ -1,6 +1,7 @@
 import { COLORS } from '../../common/constants/colors';
 import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
 import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
+import { formatPercent } from '../../common/utils/percent';
 import { BUNCHED, headwayShare, ON_TIME } from '../reliability/utils';
 import type {
   DayType,
@@ -282,9 +283,6 @@ const averageDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboar
     ? total_dwell / n_dwell_stops
     : undefined;
 
-/** One decimal, without rounding down to 0% while any trip was dropped. */
-const formatDroppedPct = (pct: number) => (pct > 0 && pct < 0.05 ? '<0.1%' : `${pct.toFixed(1)}%`);
-
 /**
  * The Rank by options on the route leaderboard. Speed leads and is the default, as the page
  * was a speed leaderboard first.
@@ -311,7 +309,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     // How much of the trip that adds up to, which is higher where stops are close together.
     detail: (entry) =>
       entry.total_dwell && entry.total_time > 0
-        ? `${Math.round((100 * entry.total_dwell) / entry.total_time)}% of time at stops`
+        ? `${formatPercent((100 * entry.total_dwell) / entry.total_time)} of time at stops`
         : '',
     order: 'descending',
     emptyMessage: 'No route has time at stops counted for this period.',
@@ -328,7 +326,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     // Battery buses run on only a handful of routes, so the rest (0%, or no fleet data) are left
     // off rather than listed as a long tie for last.
     value: (entry) => (entry.pct_battery_trips ? entry.pct_battery_trips : undefined),
-    format: (pct) => `${pct.toFixed(1)}%`,
+    format: formatPercent,
     order: 'descending',
     emptyMessage: 'No battery-electric buses ran on these routes in this period.',
   },
@@ -340,7 +338,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     // Headways are pooled from frequent routes only (groupLeaderboardByBusRoute), so other routes
     // have none and drop out.
     value: (entry) => headwayShare(entry, BUNCHED),
-    format: (pct) => `${pct.toFixed(1)}% bunched`,
+    format: (pct) => `${formatPercent(pct)} bunched`,
     order: 'descending',
     emptyMessage:
       'No frequent route has headways counted for this period. Counts start Dec 24, 2025.',
@@ -352,7 +350,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     title: 'Least reliable routes',
     rankedBy: 'Ranked by share of headways within 75–125% of the scheduled headway',
     value: (entry) => headwayShare(entry, ON_TIME),
-    format: (pct) => `${pct.toFixed(1)}% within 75–125%`,
+    format: (pct) => `${formatPercent(pct)} within 75–125%`,
     order: 'ascending',
     emptyMessage:
       'No frequent route has headways counted for this period. Counts start Dec 24, 2025.',
@@ -368,7 +366,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
       const { scheduled, dropped } = sumTrips([entry]);
       return scheduled >= MIN_SCHEDULED_TRIPS ? (100 * dropped) / scheduled : undefined;
     },
-    format: formatDroppedPct,
+    format: formatPercent,
     detail: (entry) => {
       const { scheduled, dropped } = sumTrips([entry]);
       return `${dropped.toLocaleString()} of ${scheduled.toLocaleString()} trips`;

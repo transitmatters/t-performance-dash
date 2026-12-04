@@ -8,6 +8,7 @@ import { useBusTripMetrics } from '../../common/api/hooks/busTripMetrics';
 import { useCrTripMetrics } from '../../common/api/hooks/crTripMetrics';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
+import { formatPercent } from '../../common/utils/percent';
 import { formatPercentChange, halvesDetail, statDelta } from '../../common/utils/statDelta';
 import { getBusRouteDataIds } from '../../common/constants/lines';
 import { useFleetScope } from '../../common/hooks/usePageFilters';
@@ -70,15 +71,13 @@ export function FleetDetails() {
   const stats = fleetMetrics.data
     ? getFleetStats(fleetMetrics.data, metrics.share, metrics.age, fleetTypes)
     : null;
-  const percent = (value: number | undefined) =>
-    value !== undefined && Number.isFinite(value) ? `${Math.round(value)}%` : '—';
   // Shares here are 0-100 rather than 0-1.
   const shareDelta = (stat: HalvesStat) =>
     statDelta({
       delta: stat.delta / 100,
       negligible: 0.005,
       magnitude: formatPercentChange(stat.delta / 100),
-      detail: halvesDetail(stat.before, stat.after, percent),
+      detail: halvesDetail(stat.before, stat.after, formatPercent),
     });
   const years = (value: number) => `${value.toFixed(1)} yrs`;
   // Younger is better, so a falling average age reads as good.
@@ -111,7 +110,7 @@ export function FleetDetails() {
               {shareStat && (
                 <StatCard
                   label={shareLabel}
-                  value={percent(shareStat.value)}
+                  value={formatPercent(shareStat.value)}
                   delta={shareDelta(shareStat)}
                 />
               )}
@@ -125,7 +124,7 @@ export function FleetDetails() {
                 <StatCard
                   label={mostCommonLabel}
                   value={stats.mostCommon.type.label}
-                  unit={`${percent(stats.mostCommon.value)} of ${isRail ? 'cars' : 'trips'}`}
+                  unit={`${formatPercent(stats.mostCommon.value)} of ${isRail ? 'cars' : 'trips'}`}
                 />
               )}
             </StatCardGrid>

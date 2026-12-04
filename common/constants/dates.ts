@@ -40,7 +40,7 @@ const BUS_MIN_DATE = '2018-08-01';
 const RIDE_MIN_DATE = '2017-02-16';
 const FERRY_MIN_DATE = '2018-11-01';
 /** Mirrors MAX_FERRY_MONTH_DATA_DATE in server/chalicelib/date_utils.py: the MBTA's monthly ferry archive ends here. */
-export const FERRY_ARCHIVE_MAX_DATE = '2026-03-31';
+export const FERRY_ARCHIVE_MAX_DATE = '2026-05-31';
 /** TransitMatters' own ferry recording (Gobble) starts here, so ferry trip data has a gap between the two. */
 export const FERRY_LIVE_START_DATE = '2026-10-02';
 /** Ferries don't report arriving at a terminal, so Gobble only records the arrivals travel times need from here (gobble#147). */

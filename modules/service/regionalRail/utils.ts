@@ -140,9 +140,6 @@ export const formatMinutes = (minutes?: number) => {
 
 export const formatCount = (value?: number) => (value == null ? '—' : `${Math.round(value)}`);
 
-export const formatShare = (share?: number) =>
-  share == null ? '—' : `${Math.round(share * 100)}%`;
-
 /** How close a value is to the Regional Rail standard. */
 export type Tone = 'meets' | 'partway' | 'far';
 

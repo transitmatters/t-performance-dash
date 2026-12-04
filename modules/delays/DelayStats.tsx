@@ -1,5 +1,6 @@
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import type { Line } from '../../common/types/lines';
+import { formatShare } from '../../common/utils/percent';
 import { halvesDetail, statDelta } from '../../common/utils/statDelta';
 import { type DelayAgg, AGG_PERIOD, formatDelay } from './format';
 import type { StatsRow } from './utils';
@@ -39,7 +40,7 @@ export const DelayStats = ({ data, agg, line }: DelayStatsProps) => {
       {stats.topReasonLabel && stats.topReasonShare != null && (
         <StatCard
           label={`Top cause: ${stats.topReasonLabel}`}
-          value={`${Math.round(stats.topReasonShare * 100)}%`}
+          value={formatShare(stats.topReasonShare)}
           unit="of delay time"
         />
       )}

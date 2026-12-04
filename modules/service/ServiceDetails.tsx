@@ -9,12 +9,8 @@ import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
 import { useDeliveredTripMetrics } from '../../common/api/hooks/tripmetrics';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
-import {
-  formatPercent,
-  formatPercentChange,
-  halvesDetail,
-  statDelta,
-} from '../../common/utils/statDelta';
+import { formatShare } from '../../common/utils/percent';
+import { formatPercentChange, halvesDetail, statDelta } from '../../common/utils/statDelta';
 import { useChartToggle } from '../../common/hooks/useChartToggle';
 import { getServiceStats } from './utils/utils';
 import { ServiceGraphWrapper } from './ServiceGraphWrapper';
@@ -104,7 +100,7 @@ export function ServiceDetails() {
             />
             <StatCard
               label="Service delivered"
-              value={`${Math.round(stats.percentDelivered * 100)}%`}
+              value={formatShare(stats.percentDelivered)}
               delta={statDelta({
                 delta: stats.percentDeliveredDelta,
                 negligible: 0.005,
@@ -113,7 +109,7 @@ export function ServiceDetails() {
                 detail: halvesDetail(
                   stats.percentDeliveredBefore,
                   stats.percentDeliveredAfter,
-                  formatPercent
+                  formatShare
                 ),
               })}
             />
