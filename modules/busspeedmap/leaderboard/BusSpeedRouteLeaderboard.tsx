@@ -1,25 +1,34 @@
 import { Link } from '../../../common/components/general/Link';
 import { useSpeedMapRouteHref } from '../useBusSpeedParams';
 import type { LeaderboardMetricConfig } from '../types';
-import type { RankedBusRoute } from '../utils';
+import type { LeaderboardScale, RankedBusRoute } from '../utils';
+import { LeaderboardBar } from './LeaderboardBar';
+
+// Every row is a subgrid of the list's, so the details, bars and figures line up down the list
+// however long each one is. On phones the detail sits under the figure and the bar is left off,
+// where a long route name leaves no room beside them.
+const ROW = 'col-span-full grid grid-cols-subgrid items-center px-2 py-2 text-sm';
 
 interface FigureProps {
   entry: RankedBusRoute;
   metric: LeaderboardMetricConfig;
+  scale?: LeaderboardScale;
 }
 
-/** A row's figure, with what it comes from beside it. */
-const Figure = ({ entry, metric }: FigureProps) => (
-  // The detail sits under the figure on phones, where a long route name leaves no room beside it.
-  <span className="flex flex-col items-end text-right sm:flex-row sm:items-baseline sm:gap-3">
-    <span className="font-semibold text-foreground tabular-nums sm:order-last sm:min-w-12">
+/** A row's figure, with what it comes from and its bar beside it: three columns, or one on phones. */
+const Figure = ({ entry, metric, scale }: FigureProps) => (
+  <span className="flex flex-col items-end text-right sm:contents">
+    <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+      {entry.detail}
+    </span>
+    {scale ? (
+      <LeaderboardBar value={entry.value} scale={scale} metric={metric} />
+    ) : (
+      <span className="hidden sm:block" />
+    )}
+    <span className="font-semibold text-foreground tabular-nums max-sm:order-first">
       {metric.format(entry.value)}
     </span>
-    {entry.detail && (
-      <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-        {entry.detail}
-      </span>
-    )}
   </span>
 );
 
@@ -30,6 +39,8 @@ interface BusSpeedRouteLeaderboardProps {
   numbered?: boolean;
   /** Every route on the list pooled into one, pinned above it to read the routes against. */
   systemWide?: { entry: RankedBusRoute; label: string };
+  /** Draws each figure as a bar on this scale (see leaderboardScale). */
+  scale?: LeaderboardScale;
 }
 
 export const BusSpeedRouteLeaderboard = ({
@@ -37,32 +48,28 @@ export const BusSpeedRouteLeaderboard = ({
   metric,
   numbered = true,
   systemWide,
+  scale,
 }: BusSpeedRouteLeaderboardProps) => {
   const speedMapHref = useSpeedMapRouteHref();
 
   return (
-    <div className="flex flex-col">
+    <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 sm:grid-cols-[auto_1fr_auto_auto_auto]">
       {systemWide && (
-        <div className="flex items-center justify-between gap-4 rounded-md bg-muted px-2 py-2 text-sm">
-          <span className="font-medium text-foreground">{systemWide.label}</span>
-          <Figure entry={systemWide.entry} metric={metric} />
+        <div className={`${ROW} rounded-md bg-muted`}>
+          <span className="col-span-2 font-medium text-foreground">{systemWide.label}</span>
+          <Figure entry={systemWide.entry} metric={metric} scale={scale} />
         </div>
       )}
-      <ol className="flex flex-col divide-y divide-border">
+      <ol className="col-span-full grid grid-cols-subgrid divide-y divide-border">
         {data.map((entry, index) => (
-          <li key={entry.route}>
-            <Link
-              href={speedMapHref(entry.route)}
-              className="flex items-center justify-between gap-4 px-2 py-2 text-sm hover:bg-muted"
-            >
-              <span className="flex items-center gap-3">
-                {/* Kept when unnumbered, so the routes line up with a ranked list above. */}
-                <span className="-ml-2 w-5 text-right text-muted-foreground">
-                  {numbered ? index + 1 : null}
-                </span>
-                <span className="font-semibold text-foreground">Route {entry.route}</span>
+          <li key={entry.route} className="col-span-full grid grid-cols-subgrid">
+            <Link href={speedMapHref(entry.route)} className={`${ROW} hover:bg-muted`}>
+              {/* Kept when unnumbered, so the routes line up with a ranked list above. */}
+              <span className="w-5 text-right text-muted-foreground">
+                {numbered ? index + 1 : null}
               </span>
-              <Figure entry={entry} metric={metric} />
+              <span className="font-semibold text-foreground">Route {entry.route}</span>
+              <Figure entry={entry} metric={metric} scale={scale} />
             </Link>
           </li>
         ))}

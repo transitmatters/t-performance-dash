@@ -545,3 +545,32 @@ export const rankAndSetAside = (
     setAside: rankLeaderboard(entries.filter(isSetAside), metric),
   };
 };
+
+/** What a ranking's bars are drawn against: the list's largest figure, and the system's. */
+export interface LeaderboardScale {
+  max: number;
+  system?: number;
+}
+
+/**
+ * The scale for a ranking's bars, from every figure it shows, so it holds still as "Show all"
+ * expands the list. Undefined where there's nothing above zero to draw.
+ */
+export const leaderboardScale = (
+  routes: RankedBusRoute[],
+  system: number | undefined
+): LeaderboardScale | undefined => {
+  const max = Math.max(0, system ?? 0, ...routes.map((route) => route.value));
+  return max > 0 ? { max, system } : undefined;
+};
+
+/**
+ * Whether a route ranks ahead of the system figure: slower than it on speed, more bunched, more
+ * battery-electric and so on, whichever end the list starts from.
+ */
+export const ranksAheadOfSystem = (
+  value: number,
+  system: number | undefined,
+  metric: LeaderboardMetricConfig
+): boolean =>
+  system !== undefined && (metric.order === 'ascending' ? value < system : value > system);
