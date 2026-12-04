@@ -2,9 +2,10 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import type { ReliabilityEntry } from '../../common/types/dataPoints';
+import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
-import { formatCount, formatPercent, getTheRideStats, percent, perDay, toPoints } from './utils';
+import { formatCount, getTheRideStats, percent, perDay, toPoints } from './utils';
 
 interface TheRideReliabilityProps {
   reliability: UseQueryResult<ReliabilityEntry[]>;

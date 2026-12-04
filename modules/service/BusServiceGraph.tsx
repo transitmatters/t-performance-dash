@@ -7,8 +7,8 @@ import { ChartActions } from '../../common/components/charts/ChartActions';
 import type { HoverCardContent } from '../../common/components/charts/hoverCard/types';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import { hexWithAlpha } from '../../common/utils/general';
+import { formatShare } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
-import { formatDeliveredPct } from '../overview/BusServiceChart';
 import { ScheduledAndDeliveredGraph } from './ScheduledAndDeliveredGraph';
 import type { BusServicePeriod } from './utils/busService';
 import { PERIOD_NOUNS } from './utils/busService';
@@ -68,7 +68,7 @@ export const BusServiceGraph = ({ periods, agg, startDate, endDate }: BusService
           scheduledRow,
           {
             label: 'Service delivered',
-            value: formatDeliveredPct(100 * (1 - dropped / periodScheduled)),
+            value: formatShare(1 - dropped / periodScheduled),
           },
           {
             label: agg === 'daily' ? 'Trips dropped' : `Dropped this ${PERIOD_NOUNS[agg]}`,

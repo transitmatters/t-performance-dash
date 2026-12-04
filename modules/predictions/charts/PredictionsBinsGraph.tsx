@@ -16,6 +16,7 @@ import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
 import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
 import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
+import { formatPercent } from '../../../common/utils/percent';
 
 interface PredictionsBinsGraphProps {
   data: TimePredictionWeek[];
@@ -162,7 +163,7 @@ export const PredictionsBinsGraph = ({
                     return `Week of ${context[0].label}`;
                   },
                   label: (context) => {
-                    return `${context.dataset.label}: ${context.parsed.y}% accurate`;
+                    return `${context.dataset.label}: ${formatPercent(context.parsed.y)} accurate`;
                   },
                 },
               },

@@ -11,6 +11,7 @@ import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { getLocationDetails } from '../../../common/utils/stations';
 import { getFormattedTimeString } from '../../../common/utils/time';
+import { formatPercent } from '../../../common/utils/percent';
 import { TripEmbedButton } from '../../tripexplorer/TripEmbedButton';
 import { getHeadwayBuckets } from './utils';
 
@@ -112,7 +113,7 @@ export const HeadwaysHistogram = ({
                         },
                         meter: {
                           fraction: pctTrips / 100,
-                          label: `${pctTrips}% of ${vehicles}`,
+                          label: `${formatPercent(pctTrips)} of ${vehicles}`,
                           color: color,
                         },
                         rows: benchmark

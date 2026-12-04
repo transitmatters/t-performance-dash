@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { getFormattedTimeValue, getTimeUnit } from '../utils/time';
+import { percentText } from '../utils/percent';
 import { WidgetText } from '../components/widgets/internal/WidgetText';
 import { UnitText } from '../components/widgets/internal/UnitText';
 
@@ -34,8 +35,8 @@ class BaseWidgetValue {
 
   getFormattedPercentChange() {
     if (typeof this.percentChange === 'undefined') return '...';
-    const sign = this.percentChange >= 0 ? '+' : '';
-    return `${sign}${Math.floor(this.percentChange)}%`;
+    const rounded = Math.round(this.percentChange);
+    return `${rounded > 0 ? '+' : ''}${rounded}%`;
   }
 }
 
@@ -90,7 +91,7 @@ export class PercentageWidgetValue extends BaseWidgetValue implements WidgetValu
     if (this.value === undefined) return '...';
     return (
       <p className="text-sm">
-        <WidgetText isLarge={isLarge} text={Math.round(100 * this.value).toString()} />
+        <WidgetText isLarge={isLarge} text={percentText(100 * this.value)} />
         <UnitText isLarge={isLarge} text={this.getUnits()} />
       </p>
     );
