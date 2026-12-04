@@ -33,7 +33,6 @@ import { ChartActions } from './ChartActions';
 import { ContextTrack } from './contextTrack/ContextTrack';
 import { useChartLayers } from './contextTrack/useChartLayers';
 import { singleDayAxisBounds } from './contextTrack/segments';
-import { useIntroAnimation } from './introAnimation';
 
 /** Each point's severity against its benchmark, or undefined with no benchmark to judge it by. */
 const pointTones = (
@@ -67,13 +66,9 @@ export const SingleDayLineChart = ({
   chartTitle,
   fill = false,
   embedChart,
-  callout,
-  actions = true,
-  intro = false,
   alerts,
 }: SingleDayLineProps) => {
   const ref = useRef(null);
-  const { pending: introPending, options: introOptions } = useIntroAnimation(intro, data.length);
   const chartTheme = useChartTheme();
   const {
     layers,
@@ -140,41 +135,6 @@ export const SingleDayLineChart = ({
   const tones = pointTones(data, metricField, effectiveBenchmarkData, showUnderRatio);
   const pointColors = tones.map((tone) => (tone ? SEVERITY_COLORS[tone] : chartTheme.neutralPoint));
 
-  // Ringed and labeled beside the point, on whichever side has room, so it stays inside the plot
-  // Held back while an intro draws the series in, then shown once the last point lands.
-  const calloutValue = callout && !introPending ? Number(convertedData[callout.index]) : NaN;
-  // Annotations are clipped to the plot, so the ring and label need room above the point when it's
-  // the day's highest. 15% leaves at least 14px on a phone, more than half the label's height. Set
-  // before the callout shows, so the axis doesn't jump when it appears.
-  const calloutHeadroom = callout ? Number(convertedData[callout.index]) * 1.15 : undefined;
-  const calloutAnnotations: typeof layerAnnotations =
-    callout && Number.isFinite(calloutValue)
-      ? [
-          {
-            type: 'point',
-            xValue: labels[callout.index],
-            yValue: calloutValue,
-            radius: 8,
-            backgroundColor: 'transparent',
-            borderColor: chartTheme.medianLine,
-            borderWidth: 2,
-          },
-          {
-            type: 'label',
-            xValue: labels[callout.index],
-            yValue: calloutValue,
-            content: callout.label,
-            position: { x: callout.index / data.length > 0.6 ? 'end' : 'start', y: 'center' },
-            xAdjust: callout.index / data.length > 0.6 ? -14 : 14,
-            color: chartTheme.calloutText,
-            backgroundColor: chartTheme.medianLine,
-            borderRadius: 6,
-            padding: { x: 8, y: 4 },
-            font: { size: 12, weight: 600 },
-          },
-        ]
-      : [];
-
   const datasets: Array<Record<string, unknown>> = [
     {
       label: `Actual`,
@@ -232,7 +192,6 @@ export const SingleDayLineChart = ({
             datasets,
           }}
           options={{
-            ...introOptions,
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
@@ -340,13 +299,12 @@ export const SingleDayLineChart = ({
               },
               annotation: {
                 // Add your annotations here
-                annotations: [...layerAnnotations, ...calloutAnnotations],
+                annotations: layerAnnotations,
               },
             },
             scales: {
               y: {
                 display: true,
-                suggestedMax: calloutHeadroom,
                 border: { display: false },
                 grid: { color: chartTheme.grid },
                 ticks: {
@@ -418,19 +376,17 @@ export const SingleDayLineChart = ({
           ) : (
             <div className="w-full" />
           )}
-          {actions && (
-            <ChartActions
-              datasetName={fname}
-              chartRef={ref}
-              location={location}
-              includeBothStopsForLocation={includeBothStopsForLocation}
-              csv={data}
-              startDate={date}
-              chartTitle={chartTitle}
-              embed={embedChart && <TripEmbedButton page="single" chart={embedChart} />}
-              className="ml-auto shrink-0 whitespace-nowrap"
-            />
-          )}
+          <ChartActions
+            datasetName={fname}
+            chartRef={ref}
+            location={location}
+            includeBothStopsForLocation={includeBothStopsForLocation}
+            csv={data}
+            startDate={date}
+            chartTitle={chartTitle}
+            embed={embedChart && <TripEmbedButton page="single" chart={embedChart} />}
+            className="ml-auto shrink-0 whitespace-nowrap"
+          />
         </div>
       </div>
     </ChartStack>

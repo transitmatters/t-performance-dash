@@ -2,16 +2,14 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import type { ReliabilityEntry } from '../../common/types/dataPoints';
+import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
+import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
-import {
-  formatCount,
-  formatPercent,
-  getCommuterRailStats,
-  percent,
-  perDay,
-  toPoints,
-} from './utils';
+import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
+import { periodName } from './charts/timeAxis';
+import { commuterRailTripPeriods, totalTrips } from './tripsDropped';
+import { formatCount, getCommuterRailStats, percent, toPoints } from './utils';
 
 interface CommuterRailReliabilityProps {
   reliability: UseQueryResult<ReliabilityEntry[]>;
@@ -28,6 +26,8 @@ export const CommuterRailReliability = ({
 }: CommuterRailReliabilityProps) => {
   const data = reliability.data ?? [];
   const stats = reliability.data ? getCommuterRailStats(reliability.data) : null;
+  const periods = commuterRailTripPeriods(data);
+  const dropped = totalTrips(periods);
   const ready = [reliability, startDate, endDate];
 
   return (
@@ -36,7 +36,11 @@ export const CommuterRailReliability = ({
         <StatCardGrid>
           <StatCard label="Trains on time" value={formatPercent(stats.onTime)} />
           <StatCard label="Peak on time" value={formatPercent(stats.peakOnTime)} />
-          <StatCard label="Cancelled trains" value={formatCount(stats.cancelled)} />
+          <StatCard
+            label="Trains cancelled"
+            value={formatPercent(dropped.share)}
+            unit={`${formatCount(stats.cancelled)} trains`}
+          />
         </StatCardGrid>
       )}
       <Widget
@@ -70,21 +74,29 @@ export const CommuterRailReliability = ({
           valueAxisLabel="On time"
         />
       </Widget>
-      <Widget title="Cancelled trains per day" ready={ready}>
-        <ReliabilityGraph
-          datasetName="cr-cancelled-trains"
+      <Widget
+        title={
+          <TitleWithInfo
+            title="Trains cancelled"
+            info="Trains the MBTA reports as cancelled, out of every train scheduled. It's the same measure as the home page's Trips dropped column for Commuter Rail."
+          />
+        }
+        subtitle={
+          dropped.share == null
+            ? `Share of scheduled trains cancelled, per ${periodName(agg)}`
+            : `${formatPercent(dropped.share)} of ${dropped.scheduled.toLocaleString()} scheduled trains in these dates`
+        }
+        ready={ready}
+      >
+        <TripsDroppedGraph
+          periods={periods}
           line="line-commuter-rail"
-          data={[
-            {
-              label: 'Cancelled',
-              data: toPoints(data, (e) => perDay(e, e.cancelled)),
-            },
-          ]}
           agg={agg}
           startDate={startDate!}
           endDate={endDate!}
-          kind="count"
-          valueAxisLabel="Cancelled per day"
+          noun="trains"
+          verb="cancelled"
+          datasetName="cr-cancelled-trains"
         />
       </Widget>
     </>

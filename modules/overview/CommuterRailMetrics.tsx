@@ -75,9 +75,10 @@ export const useCrScorecardRows = (crRoute: CommuterRailRoute) => {
     [delays.data]
   );
 
+  // In the line's tab order (LINE_PAGES)
   const slots: ScorecardSlot[] = [
-    toSlot(RIDERSHIP, [ridership], () => ridershipRow),
     toSlot(DELAYS, [delays], () => delaysRow),
+    toSlot(RIDERSHIP, [ridership], () => ridershipRow),
   ];
 
   return { slots, color: COLOR };

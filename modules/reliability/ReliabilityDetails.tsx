@@ -15,6 +15,7 @@ import { TheRideReliability } from './TheRideReliability';
 import { CommuterRailReliability } from './CommuterRailReliability';
 import { HeadwayReliability } from './HeadwayReliability';
 import { ExcessTripTime } from './ExcessTripTime';
+import { BusTripsDropped } from './BusTripsDropped';
 import { hasExcessTripTime } from './excessTripTimeUtils';
 
 // "commuter-rail" asks the API for every commuter rail route combined
@@ -70,6 +71,14 @@ export function ReliabilityDetails() {
         ) : (
           <CommuterRailReliability {...props} />
         )}
+        {isBus && busRouteIds.length > 0 && (
+          <BusTripsDropped
+            route={busRouteIds.join(',')}
+            agg={agg}
+            startDate={startDate}
+            endDate={endDate}
+          />
+        )}
         {hasExcessTripTime(line) && (
           <ExcessTripTime line={line} agg={agg} startDate={startDate} endDate={endDate} />
         )}
@@ -118,6 +127,13 @@ export function ReliabilityDetails() {
                 each route&apos;s headways. The groups (bunched to long gap) are the same as on the
                 subway. LAMP bus data starts on December 24, 2025.
               </p>
+              <p>
+                A trip counts as dropped when it was scheduled but LAMP recorded none of its stops.
+                A bus running with its tracking off looks the same, so this is an estimate. Some
+                dropped trips have an MBTA waiver; when few of a route&apos;s do, we flag that some
+                may be tracking gaps. The share is pooled over every trip in the dates shown, as on
+                the home page and the Rankings page.
+              </p>
               <BusDataNotice />
             </>
           ) : isRide ? (
@@ -148,6 +164,10 @@ export function ReliabilityDetails() {
                 scheduled time, the standard in the MBTA&apos;s Service Delivery Policy. Only the
                 last stop is checked, so a train that runs late along the way but makes up the time
                 still counts as on time. A cancelled train counts as not on time.
+              </p>
+              <p>
+                The share of trains cancelled is out of every scheduled train, cancelled ones
+                included, the same measure as the home page&apos;s Trips dropped column.
               </p>
               <p>
                 Peak trains are weekday trains that reach their Boston terminal between 6 and 10 AM,

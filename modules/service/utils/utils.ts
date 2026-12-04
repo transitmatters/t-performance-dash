@@ -6,7 +6,8 @@ type ScheduledCounts = Pick<ScheduledService, 'counts'>;
 
 // Monthly trip metrics are dated the first of the month but scheduled service the last,
 // and the two series can start in different months, so match them by period, not index.
-const getPeriodKey = (date: string, agg: AggType) => (agg === 'monthly' ? date.slice(0, 7) : date);
+export const getPeriodKey = (date: string, agg: AggType) =>
+  agg === 'monthly' ? date.slice(0, 7) : date;
 
 /** Scheduled and delivered round trips per period, dated like the delivered trip metrics. */
 export const getScheduledAndDeliveredRoundTrips = (
@@ -61,10 +62,10 @@ export const getPercentageData = (
   return { scheduled: scheduled, peak };
 };
 
-const mean = (values: number[]) =>
+export const mean = (values: number[]) =>
   values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : NaN;
 
-const halves = <T>(values: T[]): [T[], T[]] => {
+export const halves = <T>(values: T[]): [T[], T[]] => {
   const mid = Math.floor(values.length / 2);
   return [values.slice(0, mid), values.slice(mid)];
 };

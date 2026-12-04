@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
 import { getBusRouteGroup } from '../../common/utils/stations';
-import { LEADERBOARD_METRICS, MIN_SCHEDULED_TRIPS } from './constants';
+import {
+  LEADERBOARD_METRICS,
+  MIN_SCHEDULED_TRIPS,
+  NO_SPEED_COLOR,
+  SPEED_COLOR_STOPS,
+} from './constants';
 import type {
   BusDwellProperties,
   BusSpeedSegmentLeaderboardEntry,
@@ -33,6 +38,7 @@ import {
   segmentDistanceAndTime,
   segmentDwell,
   segmentSpeed,
+  segmentSpeedColor,
   segmentSpeedRange,
   sharedRouteKeys,
   stepPeriod,
@@ -109,6 +115,26 @@ describe('segmentSpeed', () => {
 
   it('formats to a tenth', () => {
     expect(formatSegmentSpeed({ p50_running_speed_mph: 16 })).toBe('16.0 mph');
+  });
+});
+
+describe('segmentSpeedColor', () => {
+  it('reads the ramp the way the map does, clamped at either end', () => {
+    const [[slowest, slowColor], [nextSpeed, nextColor]] = SPEED_COLOR_STOPS;
+    const [fastest, fastColor] = SPEED_COLOR_STOPS[SPEED_COLOR_STOPS.length - 1];
+    expect(segmentSpeedColor({ p50_running_speed_mph: slowest - 2 })).toBe(slowColor);
+    expect(segmentSpeedColor({ p50_running_speed_mph: nextSpeed })).toBe(nextColor);
+    expect(segmentSpeedColor({ p50_running_speed_mph: fastest + 10 })).toBe(fastColor);
+  });
+
+  it('mixes between neighbouring stops', () => {
+    // Halfway from #a50026 to #f46d43.
+    expect(segmentSpeedColor({ p50_running_speed_mph: 6.5 })).toBe('#cd3735');
+  });
+
+  it('falls back to the older speed, then to grey', () => {
+    expect(segmentSpeedColor({ p50_speed_mph: 4 })).toBe(SPEED_COLOR_STOPS[0][1]);
+    expect(segmentSpeedColor({})).toBe(NO_SPEED_COLOR);
   });
 });
 
@@ -478,7 +504,7 @@ describe('rankLeaderboard', () => {
   it('ranks by battery share, highest first, listing only routes with battery trips', () => {
     const ranked = rankLeaderboard(grouped, BATTERY);
     expect(ranked.map((row) => row.route)).toEqual(['71', '73']);
-    expect(BATTERY.format(ranked[0].value)).toBe('43.1%');
+    expect(BATTERY.format(ranked[0].value)).toBe('43%');
   });
 });
 
@@ -608,14 +634,14 @@ describe('headway rankings', () => {
     const ranked = rankLeaderboard(grouped(), BUNCHED);
 
     expect(ranked.map((row) => row.route)).toEqual(['28', '39', '1']);
-    expect(BUNCHED.format(ranked[0].value)).toBe('30.0% bunched');
+    expect(BUNCHED.format(ranked[0].value)).toBe('30% bunched');
   });
 
   it('ranks frequent routes with headways, least reliable first', () => {
     const ranked = rankLeaderboard(grouped(), RELIABILITY);
 
     expect(ranked.map((row) => row.route)).toEqual(['39', '28', '1']);
-    expect(RELIABILITY.format(ranked[2].value)).toBe('80.0% within 75–125%');
+    expect(RELIABILITY.format(ranked[2].value)).toBe('80% within 75–125%');
   });
 
   it('still ranks every route by speed', () => {
@@ -695,7 +721,7 @@ describe('dropped-trip rankings', () => {
 
     expect(ranked.map((row) => row.route)).toEqual(['28', '1', '39']);
     expect(setAside.map((row) => [row.route, DROPPED.format(row.value), row.detail])).toEqual([
-      ['712/713', '15.8%', '300 of 1,900 trips'],
+      ['712/713', '16%', '300 of 1,900 trips'],
     ]);
   });
 

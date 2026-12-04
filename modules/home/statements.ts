@@ -1,7 +1,8 @@
 import dayjs from 'dayjs';
 import type { Line } from '../../common/types/lines';
+import { formatShare } from '../../common/utils/percent';
 import { NEGLIGIBLE_POINTS, ROWS } from './config';
-import { formatChange, formatDroppedShare, roundedPercent } from './format';
+import { formatChange, roundedPercent } from './format';
 import type { Cell, HomeData, MetricId } from './types';
 
 // The "Across the system" statements and the line under the page title: sentences filled in from
@@ -45,7 +46,6 @@ export interface Statement {
   link: { href: string; label: string };
 }
 
-const pct = (value: number) => `${Math.round(value * 100)}%`;
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 const isGood = (cell?: Cell) => cell?.status === 'good' || cell?.status === 'win';
@@ -187,8 +187,8 @@ function service({ cell, mark, link }: Reader): Statement | undefined {
       furthestScore >= 1
         ? 'Every line runs as many trips as it did at its best, or more.'
         : atBest === lines.length
-          ? `Every line runs at least ${pct(good)} of the trips it ran at its best.`
-          : `${atBest} of ${lines.length} lines run at least ${pct(good)} of the trips they ran at their best.`,
+          ? `Every line runs at least ${formatShare(good)} of the trips it ran at its best.`
+          : `${atBest} of ${lines.length} lines run at least ${formatShare(good)} of the trips they ran at their best.`,
     viz: {
       kind: 'meters',
       cap: 1.2,
@@ -217,8 +217,8 @@ const DROPPED_ROWS = [...SUBWAY, 'commuter-rail', 'frequent-bus', 'all-bus', 'ma
 /** "Subway lines drop 2.5% to 9.3%.", once every subway line has a figure. */
 const subwayDroppedSentence = (shares: number[]) => {
   if (shares.length < SUBWAY.length) return '';
-  const low = formatDroppedShare(Math.min(...shares));
-  const high = formatDroppedShare(Math.max(...shares));
+  const low = formatShare(Math.min(...shares));
+  const high = formatShare(Math.max(...shares));
   return low === high ? ` Subway lines each drop ${low}.` : ` Subway lines drop ${low} to ${high}.`;
 };
 
@@ -230,8 +230,8 @@ function dropped({ cell, mark }: Reader): Statement | undefined {
   const bus = lines.find((l) => l.id === 'all-bus');
   if (!bus) return undefined;
   const change = yearAgoChange(bus.cell);
-  const now = formatDroppedShare(bus.value);
-  const then = change === undefined ? undefined : formatDroppedShare(bus.value - change);
+  const now = formatShare(bus.value);
+  const then = change === undefined ? undefined : formatShare(bus.value - change);
   const since =
     change === undefined || then === now
       ? ''
@@ -244,7 +244,7 @@ function dropped({ cell, mark }: Reader): Statement | undefined {
     id: 'dropped',
     head:
       `Buses drop ${now} of scheduled trips${since}.` +
-      (cr ? ` Commuter Rail cancels ${formatDroppedShare(cr.value)}.` : '') +
+      (cr ? ` Commuter Rail cancels ${formatShare(cr.value)}.` : '') +
       subwayDroppedSentence(subwayShares),
     viz: {
       kind: 'shares',
@@ -302,9 +302,9 @@ function speed({ cell, hero, mark, link }: Reader): Statement | undefined {
   const head =
     Math.round(low * 100) >= 100
       ? 'Every subway line runs as fast as it did at its best, or faster.'
-      : pct(low) === pct(high)
-        ? `Subway trains run at ${pct(low)} of their best speeds.`
-        : `Subway trains run at ${pct(low)} to ${pct(high)} of their best speeds.`;
+      : formatShare(low) === formatShare(high)
+        ? `Subway trains run at ${formatShare(low)} of their best speeds.`
+        : `Subway trains run at ${formatShare(low)} to ${formatShare(high)} of their best speeds.`;
   return {
     id: 'speed',
     head: slowZones ? `${head} ${slowZones.text}` : head,

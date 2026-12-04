@@ -11,17 +11,17 @@ describe('getNoDataReason', () => {
   it('explains the ferry gap for a day inside it and jumps past it', () => {
     const reason = ferry({ date: '2026-06-10' });
     expect(reason.title).toBe('No ferry data for this day');
-    expect(reason.detail).toContain('Mar 31, 2026');
+    expect(reason.detail).toContain('May 31, 2026');
     expect(reason.jumpTo).toEqual({ date: '2026-10-02' });
     expect(reason.jumpLabel).toBe('Show Oct 2, 2026');
   });
 
   it('keeps the range length when jumping past the gap, capped at today', () => {
-    expect(ferry({ startDate: '2026-05-01', endDate: '2026-05-08' }).jumpTo).toEqual({
+    expect(ferry({ startDate: '2026-07-01', endDate: '2026-07-08' }).jumpTo).toEqual({
       startDate: '2026-10-02',
       endDate: '2026-10-09',
     });
-    expect(ferry({ startDate: '2026-04-01', endDate: '2026-10-01' }).jumpTo).toEqual({
+    expect(ferry({ startDate: '2026-06-01', endDate: '2026-10-01' }).jumpTo).toEqual({
       startDate: '2026-10-02',
       endDate: TODAY,
     });
@@ -38,21 +38,21 @@ describe('getNoDataReason', () => {
   });
 
   it('treats the gap edges as covered by the archive and by live recording', () => {
-    expect(ferry({ date: '2026-03-31' }).title).toBe('No ferry trips recorded');
-    expect(ferry({ date: '2026-04-01' }).title).toBe('No ferry data for this day');
+    expect(ferry({ date: '2026-05-31' }).title).toBe('No ferry trips recorded');
+    expect(ferry({ date: '2026-06-01' }).title).toBe('No ferry data for this day');
     expect(ferry({ date: '2026-10-01' }).title).toBe('No ferry data for this day');
     expect(ferry({ date: '2026-10-02' }).title).toBe('No ferry trips recorded');
   });
 
   it('ignores the trip-data gap for line-wide metrics', () => {
-    const reason = ferry({ startDate: '2026-05-01', endDate: '2026-06-01', isLineMetric: true });
+    const reason = ferry({ startDate: '2026-07-01', endDate: '2026-08-01', isLineMetric: true });
     expect(reason.title).toBe('No data available');
     expect(reason.jumpTo).toBeUndefined();
     expect(reason.detail).toBe('Try another date range.');
   });
 
   it('suggests another date, not a range, on a single-date page', () => {
-    const reason = ferry({ date: '2026-03-31', isLineMetric: true });
+    const reason = ferry({ date: '2026-05-31', isLineMetric: true });
     expect(reason.detail).toBe('Try another date.');
   });
 
@@ -90,7 +90,7 @@ describe('getPartialCoverageGaps', () => {
     expect(labels({ startDate: '2026-10-05', endDate: '2026-10-15' })).toEqual([
       'Ferry travel times',
     ]);
-    expect(labels({ startDate: '2026-05-01', endDate: '2026-06-01' })).toEqual([]);
+    expect(labels({ startDate: '2026-07-01', endDate: '2026-08-01' })).toEqual([]);
     expect(labels({ date: '2026-06-10' })).toEqual([]);
     expect(labels({ startDate: '2026-01-01', endDate: '2026-10-15' }, 'Bus')).toEqual([]);
   });

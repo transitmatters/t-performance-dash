@@ -1151,7 +1151,8 @@ export interface components {
      *     Attributes:
      *         start_date: Start of date range.
      *         end_date: End of date range.
-     *         route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`).
+     *         route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`), or several comma-separated
+     *             route identifiers (e.g., `17,19`) to sum their service together.
      *         agg: Aggregation level — `daily`, `weekly`, or `monthly`.
      */
     ScheduledServiceParams: {
@@ -1169,7 +1170,7 @@ export interface components {
       end_date: string;
       /**
        * Route Id
-       * @description MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs.
+       * @description MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together.
        */
       route_id: string;
       /**
@@ -4392,7 +4393,7 @@ export interface operations {
         start_date: string;
         /** @description End of the date range, inclusive (YYYY-MM-DD). */
         end_date: string;
-        /** @description MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. */
+        /** @description MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together. */
         route_id: string;
         /** @description Aggregation period: `daily`, `weekly`, or `monthly`. */
         agg: 'daily' | 'weekly' | 'monthly';

@@ -10,8 +10,10 @@ import {
   segmentDistanceAndTime,
   segmentDwell,
   segmentSpeed,
+  segmentSpeedColor,
   segmentSpeedRange,
 } from '../utils';
+import { PopupSection, RouteChip, RouteChips, Stat, StatList } from './PopupParts';
 
 interface SegmentPopupContentProps {
   /**
@@ -22,6 +24,15 @@ interface SegmentPopupContentProps {
   segments: BusSpeedSegmentProperties[];
   period: Period;
 }
+
+/** The segment's colour on the map, so the popup can be matched to the line under the cursor. */
+const SpeedSwatch = ({ segment }: { segment: BusSpeedSegmentProperties }) => (
+  <span
+    aria-hidden
+    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/25"
+    style={{ backgroundColor: segmentSpeedColor(segment) }}
+  />
+);
 
 const SegmentStats = ({
   segment,
@@ -34,31 +45,47 @@ const SegmentStats = ({
   trips: string;
   period: Period;
 }) => {
+  const speed = segmentSpeed(segment);
   const distanceAndTime = segmentDistanceAndTime(segment);
   // Only in archives from before dwell had a layer of its own, whose speeds count it.
   const dwell = segmentDwell(segment);
   const speedRange = segmentSpeedRange(segment);
   return (
-    <div className="mt-1">
-      <p className="text-sm font-semibold">
-        {label && `${label} · `}
-        {formatSegmentSpeed(segment)}
+    <div>
+      {label && <p className="font-semibold text-stone-600">{label}</p>}
+      <p className="flex items-center gap-1.5">
+        <SpeedSwatch segment={segment} />
+        <span className="text-base leading-tight font-semibold tabular-nums">
+          {formatSegmentSpeed(segment)}
+        </span>
+        {speed != null && (
+          <span className="text-stone-500">
+            median{segment.p50_running_speed_mph == null ? ', incl. time at stops' : ''}
+          </span>
+        )}
       </p>
-      {segmentSpeed(segment) == null && <p className="text-stone-600">{noSpeedReason(segment)}</p>}
-      {distanceAndTime && <p className="text-stone-600">{distanceAndTime}</p>}
-      {dwell && (
-        <p className="text-stone-600">
-          Includes about {dwell} at {segment.from_stop_name}
-        </p>
-      )}
-      <p className="text-stone-600">
-        {segmentSpeed(segment) == null ? trips : `Median of ${trips}`}
-        {periodSuffix(period)}
-        {segment.n_interpolated > 0 && `, ${segment.n_interpolated} with an interpolated stop time`}
-      </p>
-      {speedRange && <p className="text-stone-600">8 in 10 trips ran {speedRange}</p>}
+      {speed == null && <p className="mt-0.5 text-stone-600">{noSpeedReason(segment)}</p>}
+      <StatList>
+        {speedRange && <Stat label="8 in 10 trips">{speedRange}</Stat>}
+        {distanceAndTime && <Stat label="Distance">{distanceAndTime}</Stat>}
+        {dwell && (
+          <Stat label="Includes">
+            About {dwell} at {segment.from_stop_name}
+          </Stat>
+        )}
+        <Stat label="Trips">
+          {trips}
+          {periodSuffix(period)}
+          {segment.n_interpolated > 0 && (
+            <span className="text-stone-500">
+              {' '}
+              ({segment.n_interpolated} with an interpolated stop time)
+            </span>
+          )}
+        </Stat>
+      </StatList>
       {segment.terminal_section && (
-        <p className="text-stone-600">{TERMINAL_SECTION_NOTES[segment.terminal_section]}</p>
+        <p className="mt-1.5 text-stone-500">{TERMINAL_SECTION_NOTES[segment.terminal_section]}</p>
       )}
     </div>
   );
@@ -75,44 +102,51 @@ export const SegmentPopupContent = ({ segments, period }: SegmentPopupContentPro
     .toSorted(compareRouteNames);
   return (
     <div className="text-xs text-stone-900">
-      <p className="font-semibold">
-        {routeNames.length > 1 ? 'Routes' : 'Route'} {routeNames.join(', ')}
-        <span className="font-normal text-stone-600">
-          {' '}
-          · {direction_id === 1 ? 'Inbound' : 'Outbound'}
-        </span>
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <RouteChips names={routeNames} />
+        <span className="text-stone-500">· {direction_id === 1 ? 'Inbound' : 'Outbound'}</span>
       </p>
-      <p className="text-stone-600">
-        {from_stop_name} → {to_stop_name}
+      <p className="mt-1 text-sm leading-snug font-semibold">
+        {from_stop_name} <span className="font-normal text-stone-400">→</span> {to_stop_name}
       </p>
-      {pooled ? (
-        <>
-          <SegmentStats
-            segment={pooled}
-            label="Combined"
-            trips={`${pooled.n_traversals} trips on ${routeNames.length === 2 ? 'both' : `all ${routeNames.length}`} routes`}
-            period={period}
-          />
-          <ul className="mt-1 border-t border-stone-200 pt-1 text-stone-600">
+      <PopupSection>
+        {pooled ? (
+          <>
+            <SegmentStats
+              segment={pooled}
+              label="All routes combined"
+              trips={`${pooled.n_traversals} on ${routeNames.length === 2 ? 'both' : `all ${routeNames.length}`} routes`}
+              period={period}
+            />
+            <ul className="mt-2 flex flex-col gap-0.5 border-t border-stone-200 pt-2">
+              {routes.map((route) => (
+                <li key={route.route_id} className="flex items-center gap-1.5">
+                  <RouteChip name={getBusRouteDisplayName(route.route_id)} />
+                  <SpeedSwatch segment={route} />
+                  <span className="font-semibold tabular-nums">{formatSegmentSpeed(route)}</span>
+                  <span className="ml-auto text-stone-500 tabular-nums">
+                    {route.n_traversals} trips
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div className="flex flex-col gap-2">
             {routes.map((route) => (
-              <li key={route.route_id}>
-                {getBusRouteDisplayName(route.route_id)} · {formatSegmentSpeed(route)} ·{' '}
-                {route.n_traversals} trips
-              </li>
+              <SegmentStats
+                key={route.route_id}
+                segment={route}
+                label={
+                  routes.length > 1 ? `Route ${getBusRouteDisplayName(route.route_id)}` : undefined
+                }
+                trips={`${route.n_traversals}`}
+                period={period}
+              />
             ))}
-          </ul>
-        </>
-      ) : (
-        routes.map((route) => (
-          <SegmentStats
-            key={route.route_id}
-            segment={route}
-            label={routes.length > 1 ? getBusRouteDisplayName(route.route_id) : undefined}
-            trips={`${route.n_traversals} trips`}
-            period={period}
-          />
-        ))
-      )}
+          </div>
+        )}
+      </PopupSection>
     </div>
   );
 };

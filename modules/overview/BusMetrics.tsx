@@ -169,18 +169,18 @@ export const useBusScorecardRows = (
     [delays.data, color]
   );
 
-  // Service and Ridership wait for the weekly trend and the ridership peak, which they can do
-  // without, so those don't pop in after the row.
+  // In the route's tab order (LINE_PAGES). Service and Ridership wait for the weekly trend and the
+  // ridership peak, which they can do without, so those don't pop in after the row.
   const slots: ScorecardSlot[] = [
     ...(hasTripData
       ? [
-          toSlot(SPEED, [tripMetrics], () => speedRow),
-          ...(reliability ? [reliability] : []),
           toSlot(SERVICE, [dailyTripMetrics], () => serviceRow, tripMetrics.isPending),
+          ...(reliability ? [reliability] : []),
         ]
       : []),
-    toSlot(RIDERSHIP, [ridership], () => ridershipRow, baselines.isPending),
     toSlot(DELAYS, [delays], () => delaysRow),
+    ...(hasTripData ? [toSlot(SPEED, [tripMetrics], () => speedRow)] : []),
+    toSlot(RIDERSHIP, [ridership], () => ridershipRow, baselines.isPending),
   ];
 
   return { slots, color };

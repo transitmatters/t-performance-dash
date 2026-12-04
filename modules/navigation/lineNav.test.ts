@@ -7,7 +7,7 @@ import type { QueryParams, Route } from '../../common/types/router';
 import { getCanonicalSearchHref } from '../../common/utils/dateParams';
 import { routeFromLocation } from '../../common/utils/router';
 import { parseSearch } from '../../common/utils/searchParams';
-import { hrefForLine } from './lineNav';
+import { hrefForLine, pagesForLine } from './lineNav';
 
 const at = (line: Line | undefined, page: Page, query: QueryParams = {}): Route => ({
   ...routeFromLocation(line ? `/${LINE_OBJECTS[line].path}/` : '/', {}),
@@ -106,5 +106,64 @@ describe('hrefForLine', () => {
       `/the-ride/reliability?${DATES}`
     );
     expect(hrefForLine('line-RIDE', at('line-red', 'speed', RANGE))).toBe('/the-ride/ridership/');
+  });
+});
+
+describe('pagesForLine', () => {
+  const tabs = (line: Line) => pagesForLine(line).map((page) => page.key);
+
+  // One order for every mode, following the homepage scoreboard's columns (#1680)
+  it.each<[Line, string[]]>([
+    [
+      'line-red',
+      [
+        'overview',
+        'service',
+        'reliability',
+        'delays',
+        'speed',
+        'slowzones',
+        'ridership',
+        'fleet',
+        'predictions',
+        'singleTrips',
+      ],
+    ],
+    [
+      'line-mattapan',
+      [
+        'overview',
+        'service',
+        'reliability',
+        'delays',
+        'speed',
+        'slowzones',
+        'predictions',
+        'singleTrips',
+      ],
+    ],
+    [
+      'line-bus',
+      [
+        'overview',
+        'service',
+        'reliability',
+        'delays',
+        'speed',
+        'ridership',
+        'fleet',
+        'speedmap',
+        'leaderboard',
+        'singleTrips',
+      ],
+    ],
+    [
+      'line-commuter-rail',
+      ['overview', 'service', 'reliability', 'delays', 'ridership', 'fleet', 'singleTrips'],
+    ],
+    ['line-ferry', ['ridership', 'singleTrips']],
+    ['line-RIDE', ['reliability', 'ridership']],
+  ])('lists %s in the shared order', (line, expected) => {
+    expect(tabs(line)).toEqual(expected);
   });
 });

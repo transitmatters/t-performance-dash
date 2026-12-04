@@ -26,8 +26,11 @@ interface Props {
   style?: Partial<DisplayStyle>;
   data: ByHourDataset[];
   valueAxis: ValueAxis;
-  /** Whether the dataset is roundtrips, and we want to additionally convert and show the values as headways */
-  datasetRoundTrips?: boolean;
+  /**
+   * The values are trips per hour, so hovering also shows the headway they give in each direction.
+   * Round trips are one trip each way; one-way trips count both directions together.
+   */
+  headways?: 'round-trips' | 'one-way-trips';
   /** The datasets are the same service on two dates, so hovering shows the change between them */
   compareDatasets?: boolean;
   /** Take the parent's height instead of a fixed one, as an embed does. */
@@ -69,7 +72,7 @@ export const ByHourHistogram = (props: Props) => {
     data: dataWithZeros,
     valueAxis,
     style: baseStyle = null,
-    datasetRoundTrips = false,
+    headways,
     compareDatasets = false,
     fill = false,
     chartRef,
@@ -96,8 +99,8 @@ export const ByHourHistogram = (props: Props) => {
           label: item.dataset.label ?? '',
           value: format(value),
           detail:
-            datasetRoundTrips && value > 0
-              ? `every ${getFormattedTimeString(3600 / value)}`
+            headways && value > 0
+              ? `every ${getFormattedTimeString((headways === 'one-way-trips' ? 7200 : 3600) / value)}`
               : undefined,
           color: asColorString(item.dataset.backgroundColor),
           borderColor: asColorString(item.dataset.borderColor),
@@ -118,7 +121,7 @@ export const ByHourHistogram = (props: Props) => {
         },
       };
     },
-    [datasetRoundTrips, compareDatasets, valueAxis.tooltipItemLabel]
+    [headways, compareDatasets, valueAxis.tooltipItemLabel]
   );
 
   const chartData = useMemo(() => {

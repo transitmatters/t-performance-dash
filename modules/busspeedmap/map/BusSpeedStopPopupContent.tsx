@@ -2,6 +2,7 @@ import { getBusRouteDisplayName } from '../../../common/constants/lines';
 import { STATION_LINES } from '../constants';
 import type { BusStopProperties, Period, StationProperties, StopDwell } from '../types';
 import { formatDwell, periodSuffix } from '../utils';
+import { PopupSection, RouteChip, RouteChips } from './PopupParts';
 
 const splitList = (value: string): string[] => (value ? value.split(',') : []);
 
@@ -16,8 +17,8 @@ export const StationPopupContent = ({ station }: { station: StationProperties })
   const routes = splitList(station.routes);
   return (
     <div className="text-xs text-stone-900">
-      <p className="font-semibold">{station.stop_name}</p>
-      <ul className="mt-1 flex flex-col gap-0.5">
+      <p className="text-sm leading-snug font-semibold">{station.stop_name}</p>
+      <ul className="mt-1.5 flex flex-col gap-0.5">
         {splitList(station.lines).map((line) => {
           const branches = line === 'Green' ? greenBranches(routes) : '';
           return (
@@ -48,30 +49,35 @@ export const BusStopPopupContent = ({ busStop, dwells = [], period }: BusStopPop
   const routes = splitList(busStop.routes).map(getBusRouteDisplayName);
   return (
     <div className="text-xs text-stone-900">
-      <p className="font-semibold">{busStop.stop_name}</p>
+      <p className="text-sm leading-snug font-semibold">{busStop.stop_name}</p>
       {/* The pole's GTFS stop_id is the number printed on the stop's own sign. */}
-      <p className="text-stone-600">Stop {busStop.stop_id}</p>
-      <p className="mt-1">
-        {routes.length === 1 ? 'Route' : 'Routes'} {routes.join(', ')}
+      <p className="text-stone-500">Stop {busStop.stop_id}</p>
+      <p className="mt-1.5">
+        <RouteChips names={routes} />
       </p>
       {dwells.length > 0 && (
-        <div className="mt-1 border-t border-stone-200 pt-1 text-stone-600">
-          <p>Median time at this stop{periodSuffix(period)}</p>
-          <ul>
+        <PopupSection>
+          <p className="text-stone-500">Median time at this stop{periodSuffix(period)}</p>
+          <ul className="mt-1 flex flex-col gap-0.5">
             {dwells.map((dwell) => (
-              <li key={dwell.route_id}>
-                {getBusRouteDisplayName(dwell.route_id)} ·{' '}
-                <span className="font-semibold text-stone-900">
+              <li key={dwell.route_id} className="flex items-baseline gap-1.5">
+                <RouteChip name={getBusRouteDisplayName(dwell.route_id)} />
+                <span className="font-semibold tabular-nums">
                   {formatDwell(dwell.median_dwell_seconds)}
                 </span>
                 {dwell.p90_dwell_seconds != null &&
-                  dwell.p90_dwell_seconds > dwell.median_dwell_seconds &&
-                  `, 1 in 10 over ${formatDwell(dwell.p90_dwell_seconds)}`}{' '}
-                · {dwell.n_trips} trips
+                  dwell.p90_dwell_seconds > dwell.median_dwell_seconds && (
+                    <span className="text-stone-500">
+                      1 in 10 over {formatDwell(dwell.p90_dwell_seconds)}
+                    </span>
+                  )}
+                <span className="ml-auto pl-2 text-stone-500 tabular-nums">
+                  {dwell.n_trips} trips
+                </span>
               </li>
             ))}
           </ul>
-        </div>
+        </PopupSection>
       )}
     </div>
   );
