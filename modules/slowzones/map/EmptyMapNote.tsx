@@ -56,9 +56,16 @@ export const EmptyMapNote = ({
         No slow zones{hasSpeedRestrictionData ? ' or speed restrictions' : ''} on the {lineTitle} as
         of {formatDay(day)}.
         {lastZone &&
-          (lastSegment
-            ? ` The last one, ${lastSegment}, ended ${formatDay(lastZone.end)}.`
-            : ` The last one ended ${formatDay(lastZone.end)}.`)}
+          (lastSegment ? (
+            <>
+              {' '}
+              {/* Kept whole, so "N. Quincy" doesn't break after "N." */}
+              The last one, <span className="whitespace-nowrap">{lastSegment}</span>, ended{' '}
+              {formatDay(lastZone.end)}.
+            </>
+          ) : (
+            ` The last one ended ${formatDay(lastZone.end)}.`
+          ))}
       </p>
       <Button variant="outline" size="sm" aria-expanded={mapShown} onClick={onToggleMap}>
         {mapShown ? 'Hide map' : 'Show map'}
