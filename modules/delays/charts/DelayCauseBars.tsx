@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Chart } from '@chartjs-utils';
 import { Bar } from '@chartjs-components';
 
@@ -10,7 +10,7 @@ import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { DelaysEmbedButton } from '../DelaysEmbedButton';
-import { formatDelay } from '../format';
+import { delayMeasure, formatDelay } from '../format';
 import type { DelayReasonKey } from '../constants/reasons';
 import { reasonFill } from '../constants/reasons';
 import type { DelayRow } from '../reasonSeries';
@@ -21,13 +21,15 @@ interface DelayCauseBarsProps {
   startDate: string;
   endDate: string;
   focus: DelayReasonKey | null;
-  /** Clicking a cause highlights it in the total chart. An embed has no total chart, so leaves it out. */
+  /** Clicking a cause highlights it in the charts below. An embed has no charts below, so leaves it out. */
   onFocus?: (key: DelayReasonKey | null) => void;
   /** Fill the parent's height and leave out the buttons, as an embed does. */
   fill?: boolean;
 }
 
 const ROW_HEIGHT = 36;
+// A row whose name wraps to three lines, on the narrowest phones
+const TALL_ROW_HEIGHT = 48;
 const LABEL_FONT_SIZE = 12;
 const LABEL_OFFSET = 6;
 
@@ -39,6 +41,21 @@ const labelWidth = (text: string) => {
   return measureContext.measureText(text).width;
 };
 
+/** A cause name on as few lines as fit in `room`, breaking between words. */
+const fitLabel = (text: string, room: number): string | string[] => {
+  if (labelWidth(text) <= room) return text;
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1);
+    if (last && labelWidth(`${last} ${word}`) <= room) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+};
+
+// Room Chart.js keeps between a y-axis label and the plot, with some to spare
+const TICK_GAP = 8;
+
 export const DelayCauseBars = ({
   data,
   startDate,
@@ -49,6 +66,15 @@ export const DelayCauseBars = ({
 }: DelayCauseBarsProps) => {
   const { line, linePath } = useLinePage();
   const ref = useRef(null);
+  // The width the chart is drawn at, to know how many lines its longest name will take. A ref
+  // callback, since the box only exists once there are causes to show.
+  const [boxWidth, setBoxWidth] = useState<number>();
+  const observeBox = useCallback((box: HTMLDivElement | null) => {
+    if (!box) return undefined;
+    const observer = new ResizeObserver(([entry]) => setBoxWidth(entry.contentRect.width));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   const chartTheme = useChartTheme();
   const isMobile = !useBreakpoint('md');
   const rows = causeRows(data, line);
@@ -74,7 +100,7 @@ export const DelayCauseBars = ({
       title: label,
       hero: {
         value: formatDelay(total),
-        caption: isActual ? 'Alerts were up' : 'Time delayed',
+        caption: delayMeasure(isActual),
         color,
       },
       rows: [
@@ -85,7 +111,7 @@ export const DelayCauseBars = ({
         ? [
             key === focus
               ? 'Click to clear the highlight'
-              : 'Click to highlight it in the chart above',
+              : 'Click to highlight it in the charts below',
           ]
         : [],
     };
@@ -96,6 +122,12 @@ export const DelayCauseBars = ({
   const nearLongest = rows.filter((row) => row.total >= rows[0].total * 0.8);
   const widestLabel = Math.max(...nearLongest.map((_, index) => labelWidth(valueLabel(index))));
   const labelRoom = Math.ceil(widestLabel) + LABEL_OFFSET + 2;
+  // Chart.js gives the y-axis at most half the width left beside the value labels
+  const nameRoom = (width: number) => (width - labelRoom) / 2 - TICK_GAP;
+  const mostLines = boxWidth
+    ? Math.max(...rows.map((row) => [fitLabel(row.label, nameRoom(boxWidth))].flat().length))
+    : 1;
+  const rowHeight = mostLines > 2 ? TALL_ROW_HEIGHT : ROW_HEIGHT;
   // The watermark sits in a strip under the bars, clear of every value label
   const watermarkRoom = Math.ceil(watermarkSize(isMobile).height) + 6;
 
@@ -107,8 +139,9 @@ export const DelayCauseBars = ({
   return (
     <ChartStack className={fill ? 'h-full' : undefined}>
       <div
+        ref={observeBox}
         className={fill ? 'relative min-h-0 w-full flex-1' : 'w-full'}
-        style={fill ? undefined : { height: rows.length * ROW_HEIGHT + 16 + watermarkRoom }}
+        style={fill ? undefined : { height: rows.length * rowHeight + 16 + watermarkRoom }}
       >
         <Bar
           id={`delayCauses-${linePath}`}
@@ -119,7 +152,7 @@ export const DelayCauseBars = ({
             labels: rows.map((row) => row.label),
             datasets: [
               {
-                label: 'Time delayed',
+                label: delayMeasure(isActual),
                 data: rows.map((row) => row.total),
                 backgroundColor: rows.map((row) =>
                   reasonFill(row.key, focus && row.key !== focus ? 0.3 : 1)
@@ -166,7 +199,16 @@ export const DelayCauseBars = ({
               y: {
                 grid: { display: false },
                 border: { display: false },
-                ticks: { color: chartTheme.tick, font: { size: LABEL_FONT_SIZE } },
+                ticks: {
+                  color: chartTheme.tick,
+                  font: { size: LABEL_FONT_SIZE },
+                  // Every bar keeps its name, even when wrapped names crowd each other on a narrow phone
+                  autoSkip: false,
+                  // Chart.js draws a name wider than the axis off the canvas, so on a phone it wraps
+                  callback(_value, index) {
+                    return fitLabel(rows[index]?.label ?? '', nameRoom(this.chart.width));
+                  },
+                },
               },
             },
           }}
@@ -181,20 +223,27 @@ export const DelayCauseBars = ({
                 aria-pressed={focus === row.key}
                 onClick={() => onFocus(focus === row.key ? null : row.key)}
               >
-                Highlight {row.label} in the chart above
+                Highlight {row.label} in the charts below
               </button>
             </li>
           ))}
         </ul>
       )}
-      <ChartActions
-        datasetName="delay-causes"
-        chartRef={ref}
-        startDate={startDate}
-        endDate={endDate}
-        chartSubtitle="Total for these dates"
-        embed={<DelaysEmbedButton chart="causes" />}
-      />
+      <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1">
+        {onFocus && (
+          <p className="text-xs text-muted-foreground">
+            Click a cause to see it in the charts below.
+          </p>
+        )}
+        <ChartActions
+          className="ml-auto"
+          datasetName="delay-causes"
+          chartRef={ref}
+          startDate={startDate}
+          endDate={endDate}
+          embed={<DelaysEmbedButton chart="causes" />}
+        />
+      </div>
     </ChartStack>
   );
 };

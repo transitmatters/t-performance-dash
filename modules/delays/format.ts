@@ -1,5 +1,13 @@
 import dayjs from 'dayjs';
 
+/**
+ * What the delay figures measure, named wherever they're read: subway and bus count how long the
+ * delay alerts were up, Commuter Rail the delay its alerts stated. "Time delayed" read as how late
+ * trains ran, which neither is.
+ */
+export const delayMeasure = (isActual: boolean) =>
+  isActual ? 'Time alerts were up' : 'Stated delay';
+
 /** Delay is counted in whole minutes, so it reads as hours and minutes, never seconds: "38m", "5h 20m". */
 export const formatDelay = (minutes: number) => {
   const total = Math.round(Math.abs(minutes));
@@ -31,9 +39,19 @@ export const delayAggFor = (startDate: string, endDate: string): DelayAgg => {
   return 'monthly';
 };
 
-/** The x-axis begins where the data does, not at a selected start years before alerts were kept. */
-export const axisStart = (data: { date: string }[], startDate: string) =>
-  data[0] && data[0].date > startDate ? data[0].date : startDate;
+/**
+ * Bar spacing shared by the two over-time charts, so they read as a pair. The gap keeps neighboring
+ * periods apart even where a cause has the same color in both, which a stepped area ran together (#1712).
+ */
+export const DELAY_BAR = { barPercentage: 0.8, categoryPercentage: 1, borderRadius: 2 } as const;
+
+/**
+ * Gives both over-time charts the y-axis width "100%" needs, so their bars line up one above the
+ * other and don't shift when the breakdown switches between minutes and shares.
+ */
+export const alignDelayYAxis = (axis: { width: number }) => {
+  axis.width = Math.max(axis.width, 72);
+};
 
 const HALF_BAR_HOURS = { daily: 12, weekly: 84, monthly: 15 * 24 };
 

@@ -2,14 +2,7 @@ import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 import { DELAY_CAUSES, type LineDelays } from '../../common/types/delays';
 import { REASON_BY_KEY, reasonLabel } from './constants/reasons';
-import {
-  axisStart,
-  barAxisBounds,
-  delayAggFor,
-  delayAxisTicks,
-  delayTimeAxis,
-  formatDelay,
-} from './format';
+import { barAxisBounds, delayAggFor, delayAxisTicks, delayTimeAxis, formatDelay } from './format';
 import {
   buildSeries,
   causeRows,
@@ -198,12 +191,6 @@ describe('long range axes', () => {
     expect(delayAggFor('2016-01-01', '2026-10-01')).toBe('monthly');
     expect(delayTimeAxis('monthly').time.unit).toBe('year');
     expect(delayTimeAxis('weekly').time.unit).toBe('month');
-  });
-
-  it('starts the axis at the first row when data begins after the selected start', () => {
-    expect(axisStart([row({ date: '2020-01-01' })], '2016-01-01')).toBe('2020-01-01');
-    expect(axisStart([row({ date: '2025-12-29' })], '2026-01-01')).toBe('2026-01-01');
-    expect(axisStart([], '2016-01-01')).toBe('2016-01-01');
   });
 
   it('pads bars by half a period and ends monthly bars at the last month', () => {
