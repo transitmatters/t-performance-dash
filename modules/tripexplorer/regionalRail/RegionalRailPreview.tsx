@@ -53,7 +53,7 @@ const EXTERNAL = { target: '_blank', rel: 'noopener' } as const;
 const ExplorerCallout = ({ trip, href }: { trip: string; href: string }) => (
   <div
     style={RR_COLORS}
-    className="flex flex-col gap-x-4 gap-y-1 rounded-lg border border-(--rr)/40 bg-(--rr)/10 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-(--rr-dark)/40 dark:bg-(--rr-dark)/10"
+    className="flex flex-col gap-x-4 gap-y-1 rounded-md border border-(--rr)/40 bg-(--rr)/10 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-(--rr-dark)/40 dark:bg-(--rr-dark)/10"
   >
     <p className="text-sm leading-snug">
       See how Regional Rail, with a train at least every 30 minutes all day, would change trips from{' '}

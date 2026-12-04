@@ -45,7 +45,12 @@ export const StatusNode = ({ status, className }: StatusNodeProps) => {
       }
     >
       {status === 'win' && <Star className="size-3 fill-current text-background" />}
-      {status === 'problem' && <span className="text-[11px] leading-none font-bold">!</span>}
+      {status === 'problem' && (
+        <svg viewBox="0 0 4 12" className="h-3/5 w-auto fill-current">
+          <rect x="0.8" width="2.4" height="7.6" rx="0.4" />
+          <circle cx="2" cy="10.6" r="1.4" />
+        </svg>
+      )}
     </span>
   );
 };
