@@ -46,10 +46,6 @@ export const getServiceDate = (now: dayjs.Dayjs) => {
 };
 /** The service day now running. Until 3 AM that's yesterday's date. */
 export const SERVICE_DATE_STRING = getServiceDate(TODAY);
-/** The last service day that has finished. */
-export const PREVIOUS_SERVICE_DATE_STRING = dayjs(SERVICE_DATE_STRING)
-  .subtract(1, 'day')
-  .format(DATE_FORMAT);
 export const ONE_WEEK_AGO = TODAY.subtract(7, 'days');
 export const ONE_WEEK_AGO_STRING = ONE_WEEK_AGO.format(DATE_FORMAT);
 export const ONE_YEAR_AGO = TODAY.subtract(1, 'year');

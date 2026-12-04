@@ -46,12 +46,10 @@ describe('SERVICE_DATE_STRING', () => {
     const dates = await loadAt('2026-11-20T00:30:00-05:00');
     expect(dates.TODAY_STRING).toBe('2026-11-20');
     expect(dates.SERVICE_DATE_STRING).toBe('2026-11-19');
-    expect(dates.PREVIOUS_SERVICE_DATE_STRING).toBe('2026-11-18');
   });
 
   it('is today from 3 AM', async () => {
     const dates = await loadAt('2026-11-20T03:00:00-05:00');
     expect(dates.SERVICE_DATE_STRING).toBe('2026-11-20');
-    expect(dates.PREVIOUS_SERVICE_DATE_STRING).toBe('2026-11-19');
   });
 });
