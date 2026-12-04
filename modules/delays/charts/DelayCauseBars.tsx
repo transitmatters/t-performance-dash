@@ -4,6 +4,7 @@ import { Bar } from '@chartjs-components';
 
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { useChartTheme } from '../../../common/utils/chartTheme';
+import { formatShare } from '../../../common/utils/percent';
 import { watermarkSize } from '../../../common/constants/charts';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
@@ -87,7 +88,7 @@ export const DelayCauseBars = ({
   }
 
   const valueLabel = (index: number) =>
-    `${formatDelay(rows[index].total)} · ${Math.round(rows[index].share * 100)}%`;
+    `${formatDelay(rows[index].total)} · ${formatShare(rows[index].share)}`;
 
   // Commuter Rail rows only have the announced delay, so there's nothing to compare
   const isActual = data.some((point) => point.delay_alert_minutes != null);
@@ -104,7 +105,7 @@ export const DelayCauseBars = ({
       },
       rows: [
         ...(isActual ? [{ label: "MBTA's estimate", value: formatDelay(announced) }] : []),
-        { label: 'Share of all delay time', value: `${Math.round(share * 100)}%` },
+        { label: 'Share of all delay time', value: formatShare(share) },
       ],
       notes: onFocus
         ? [

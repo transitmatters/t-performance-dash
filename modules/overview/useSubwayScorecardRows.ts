@@ -15,6 +15,7 @@ import type { SlowZoneAllSlowResponse } from '../../common/types/dataPoints';
 import type { ScorecardRow, ScorecardSlot } from './types';
 import { buildReliabilityRow, reliabilityMeta } from './ReliabilityChart';
 import {
+  TREND_MONTHS,
   WINDOW_START,
   buildRidershipRow,
   buildRow,
@@ -62,12 +63,15 @@ const buildSlowZoneRow = (
     },
     now.subtract(1, 'month')
   );
-  // Count distinct slow zones active in each of the trailing 13 calendar months for this line.
+  // Count distinct slow zones active in each of the trailing calendar months for this line.
   // A zone spanning multiple months is counted in each month it was active — this is "how many
   // slow zones there were," not time lost. filterAllSlow keeps zones overlapping the window.
-  const monthlyCounts = Array.from({ length: 13 }, (_, i) => {
-    const month = coverageEnd.subtract(12 - i, 'month');
-    return filterAllSlow(zones, month.startOf('month'), month.endOf('month'), lineShort).length;
+  const monthlyCounts = Array.from({ length: TREND_MONTHS }, (_, i) => {
+    const month = coverageEnd.subtract(TREND_MONTHS - 1 - i, 'month').startOf('month');
+    return {
+      date: month.format('YYYY-MM-DD'),
+      value: filterAllSlow(zones, month, month.endOf('month'), lineShort).length,
+    };
   });
   // Headline + delta are trailing 30-day windows (last 30 days vs the previous 30), anchored to
   // the coverage end — consistent with the other rows and stable across month boundaries. The

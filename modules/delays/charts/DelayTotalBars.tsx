@@ -7,6 +7,7 @@ import { enUS } from 'date-fns/locale';
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { useChartTheme } from '../../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../../common/utils/general';
+import { formatShare } from '../../../common/utils/percent';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -121,7 +122,7 @@ export const DelayTotalBars = ({
                         label: reasonLabel(reason, line),
                         value: formatDelay(minutes),
                         detail: total
-                          ? `${Math.round((minutes / total) * 100)}% of the ${period}`
+                          ? `${formatShare(minutes / total)} of the ${period}`
                           : undefined,
                         color: reason.color,
                       });

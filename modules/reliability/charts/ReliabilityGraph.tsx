@@ -9,6 +9,7 @@ import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
 import type { ChartDatasetName } from '../../../common/utils/chartTitles';
+import { formatPercent } from '../../../common/utils/percent';
 import type { AggType } from '../../speed/constants/speeds';
 import { getNoDataSinceLatestBlock } from '../../service/utils/graphUtils';
 
@@ -50,7 +51,7 @@ export const ReliabilityGraph = ({
     return <NoDataNotice isLineMetric />;
   }
   const format = (value: number) =>
-    kind === 'percent' ? `${value.toFixed(1)}%` : Math.round(value).toLocaleString('en-us');
+    kind === 'percent' ? formatPercent(value) : Math.round(value).toLocaleString('en-us');
   const chart = (
     <TimeSeriesChart
       chartRef={ref}

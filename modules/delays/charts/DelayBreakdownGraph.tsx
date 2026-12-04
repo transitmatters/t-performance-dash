@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { Bar } from '@chartjs-components';
-import { round } from '@lodash-utils';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
@@ -8,6 +7,7 @@ import { enUS } from 'date-fns/locale';
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useChartTheme } from '../../../common/utils/chartTheme';
+import { formatPercent } from '../../../common/utils/percent';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -133,7 +133,7 @@ export const DelayBreakdownGraph = ({
                     const { y } = tooltipItem.parsed;
                     const time = formatDelay(minutesOf(tooltipItem));
                     return showsShare(tooltipItem.dataIndex) && isShare
-                      ? `${tooltipItem.dataset.label}: ${round(y ?? 0, 1)}% (${time})`
+                      ? `${tooltipItem.dataset.label}: ${formatPercent(y ?? 0)} (${time})`
                       : `${tooltipItem.dataset.label}: ${time}`;
                   },
                 },

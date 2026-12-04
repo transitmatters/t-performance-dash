@@ -4,12 +4,12 @@ import { Line } from '@chartjs-components';
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 
-import { round } from '@lodash-utils';
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import type { FleetMetrics } from '../../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
 import { HERO_LINE_WIDTH, useChartTheme } from '../../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../../common/utils/general';
+import { formatPercent } from '../../../common/utils/percent';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -116,7 +116,7 @@ export const FleetShareChart = ({
                   ...callbacks,
                   label: (context) => {
                     if (context.parsed.y === null || context.parsed.y === undefined) return '';
-                    return `${round(context.parsed.y, 1)}% ${metric.tooltipSuffix}`;
+                    return `${formatPercent(context.parsed.y)} ${metric.tooltipSuffix}`;
                   },
                 },
               },

@@ -9,6 +9,7 @@ import { ChartStack } from '../../common/components/charts/ChartStack';
 import { ChartActions } from '../../common/components/charts/ChartActions';
 import { explainGapBlocks, usePageShutdowns } from '../shutdowns';
 import { hexWithAlpha } from '../../common/utils/general';
+import { formatShare } from '../../common/utils/percent';
 import type { HoverCardContent } from '../../common/components/charts/hoverCard/types';
 import type { DataPoint } from '../../common/components/charts/TimeSeriesChart/types';
 import { hideBlocksExplainedByEvents, useMajorEvents } from '../../common/utils/majorEvents';
@@ -47,7 +48,6 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
       const scheduledValue = valueOf(0);
       const deliveredValue = valueOf(1);
       if (!deliveredValue && !scheduledValue) return null;
-      const percentOfPeak = (value: number) => `${((100 * value) / peak).toFixed(1)}%`;
       return {
         hero: deliveredValue
           ? { value: `${deliveredValue}`, unit: 'round trips', color: lineColor }
@@ -56,7 +56,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
           deliveredValue && peak > 0
             ? {
                 fraction: deliveredValue / peak,
-                label: `${percentOfPeak(deliveredValue)} of historical maximum (${peak})`,
+                label: `${formatShare(deliveredValue / peak)} of historical maximum (${peak})`,
                 color: lineColor,
               }
             : undefined,
@@ -65,7 +65,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
               {
                 label: 'Scheduled',
                 value: `${scheduledValue}`,
-                detail: peak > 0 ? `${percentOfPeak(scheduledValue)} of max` : undefined,
+                detail: peak > 0 ? `${formatShare(scheduledValue / peak)} of max` : undefined,
                 color: hexWithAlpha(lineColor, 0.4),
                 borderColor: lineColor,
               },
@@ -104,8 +104,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
       style: {
         fillPattern: 'striped' as const,
         tooltipLabel: (point: DataPoint) => {
-          const percentOfPeak = `${((100 * (point.value ?? 0)) / peak).toFixed(1)}%`;
-          return `Scheduled: ${point.value} (${percentOfPeak} of peak)`;
+          return `Scheduled: ${point.value} (${formatShare((point.value ?? 0) / peak)} of peak)`;
         },
       },
     };
@@ -117,8 +116,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
       data: roundTrips.map(({ date, delivered: count }) => ({ date, value: count })),
       style: {
         tooltipLabel: (point: DataPoint) => {
-          const percentOfPeak = `${((100 * (point.value ?? 0)) / peak).toFixed(1)}%`;
-          return `Actual: ${point.value} (${percentOfPeak} of peak)`;
+          return `Actual: ${point.value} (${formatShare((point.value ?? 0) / peak)} of peak)`;
         },
       },
     };

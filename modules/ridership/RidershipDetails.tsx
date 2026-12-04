@@ -11,6 +11,7 @@ import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import { SPEED_RANGE_PARAM_MAP } from '../speed/constants/speeds';
 import { PRETTY_DATE_FORMAT } from '../../common/constants/dates';
+import { formatShare } from '../../common/utils/percent';
 import { getRidershipLineId } from '../../common/utils/ridership';
 import { getStationById } from '../../common/utils/stations';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
@@ -92,7 +93,7 @@ export function RidershipDetails() {
                       ? `Of the maximum for ${stats.seasonalPeak.season}`
                       : 'Of historical maximum'
                   }
-                  value={`${Math.round(stats.percentage * 100)}%`}
+                  value={formatShare(stats.percentage)}
                 />
               )
             )}
@@ -138,7 +139,7 @@ export function RidershipDetails() {
         {hasStationMap && (
           <Widget
             title="Station ridership"
-            subtitle="Average weekday fare validations at each gated station. Select a station to chart it above."
+            subtitle="Average weekday fare validations"
             ready={[stationRidership]}
           >
             {Object.keys(stationAverages).length > 0 ? (
