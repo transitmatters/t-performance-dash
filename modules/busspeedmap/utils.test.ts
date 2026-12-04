@@ -30,6 +30,7 @@ import {
   periodLabel,
   periodStart,
   periodSuffix,
+  poolSystemWide,
   rankAndSetAside,
   rankLeaderboard,
   segmentDistanceAndTime,
@@ -40,6 +41,7 @@ import {
   sharedRouteKeys,
   stepPeriod,
   stopDwellsByRoute,
+  systemWideFigure,
 } from './utils';
 
 const metricByKey = (key: LeaderboardMetric) => {
@@ -501,6 +503,40 @@ describe('rankLeaderboard', () => {
     const ranked = rankLeaderboard(grouped, BATTERY);
     expect(ranked.map((row) => row.route)).toEqual(['71', '73']);
     expect(BATTERY.format(ranked[0].value)).toBe('43%');
+  });
+});
+
+describe('system-wide figure', () => {
+  const entries = [
+    route('1', 12, { fleet_trips: 100, pct_battery_trips: 0 }),
+    route('71', 9, { fleet_trips: 300, pct_battery_trips: 40 }),
+    // SL4 and SL5, under one label.
+    route('751', 6),
+    route('749', 9),
+  ];
+  const grouped = groupLeaderboardByBusRoute(entries, DATE);
+
+  it('pools every route, weighting each by its time, not the mean of their figures', () => {
+    const pooled = poolSystemWide(entries, grouped, DATE);
+    // 36 miles over 4 hours.
+    expect(systemWideFigure(pooled, SPEED)?.value).toBe(9);
+    // Battery share weighted by fleet trips: 120 of 400.
+    expect(systemWideFigure(pooled, BATTERY)?.value).toBe(30);
+  });
+
+  it('pools only the routes the list shows', () => {
+    const shown = grouped.filter((row) => row.route !== '1');
+    expect(systemWideFigure(poolSystemWide(entries, shown, DATE), SPEED)?.value).toBe(8);
+  });
+
+  it('includes the raw routes behind a label', () => {
+    const shown = grouped.filter((row) => row.route === getBusRouteGroup('751', DATE));
+    expect(poolSystemWide(entries, shown, DATE).miles_covered).toBe(15);
+  });
+
+  it("has no figure where the metric doesn't", () => {
+    const pooled = poolSystemWide([route('1', 12)], grouped, DATE);
+    expect(systemWideFigure(pooled, BATTERY)).toBeUndefined();
   });
 });
 

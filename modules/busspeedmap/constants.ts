@@ -262,6 +262,9 @@ export const ALL_ROUTES = 'all';
  */
 export const MIN_SCHEDULED_TRIPS = 500;
 
+/** The route a ranking's system-wide figure is pooled under. Never a real route_id or label. */
+export const SYSTEM_WIDE_ROUTE = 'all-mbta-bus';
+
 /**
  * Routes must average at least this many stops with a dwell per day of service to be ranked by time
  * at stops. Below it, a route's average swings 3-8s from one weekday to the next (October 2026),
