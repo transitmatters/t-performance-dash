@@ -44,7 +44,7 @@ export const TheRideReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="Share of completed trips on time"
+            title="% of completed trips on time"
             info="Completed trips that picked up on time, out of every completed trip. The MBTA's own figure, shown from January 2026, also counts rider no-shows as on time and missed trips as late."
           />
         }

@@ -44,7 +44,7 @@ export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDrop
       <Widget
         title={
           <TitleWithInfo
-            title="Share of scheduled trips dropped"
+            title="% of trips dropped"
             info="A scheduled trip counts as dropped when the MBTA's tracking data (LAMP) recorded none of its stops. A bus that ran with its tracking off looks the same, so this is an estimate and can run a little high. It's the same measure as the home page's Trips dropped column and the Rankings page."
           />
         }

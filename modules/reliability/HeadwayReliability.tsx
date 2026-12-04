@@ -48,17 +48,17 @@ export const HeadwayReliability = ({
   return (
     <>
       {card(
-        'Share of headways, by percentage of the scheduled headway',
+        'Headways by % of scheduled headway',
         `A headway is the gap between one ${vehicle} and the next. Each is compared with the scheduled headway at that time: on time is within 25% of it (with a ${vehicle} every 8 minutes, a gap of 6 to 10 minutes), bunched is half of it or less, and a long gap is half again as long or more.`,
         <HeadwayBreakdown counts={getHeadwayTotals(rows)} />
       )}
       {card(
-        'Share of headways on time',
+        '% of headways on time',
         `The share of headways within 25% of the scheduled headway. This is the measure the home page judges each line on.`,
         <OnTimeBars {...chartProps} />
       )}
       {card(
-        'Share of headways that were long gaps or bunched',
+        '% of headways bunched or long gaps',
         `Long gaps mean longer waits. Bunching often follows them, as the next ${vehicle} catches up to the late one, so the two tend to rise together.`,
         <BunchingAndGapsLines {...chartProps} />
       )}

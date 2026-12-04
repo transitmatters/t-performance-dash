@@ -93,7 +93,7 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         </StatCardGrid>
       )}
       {card(
-        'Share of riders within 5 and 20 minutes of the baseline',
+        '% of riders within 5 and 20 min',
         "The MBTA's reliability standard for the subway: the share of riders whose trip, waiting plus riding, took at most 5 minutes longer than the baseline. The baseline is the fastest the trip has run in a typical month since 2021, with the wait the best schedule allows, so it's a stretch rather than the timetable.",
         <ReliabilityGraph
           {...graphProps}
@@ -105,7 +105,7 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         />
       )}
       {card(
-        'Share of riders within 5 minutes of the baseline, peak and off-peak',
+        '% within 5 min, peak and off-peak',
         "Peak is weekdays 7–9am and 4–6:30pm, as the MBTA's Service Delivery Policy defines it. Weekends and holidays are off-peak.",
         <ReliabilityGraph
           {...graphProps}
@@ -118,7 +118,7 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         />
       )}
       {card(
-        'Excess wait and travel, in minutes per rider',
+        'Excess wait and travel per rider',
         'Excess wait comes from gaps between trains: a wait is taken as half the gap a rider arrived in, so long gaps count for more. Excess travel is time on board beyond the baseline, from slow zones and long dwells. Either can drop below zero when trains do better than the baseline.',
         <ExcessTimeBars rows={rows} line={line} agg={agg} startDate={startDate} endDate={endDate} />
       )}

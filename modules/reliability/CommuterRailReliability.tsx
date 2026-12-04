@@ -45,7 +45,7 @@ export const CommuterRailReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="Share of trains on time"
+            title="% of trains on time"
             info="A train is on time if it reaches its last stop no more than 5 minutes after the scheduled time, the standard in the MBTA's Service Delivery Policy. A cancelled train counts as not on time."
           />
         }
@@ -80,7 +80,7 @@ export const CommuterRailReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="Share of scheduled trains cancelled"
+            title="% of trains cancelled"
             info="Trains the MBTA reports as cancelled, out of every train scheduled. It's the same measure as the home page's Trips dropped column for Commuter Rail."
           />
         }
