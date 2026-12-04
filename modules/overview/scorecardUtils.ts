@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { TODAY_STRING } from '../../common/constants/dates';
 import type { RidershipCount } from '../../common/types/dataPoints';
 import { getWeekStart } from '../../common/utils/date';
+import { formatShare } from '../../common/utils/percent';
 import { getSpeedGraphConfig } from '../speed/constants/speeds';
 import type { DatedValue } from '../../common/utils/dateAggregation';
 import {
@@ -68,6 +69,21 @@ export const formatCompact = (value: number): string => {
   return Math.round(value).toLocaleString();
 };
 
+/** The sparkline's months: the latest one and the 12 before it, so its ends are a year apart. */
+export const TREND_MONTHS = 13;
+
+/**
+ * A monthly trend cut to TREND_MONTHS, counted back from its latest month. The window starts 400
+ * days back, on a Monday, so without this the sparkline opens on a month with only a week or so in it.
+ */
+export const lastTrendMonths = (trend: DatedValue[]): DatedValue[] => {
+  if (!trend.length) return trend;
+  const first = dayjs(trend[trend.length - 1].date)
+    .subtract(TREND_MONTHS - 1, 'month')
+    .format('YYYY-MM-DD');
+  return trend.filter((point) => point.date >= first);
+};
+
 export const deltaSentimentFor = (
   delta: number | null,
   negligible: number,
@@ -95,7 +111,7 @@ export const buildRow = (params: {
   const formatDelta = params.formatDelta ?? params.formatValue;
   const { current, delta } = getTrailingWindowDelta(params.points, params.reducer, 30);
   if (!Number.isFinite(current)) return null;
-  const trend = getMonthlyTrend(params.points, params.reducer);
+  const trend = lastTrendMonths(getMonthlyTrend(params.points, params.reducer));
   const sentiment = deltaSentimentFor(delta, params.negligibleDelta, params.higherIsBetter);
   // The windows are anchored to the latest data, so say when that's well behind today (e.g.
   // commuter rail ridership, which lags by months).
@@ -127,14 +143,12 @@ export const buildRow = (params: {
   };
 };
 
-const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
-
 const yearOverYearFor = (points: DatedValue[]): ScorecardRow['yearOverYear'] => {
   const { percentChange } = getYearOverYearDelta(points, 'avg', 30);
   if (percentChange === null) {
     return { label: 'No data a year ago', shortLabel: '—', sentiment: 'flat' };
   }
-  const change = `${percentChange > 0 ? '+' : ''}${formatPercent(percentChange)}`;
+  const change = `${percentChange > 0 ? '+' : ''}${Math.round(percentChange * 100)}%`;
   return {
     label: `${change} vs a year ago`,
     shortLabel: `${change} YoY`,
@@ -176,7 +190,7 @@ export const buildRidershipRow = (
   return {
     ...row,
     ...(yearOverYear && { yearOverYear: yearOverYearFor(points) }),
-    ...(peak && { peakLabel: `${formatPercent(row.currentValue / peak)} of peak` }),
+    ...(peak && { peakLabel: `${formatShare(row.currentValue / peak)} of peak` }),
   };
 };
 

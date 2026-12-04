@@ -2,13 +2,14 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import type { ReliabilityEntry } from '../../common/types/dataPoints';
+import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
 import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
 import { periodName } from './charts/timeAxis';
 import { commuterRailTripPeriods, totalTrips } from './tripsDropped';
-import { formatCount, formatPercent, getCommuterRailStats, percent, toPoints } from './utils';
+import { formatCount, getCommuterRailStats, percent, toPoints } from './utils';
 
 interface CommuterRailReliabilityProps {
   reliability: UseQueryResult<ReliabilityEntry[]>;

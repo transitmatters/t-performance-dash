@@ -504,7 +504,7 @@ describe('rankLeaderboard', () => {
   it('ranks by battery share, highest first, listing only routes with battery trips', () => {
     const ranked = rankLeaderboard(grouped, BATTERY);
     expect(ranked.map((row) => row.route)).toEqual(['71', '73']);
-    expect(BATTERY.format(ranked[0].value)).toBe('43.1%');
+    expect(BATTERY.format(ranked[0].value)).toBe('43%');
   });
 });
 
@@ -634,14 +634,14 @@ describe('headway rankings', () => {
     const ranked = rankLeaderboard(grouped(), BUNCHED);
 
     expect(ranked.map((row) => row.route)).toEqual(['28', '39', '1']);
-    expect(BUNCHED.format(ranked[0].value)).toBe('30.0% bunched');
+    expect(BUNCHED.format(ranked[0].value)).toBe('30% bunched');
   });
 
   it('ranks frequent routes with headways, least reliable first', () => {
     const ranked = rankLeaderboard(grouped(), RELIABILITY);
 
     expect(ranked.map((row) => row.route)).toEqual(['39', '28', '1']);
-    expect(RELIABILITY.format(ranked[2].value)).toBe('80.0% within 75–125%');
+    expect(RELIABILITY.format(ranked[2].value)).toBe('80% within 75–125%');
   });
 
   it('still ranks every route by speed', () => {
@@ -721,7 +721,7 @@ describe('dropped-trip rankings', () => {
 
     expect(ranked.map((row) => row.route)).toEqual(['28', '1', '39']);
     expect(setAside.map((row) => [row.route, DROPPED.format(row.value), row.detail])).toEqual([
-      ['712/713', '15.8%', '300 of 1,900 trips'],
+      ['712/713', '16%', '300 of 1,900 trips'],
     ]);
   });
 

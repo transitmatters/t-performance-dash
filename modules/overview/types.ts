@@ -1,3 +1,5 @@
+import type { DatedValue } from '../../common/utils/dateAggregation';
+
 export type DeltaSentiment = 'good' | 'bad' | 'flat';
 
 export type MetricKey = 'speed' | 'service' | 'slowzones' | 'ridership' | 'delays' | 'reliability';
@@ -13,7 +15,8 @@ export interface ScorecardRow {
   deltaLabel: string;
   deltaValueLabel: string;
   deltaSentiment: DeltaSentiment;
-  trend: number[];
+  /** One value per calendar month (dated the 1st), oldest to newest, for the sparkline. */
+  trend: DatedValue[];
   color: string;
   /** Change from the same 30 days a year earlier. Only on rows built with it (bus ridership). */
   yearOverYear?: {

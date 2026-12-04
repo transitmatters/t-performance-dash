@@ -4,9 +4,8 @@ import type { LineData } from '../types';
 
 import type { Dataset } from '../../../common/components/charts/TimeSeriesChart';
 import { TimeSeriesChart } from '../../../common/components/charts/TimeSeriesChart';
+import { formatShare } from '../../../common/utils/percent';
 import styles from './LineCard.module.css';
-
-type BaselineMode = 'start' | 'max';
 
 type Props = {
   ridershipHistory: LineData['ridershipHistory'];
@@ -15,7 +14,6 @@ type Props = {
   startDate: undefined | string;
   endDate: undefined | string;
   lineId: string;
-  baselineMode?: BaselineMode;
 };
 
 const getRidershipNoun = (lineId: string) => {
@@ -25,29 +23,17 @@ const getRidershipNoun = (lineId: string) => {
   return 'riders';
 };
 
-const asPercentString = (p: number) => Math.round(100 * p).toString() + '%';
+const formatCount = (value: number) => Math.round(value).toLocaleString('en-us');
 
-const getBaselineKey = (data: Record<string, number>, baselineMode: BaselineMode) => {
-  const keys = Object.keys(data);
-  if (baselineMode === 'max') {
-    let highestValue = -Infinity;
-    let highestKey = keys[0];
-    Object.entries(data).forEach(([key, value]) => {
-      if (value > highestValue) {
-        highestValue = value;
-        highestKey = key;
-      }
-    });
-    return highestKey;
-  }
-  return keys[0];
-};
+// Axis ticks stay whole: formatShare would print the 0 tick as "0.0%".
+const formatTick = (share: number) => `${Math.round(share * 100)}%`;
 
+// Scales a series to its own highest week in the range, so it tops out at 100%. The chart's caption
+// says so because readers took 100% to mean pre-COVID levels (#1710).
 const getNormalizedData = (
   data: Record<string, number>,
   startDate: undefined | string,
-  endDate: undefined | string,
-  baselineMode: BaselineMode
+  endDate: undefined | string
 ) => {
   const dateStringsWithinRange = Object.keys(data)
     .filter((date) => {
@@ -57,9 +43,7 @@ const getNormalizedData = (
       return date >= startDate && date <= endDate;
     })
     .toSorted();
-  const filteredData = Object.fromEntries(dateStringsWithinRange.map((date) => [date, data[date]]));
-  const baselineKey = getBaselineKey(filteredData, baselineMode);
-  const baseline = filteredData[baselineKey];
+  const baseline = Math.max(...dateStringsWithinRange.map((date) => data[date]));
   return dateStringsWithinRange.map((date) => ({
     date,
     value: data[date] / baseline,
@@ -68,30 +52,23 @@ const getNormalizedData = (
 };
 
 export const ServiceRidershipChart = (props: Props) => {
-  const {
-    color,
-    serviceHistory,
-    ridershipHistory,
-    startDate,
-    endDate,
-    lineId,
-    baselineMode = 'max',
-  } = props;
+  const { color, serviceHistory, ridershipHistory, startDate, endDate, lineId } = props;
 
   const data = useMemo((): Dataset[] => {
-    const serviceData = getNormalizedData(serviceHistory ?? {}, startDate, endDate, baselineMode);
+    const serviceData = getNormalizedData(serviceHistory ?? {}, startDate, endDate);
     const service: Dataset = {
       label: 'Service levels',
       data: serviceData,
       style: {
         fillPattern: 'striped' as const,
         tooltipLabel(_point, { dataIndex }) {
-          return `Service levels: ${serviceData[dataIndex].actualValue} trips/day`;
+          const { value, actualValue } = serviceData[dataIndex];
+          return `Service levels: ${formatShare(value)} (${formatCount(actualValue)} trips/day)`;
         },
       },
     };
     if (ridershipHistory) {
-      const ridershipData = getNormalizedData(ridershipHistory, startDate, endDate, baselineMode);
+      const ridershipData = getNormalizedData(ridershipHistory, startDate, endDate);
       return [
         service,
         {
@@ -99,21 +76,32 @@ export const ServiceRidershipChart = (props: Props) => {
           data: ridershipData,
           style: {
             tooltipLabel(_point, { dataIndex }) {
-              const { actualValue } = ridershipData[dataIndex];
-              return `Ridership: ${actualValue} ${getRidershipNoun(lineId)}/day`;
+              const { value, actualValue } = ridershipData[dataIndex];
+              const noun = getRidershipNoun(lineId);
+              return `Ridership: ${formatShare(value)} (${formatCount(actualValue)} ${noun}/day)`;
             },
           },
         },
       ];
     }
     return [service];
-  }, [serviceHistory, startDate, endDate, ridershipHistory, lineId, baselineMode]);
+  }, [serviceHistory, startDate, endDate, ridershipHistory, lineId]);
+
+  const scaleNote =
+    data.length > 1
+      ? 'Each as a % of its own highest week in the dates shown, not of pre-COVID levels.'
+      : 'As a % of the highest week in the dates shown, not of pre-COVID levels.';
 
   return (
     <div className={styles.serviceAndRidershipChartContainer}>
+      <p className="mb-1 text-xs text-stone-500 dark:text-stone-400">{scaleNote}</p>
       <TimeSeriesChart
         data={data}
-        valueAxis={{ renderTickLabel: asPercentString, min: 0 }}
+        valueAxis={{
+          renderTickLabel: formatTick,
+          min: 0,
+          label: '% of highest week',
+        }}
         timeAxis={{ granularity: 'week' }}
         legend={{ visible: true, align: 'end', position: 'top' }}
         style={{ color, stepped: true, fill: true }}

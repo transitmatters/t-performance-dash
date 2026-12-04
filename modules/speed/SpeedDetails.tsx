@@ -7,12 +7,8 @@ import { useDeliveredTripMetrics } from '../../common/api/hooks/tripmetrics';
 import { useSpeedBaseline } from '../../common/api/hooks/baselines';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
-import {
-  formatPercent,
-  formatPercentChange,
-  halvesDetail,
-  statDelta,
-} from '../../common/utils/statDelta';
+import { formatShare } from '../../common/utils/percent';
+import { formatPercentChange, halvesDetail, statDelta } from '../../common/utils/statDelta';
 import { getSpeedGraphConfig } from './constants/speeds';
 import { getSpeedStats } from './utils/utils';
 import { SpeedGraphWrapper } from './SpeedGraphWrapper';
@@ -59,11 +55,7 @@ export function SpeedDetails() {
             />
             <StatCard
               label="Share of historical max"
-              value={
-                Number.isFinite(stats.percentOfMax)
-                  ? `${Math.round(stats.percentOfMax * 100)}%`
-                  : '—'
-              }
+              value={formatShare(stats.percentOfMax)}
               delta={statDelta({
                 delta: stats.percentOfMaxDelta,
                 negligible: 0.005,
@@ -72,7 +64,7 @@ export function SpeedDetails() {
                 detail: halvesDetail(
                   stats.percentOfMaxBefore,
                   stats.percentOfMaxAfter,
-                  formatPercent
+                  formatShare
                 ),
               })}
             />

@@ -9,11 +9,11 @@ import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { LINE_COLORS } from '../../../common/constants/colors';
 import type { Line } from '../../../common/types/lines';
 import type { ChartDatasetName } from '../../../common/utils/chartTitles';
+import { formatPercent } from '../../../common/utils/percent';
 import { useLineColorKey } from '../../../common/utils/router';
 import type { AggType } from '../../speed/constants/speeds';
 import type { TripPeriod } from '../tripsDropped';
 import { droppedPercent } from '../tripsDropped';
-import { formatPercent } from '../utils';
 
 interface TripsDroppedGraphProps {
   periods: TripPeriod[];

@@ -13,7 +13,8 @@ import type { BusTripCounts } from '../../common/types/dataPoints';
 import type { TripTotals } from '../../common/utils/busTripCounts';
 import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
 import { groupByCalendarMonth, splitTrailingWindows } from '../../common/utils/dateAggregation';
-import { deltaSentimentFor } from './scorecardUtils';
+import { formatPercent } from '../../common/utils/percent';
+import { deltaSentimentFor, lastTrendMonths } from './scorecardUtils';
 import type { ScorecardRow } from './types';
 
 /** A bus route's service, from LAMP's trip counts (see TripTotals). */
@@ -38,13 +39,6 @@ const hasTripCounts = <T extends DatedCounts>(row: T): row is T & { scheduled_tr
 
 /** Pooled over the trips, not averaged over days, so a quiet Sunday counts for less than a weekday. */
 const deliveredPct = ({ scheduled, dropped }: TripTotals) => 100 * (1 - dropped / scheduled);
-
-/** One decimal, without rounding up to 100% while any trip was dropped. */
-export const formatDeliveredPct = (value: number) => {
-  if (value >= 100) return '100%';
-  const text = value.toFixed(1);
-  return text === '100.0' ? '99.9%' : `${text}%`;
-};
 
 /** Signed percentage points, without a "-0.0" for a change that rounds to nothing. */
 const formatPoints = (delta: number) => {
@@ -90,17 +84,20 @@ export const buildBusServiceRow = (
   const currentValue = deliveredPct(current);
   const delta = prior ? currentValue - deliveredPct(prior) : null;
   const sentiment = deltaSentimentFor(delta, prior ? noiseBand(current, prior) : 0, true);
-  const trend = groupByCalendarMonth(weekly.filter(hasTripCounts)).map(({ items }) =>
-    deliveredPct(sumTrips(items))
+  const trend = lastTrendMonths(
+    groupByCalendarMonth(weekly.filter(hasTripCounts)).map(({ month, items }) => ({
+      date: month,
+      value: deliveredPct(sumTrips(items)),
+    }))
   );
 
   return {
     key: 'service',
     label: 'Service delivered',
     subtitle: `${current.dropped.toLocaleString()} of ${current.scheduled.toLocaleString()} trips dropped (est.)`,
-    formattedCurrent: formatDeliveredPct(currentValue),
+    formattedCurrent: formatPercent(currentValue),
     currentValue,
-    formatValue: formatDeliveredPct,
+    formatValue: formatPercent,
     unit: 'of trips',
     deltaLabel:
       delta === null
@@ -158,7 +155,7 @@ const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: s
           color,
         },
         rows: [
-          { label: 'Service delivered', value: formatDeliveredPct(deliveredPct(dayTotals)) },
+          { label: 'Service delivered', value: formatPercent(deliveredPct(dayTotals)) },
           { label: 'With an MBTA waiver', value: dayTotals.waived.toLocaleString() },
         ],
       };

@@ -9,6 +9,7 @@ import { useLinePage } from '../../../common/hooks/usePageParams';
 import { CHART_COLORS, COLORS } from '../../../common/constants/colors';
 import { HERO_LINE_WIDTH } from '../../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../../common/utils/general';
+import { formatShare } from '../../../common/utils/percent';
 import type { SpeedTripMetrics } from '../../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
@@ -137,7 +138,7 @@ export const SpeedGraph = ({
                       meter: peak
                         ? {
                             fraction: mph / peak,
-                            label: `${((100 * mph) / peak).toFixed(1)}% of historical maximum (${peak} mph)`,
+                            label: `${formatShare(mph / peak)} of historical maximum (${peak} mph)`,
                             color: lineColor,
                           }
                         : undefined,

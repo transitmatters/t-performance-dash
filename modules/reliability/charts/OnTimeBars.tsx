@@ -8,11 +8,11 @@ import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
+import { formatPercent } from '../../../common/utils/percent';
 import type { AggType } from '../../speed/constants/speeds';
 import type { HeadwayRow } from '../utils';
 import {
   formatCount,
-  formatPercent,
   headwayCount,
   headwayShare,
   OFF_SCHEDULE_BUCKETS,
