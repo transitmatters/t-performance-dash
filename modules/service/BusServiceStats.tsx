@@ -1,13 +1,12 @@
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
+import { formatShare } from '../../common/utils/percent';
 import { halvesDetail, statDelta } from '../../common/utils/statDelta';
 import type { AggType } from '../speed/constants/speeds';
-import { formatDeliveredPct } from '../overview/BusServiceChart';
 import type { getBusServiceStats } from './utils/busService';
 import { PERIOD_NOUNS } from './utils/busService';
 
 const WORDS: [string, string] = ['better', 'worse'];
 
-const formatShare = (share: number) => formatDeliveredPct(100 * share);
 const formatPoints = (delta: number) => `${delta > 0 ? '+' : ''}${(100 * delta).toFixed(1)} pts`;
 
 interface BusServiceStatsProps {

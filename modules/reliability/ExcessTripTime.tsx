@@ -6,6 +6,7 @@ import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { useReliabilityDirection } from '../../common/hooks/usePageFilters';
 import { LINE_COLORS } from '../../common/constants/colors';
 import { TODAY_STRING } from '../../common/constants/dates';
+import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { ExcessTimeBars } from './charts/ExcessTimeBars';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
@@ -22,7 +23,7 @@ import {
   withinTwentyShare,
 } from './excessTripTimeUtils';
 import type { ExcessTripTimeLine } from './excessTripTimeUtils';
-import { formatCount, formatPercent, toPoints } from './utils';
+import { formatCount, toPoints } from './utils';
 
 interface ExcessTripTimeProps {
   line: ExcessTripTimeLine;
