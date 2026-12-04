@@ -4,7 +4,7 @@ import type { LineData } from '../types';
 
 import type { Dataset } from '../../../common/components/charts/TimeSeriesChart';
 import { TimeSeriesChart } from '../../../common/components/charts/TimeSeriesChart';
-import { formatPercent } from '../../../common/utils/statDelta';
+import { formatShare } from '../../../common/utils/percent';
 import styles from './LineCard.module.css';
 
 type Props = {
@@ -24,6 +24,9 @@ const getRidershipNoun = (lineId: string) => {
 };
 
 const formatCount = (value: number) => Math.round(value).toLocaleString('en-us');
+
+// Axis ticks stay whole: formatShare would print the 0 tick as "0.0%".
+const formatTick = (share: number) => `${Math.round(share * 100)}%`;
 
 // Scales a series to its own highest week in the range, so it tops out at 100%. The chart's caption
 // says so because readers took 100% to mean pre-COVID levels (#1710).
@@ -60,7 +63,7 @@ export const ServiceRidershipChart = (props: Props) => {
         fillPattern: 'striped' as const,
         tooltipLabel(_point, { dataIndex }) {
           const { value, actualValue } = serviceData[dataIndex];
-          return `Service levels: ${formatPercent(value)} (${formatCount(actualValue)} trips/day)`;
+          return `Service levels: ${formatShare(value)} (${formatCount(actualValue)} trips/day)`;
         },
       },
     };
@@ -75,7 +78,7 @@ export const ServiceRidershipChart = (props: Props) => {
             tooltipLabel(_point, { dataIndex }) {
               const { value, actualValue } = ridershipData[dataIndex];
               const noun = getRidershipNoun(lineId);
-              return `Ridership: ${formatPercent(value)} (${formatCount(actualValue)} ${noun}/day)`;
+              return `Ridership: ${formatShare(value)} (${formatCount(actualValue)} ${noun}/day)`;
             },
           },
         },
@@ -95,7 +98,7 @@ export const ServiceRidershipChart = (props: Props) => {
       <TimeSeriesChart
         data={data}
         valueAxis={{
-          renderTickLabel: formatPercent,
+          renderTickLabel: formatTick,
           min: 0,
           label: '% of highest week',
         }}
