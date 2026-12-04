@@ -17,6 +17,7 @@ import { ChartDiv } from '../../../common/components/charts/ChartDiv';
 import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
 import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
 import { addAccuracyPercentageToData } from '../../../common/utils/csv';
+import { formatPercent } from '../../../common/utils/percent';
 
 interface PredictionsGraphProps {
   data: TimePredictionWeek[];
@@ -117,7 +118,7 @@ export const PredictionsGraph = ({
                     return `Week of ${context[0].label}`;
                   },
                   label: (context) => {
-                    return `${context.dataset.label}: ${context.parsed.y}% accurate`;
+                    return `${context.dataset.label}: ${formatPercent(context.parsed.y)} accurate`;
                   },
                 },
               },

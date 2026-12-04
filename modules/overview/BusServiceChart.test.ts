@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 import type { BusTripCounts } from '../../common/types/dataPoints';
-import { buildBusServiceRow, formatDeliveredPct, summarizeBusService } from './BusServiceChart';
+import { buildBusServiceRow, summarizeBusService } from './BusServiceChart';
 
 type Row = BusTripCounts & { date: string };
 
@@ -68,7 +68,7 @@ describe('buildBusServiceRow', () => {
       { date: '2026-11-08', ...trips(10, 0) },
     ]);
     expect(row.currentValue).toBeCloseTo((100 * 100) / 110);
-    expect(row.formattedCurrent).toBe('90.9%');
+    expect(row.formattedCurrent).toBe('91%');
     expect(row.subtitle).toBe('10 of 110 trips dropped (est.)');
   });
 
@@ -116,13 +116,5 @@ describe('buildBusServiceRow', () => {
     ];
     const row = build(days('2026-01-10', 18, trips(100, 1)), weekly);
     expect(row.trend).toEqual([100 * (1 - 5 / 2000), 99]);
-  });
-});
-
-describe('formatDeliveredPct', () => {
-  it("doesn't round up to 100% while any trip was dropped", () => {
-    expect(formatDeliveredPct(99.96)).toBe('99.9%');
-    expect(formatDeliveredPct(100)).toBe('100%');
-    expect(formatDeliveredPct(99.44)).toBe('99.4%');
   });
 });

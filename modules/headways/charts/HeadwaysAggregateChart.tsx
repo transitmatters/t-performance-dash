@@ -11,9 +11,8 @@ import type {
 import { PointFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
 import { SEVERITY_COLORS } from '../../../common/utils/chartTheme';
+import { formatShare } from '../../../common/utils/percent';
 import { getLocationDetails } from '../../../common/utils/stations';
-
-const formatShare = (part: number, total: number) => `${Math.round((part / total) * 100)}%`;
 
 /**
  * The day's share of the Bunched and On time stats under the chart, out of the headways with a
@@ -28,8 +27,8 @@ const bunchingRows = ({
   const total = scheduled ?? count;
   if (!total || bunched == null || on_time == null) return [];
   return [
-    { label: 'Bunched', value: formatShare(bunched, total), color: SEVERITY_COLORS.off50 },
-    { label: 'On time', value: formatShare(on_time, total), color: SEVERITY_COLORS.onTime },
+    { label: 'Bunched', value: formatShare(bunched / total), color: SEVERITY_COLORS.off50 },
+    { label: 'On time', value: formatShare(on_time / total), color: SEVERITY_COLORS.onTime },
   ];
 };
 

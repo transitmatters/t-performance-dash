@@ -2,7 +2,8 @@ import type { HeadwayCounts } from '../../../common/types/dataPoints';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { patternStyle } from '../../../common/utils/chartPatterns';
 import { isColorblindMode } from '../../../common/utils/colorVision';
-import { formatCount, formatPercent, HEADWAY_BUCKETS } from '../utils';
+import { formatPercent } from '../../../common/utils/percent';
+import { formatCount, HEADWAY_BUCKETS } from '../utils';
 
 interface HeadwayBreakdownProps {
   counts: HeadwayCounts;

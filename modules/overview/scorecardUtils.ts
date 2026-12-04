@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { TODAY_STRING } from '../../common/constants/dates';
 import type { RidershipCount } from '../../common/types/dataPoints';
 import { getWeekStart } from '../../common/utils/date';
+import { formatShare } from '../../common/utils/percent';
 import { getSpeedGraphConfig } from '../speed/constants/speeds';
 import type { DatedValue } from '../../common/utils/dateAggregation';
 import {
@@ -127,14 +128,12 @@ export const buildRow = (params: {
   };
 };
 
-const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
-
 const yearOverYearFor = (points: DatedValue[]): ScorecardRow['yearOverYear'] => {
   const { percentChange } = getYearOverYearDelta(points, 'avg', 30);
   if (percentChange === null) {
     return { label: 'No data a year ago', shortLabel: '—', sentiment: 'flat' };
   }
-  const change = `${percentChange > 0 ? '+' : ''}${formatPercent(percentChange)}`;
+  const change = `${percentChange > 0 ? '+' : ''}${Math.round(percentChange * 100)}%`;
   return {
     label: `${change} vs a year ago`,
     shortLabel: `${change} YoY`,
@@ -176,7 +175,7 @@ export const buildRidershipRow = (
   return {
     ...row,
     ...(yearOverYear && { yearOverYear: yearOverYearFor(points) }),
-    ...(peak && { peakLabel: `${formatPercent(row.currentValue / peak)} of peak` }),
+    ...(peak && { peakLabel: `${formatShare(row.currentValue / peak)} of peak` }),
   };
 };
 
