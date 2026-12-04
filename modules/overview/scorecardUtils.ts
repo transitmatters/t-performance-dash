@@ -69,6 +69,21 @@ export const formatCompact = (value: number): string => {
   return Math.round(value).toLocaleString();
 };
 
+/** The sparkline's months: the latest one and the 12 before it, so its ends are a year apart. */
+export const TREND_MONTHS = 13;
+
+/**
+ * A monthly trend cut to TREND_MONTHS, counted back from its latest month. The window starts 400
+ * days back, on a Monday, so without this the sparkline opens on a month with only a week or so in it.
+ */
+export const lastTrendMonths = (trend: DatedValue[]): DatedValue[] => {
+  if (!trend.length) return trend;
+  const first = dayjs(trend[trend.length - 1].date)
+    .subtract(TREND_MONTHS - 1, 'month')
+    .format('YYYY-MM-DD');
+  return trend.filter((point) => point.date >= first);
+};
+
 export const deltaSentimentFor = (
   delta: number | null,
   negligible: number,
@@ -96,7 +111,7 @@ export const buildRow = (params: {
   const formatDelta = params.formatDelta ?? params.formatValue;
   const { current, delta } = getTrailingWindowDelta(params.points, params.reducer, 30);
   if (!Number.isFinite(current)) return null;
-  const trend = getMonthlyTrend(params.points, params.reducer);
+  const trend = lastTrendMonths(getMonthlyTrend(params.points, params.reducer));
   const sentiment = deltaSentimentFor(delta, params.negligibleDelta, params.higherIsBetter);
   // The windows are anchored to the latest data, so say when that's well behind today (e.g.
   // commuter rail ridership, which lags by months).

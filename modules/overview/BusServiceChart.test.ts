@@ -115,6 +115,9 @@ describe('buildBusServiceRow', () => {
       { date: '2026-01-05', ...trips(1000, 10) },
     ];
     const row = build(days('2026-01-10', 18, trips(100, 1)), weekly);
-    expect(row.trend).toEqual([100 * (1 - 5 / 2000), 99]);
+    expect(row.trend).toEqual([
+      { date: '2025-12-01', value: 100 * (1 - 5 / 2000) },
+      { date: '2026-01-01', value: 99 },
+    ]);
   });
 });
