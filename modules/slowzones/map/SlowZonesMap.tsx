@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import dayjs from 'dayjs';
+import { useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
 import type { SegmentLocation, SegmentLabel, TooltipSide } from '@transitmatters/stripmap';
 import { LineMap, createDefaultDiagramForLine } from '@transitmatters/stripmap';
 
 import '@transitmatters/stripmap/dist/style.css';
 
+import { DATE_FORMAT } from '../../../common/constants/dates';
 import { LINE_OBJECTS } from '../../../common/constants/lines';
 import type {
   SlowZoneAllSlowResponse,
@@ -24,6 +26,7 @@ import {
 } from '../../../common/utils/stripmap';
 import { segmentSlowZones } from './segment';
 import type { SlowZonesSegment } from './segment';
+import { EmptyMapNote } from './EmptyMapNote';
 import { SlowSegmentLabel } from './SlowSegmentLabel';
 import { SlowZonesTooltip } from './SlowZonesTooltip';
 
@@ -83,7 +86,7 @@ export const SlowZonesMap = ({
 
   const { endDate } = useDateRange();
 
-  const { segments } = useMemo(
+  const { segments, effectiveDate } = useMemo(
     () =>
       segmentSlowZones({
         slowZones,
@@ -95,6 +98,9 @@ export const SlowZonesMap = ({
       }),
     [slowZones, zoneDelays, speedRestrictions, line, diagram, endDate]
   );
+  const isEmpty = !segments.some(isMarkedSegment);
+  // Remounted per line (see the callers' key), so a map opened on one line doesn't open on the next.
+  const [showEmptyMap, setShowEmptyMap] = useState(false);
 
   const getSegmentsForSlowZones = ({ isHorizontal: horizontal }: { isHorizontal: boolean }) => {
     return segments.filter(isMarkedSegment).map((segment) => {
@@ -171,24 +177,33 @@ export const SlowZonesMap = ({
 
   return (
     <>
-      {/* Otherwise a line with nothing to mark looks like a map that failed to load */}
-      {!segments.some(isMarkedSegment) && (
-        <p className="text-sm text-muted-foreground">
-          No slow zones or speed restrictions on the {line.name}.
-        </p>
-      )}
-      <SvgChart datasetName="slowzone-map" startDate={endDate}>
-        <LineMap
-          diagram={diagram}
-          strokeOptions={{ stroke: line.color }}
-          direction={direction}
-          getSegments={getSegmentsForSlowZones}
-          getStationLabel={abbreviateStationName}
-          minHorizontalScale={getMinHorizontalScale(lineName)}
-          tooltip={{ snapToSegment: true, maxDistance: 20, render: renderSlowZonesTooltip }}
-          watermark={getStripMapWatermark(isHorizontal, isDark)}
+      {/* A bare map looks like one that failed to load, and on a phone it runs a screen and a half
+          ahead of the charts, so a line with nothing to mark gets a sentence and the map on request */}
+      {isEmpty && (
+        <EmptyMapNote
+          lineName={lineName}
+          lineTitle={line.name}
+          day={dayjs(effectiveDate).format(DATE_FORMAT)}
+          zones={slowZones.data}
+          hasSpeedRestrictionData={speedRestrictions.length > 0}
+          mapShown={showEmptyMap}
+          onToggleMap={() => setShowEmptyMap((shown) => !shown)}
         />
-      </SvgChart>
+      )}
+      {(!isEmpty || showEmptyMap) && (
+        <SvgChart datasetName="slowzone-map" startDate={endDate}>
+          <LineMap
+            diagram={diagram}
+            strokeOptions={{ stroke: line.color }}
+            direction={direction}
+            getSegments={getSegmentsForSlowZones}
+            getStationLabel={abbreviateStationName}
+            minHorizontalScale={getMinHorizontalScale(lineName)}
+            tooltip={{ snapToSegment: true, maxDistance: 20, render: renderSlowZonesTooltip }}
+            watermark={getStripMapWatermark(isHorizontal, isDark)}
+          />
+        </SvgChart>
+      )}
     </>
   );
 };

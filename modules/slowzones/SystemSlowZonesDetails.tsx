@@ -12,9 +12,10 @@ import { useDateRange } from '../../common/hooks/usePageParams';
 import { Widget } from '../../common/components/widgets';
 import { filterAllSlow, formatSegments } from '../../common/utils/slowZoneUtils';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
-import { useChartToggle, useOption } from '../../common/hooks/useChartToggle';
+import { useChartToggle } from '../../common/hooks/useChartToggle';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
 import { formatDateTodayCheck } from '../../common/state/utils/dateStoreUtils';
+import { usePageRoute, useSetQueryParam } from '../../common/utils/router';
 import { TotalSlowTime } from './charts/TotalSlowTime';
 import { LineSegments } from './charts/LineSegments';
 import {
@@ -25,6 +26,7 @@ import {
 } from './constants/constants';
 import { SlowZonesMap } from './map';
 import { SlowZonesLinePicker } from './SlowZonesLinePicker';
+import { countActiveZonesByLine, getBusiestLine, getMapDay } from './utils';
 
 interface SystemSlowZonesDetailsProps {
   showTitle?: boolean;
@@ -38,16 +40,24 @@ export function SystemSlowZonesDetails({ showTitle = false }: SystemSlowZonesDet
     DIRECTION_OPTIONS
   );
 
-  // In the URL, so a link to the map opens on the line it showed
-  const { value: lineShort, setValue: setLineShort } = useOption(
-    'Red',
-    SLOW_ZONES_LINE_OPTIONS,
-    'mapLine'
-  );
-  const line = SLOW_ZONES_LINE_KEYS[lineShort];
   const isDesktop = useBreakpoint('lg');
-
   const { startDate, endDate } = useDateRange();
+
+  const counts = useMemo(
+    () =>
+      allData.data
+        ? countActiveZonesByLine(allData.data.data, getMapDay(endDate, allData.data.updated_on))
+        : undefined,
+    [allData.data, endDate]
+  );
+  // A picked line is always in the URL, so a link opens on the line it showed. Unpicked, the map
+  // opens on the line with the most slow zones, once they've loaded, rather than on an empty line.
+  const { query } = usePageRoute();
+  const setQueryParam = useSetQueryParam();
+  const pickedLine = SLOW_ZONES_LINE_OPTIONS.find(([key]) => key === query.mapLine)?.[0];
+  const lineShort = pickedLine ?? (counts && getBusiestLine(counts));
+  const setLineShort = (next: string) => setQueryParam('mapLine', next);
+  const line = lineShort && SLOW_ZONES_LINE_KEYS[lineShort];
 
   const speedRestrictions = useSpeedRestrictionData({ lineId: line, date: endDate });
   const zoneDelays = useSlowzoneZoneDelays(lineShort);
@@ -70,18 +80,20 @@ export function SystemSlowZonesDetails({ showTitle = false }: SystemSlowZonesDet
           title="Line map"
           // The segment tooltip opens above the map and would be cut off by the card
           className="overflow-visible"
-          subtitle={`${lineShort} Line, as of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}
-          action={<SlowZonesLinePicker value={lineShort} onChange={setLineShort} />}
+          subtitle={`${lineShort ? `${lineShort} Line, as` : 'As'} of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}
+          action={<SlowZonesLinePicker value={lineShort} onChange={setLineShort} counts={counts} />}
           ready={[allData, speedRestrictions]}
         >
-          <SlowZonesMap
-            key={lineShort}
-            slowZones={allData.data!}
-            zoneDelays={zoneDelays.data}
-            speedRestrictions={speedRestrictions.data}
-            lineName={lineShort}
-            direction={isDesktop ? 'horizontal' : 'vertical'}
-          />
+          {lineShort && (
+            <SlowZonesMap
+              key={lineShort}
+              slowZones={allData.data!}
+              zoneDelays={zoneDelays.data}
+              speedRestrictions={speedRestrictions.data}
+              lineName={lineShort}
+              direction={isDesktop ? 'horizontal' : 'vertical'}
+            />
+          )}
         </Widget>
         <Widget
           title="Total slow time"
