@@ -86,7 +86,7 @@ export const TripSlowZonesCallout = ({
       <div className="flex min-w-0 flex-1 basis-80 items-start gap-3">
         <span
           aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+          className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary"
         >
           <FontAwesomeIcon icon={faGaugeSimpleHigh} className="size-4" />
         </span>
