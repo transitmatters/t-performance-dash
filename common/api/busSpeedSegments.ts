@@ -3,6 +3,7 @@ import isoWeek from 'dayjs/plugin/isoWeek';
 import {
   BUS_SPEED_SEGMENTS_BASE_PATH,
   BUS_SPEED_STOPS_PATH,
+  PMTILES_SOURCE_LAYER,
 } from '../../modules/busspeedmap/constants';
 import { TWO_DAYS_AGO_STRING, YESTERDAY_STRING } from '../constants/dates';
 import type {
@@ -103,6 +104,33 @@ export const fetchBusSpeedSegmentsUrl = async ({
   }
 
   return url.toString();
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Whether a segments archive carries free-flow running times (mbta-performance#166), which the
+ * map's delay colouring needs. Archives published before the pipeline wrote them don't, and
+ * neither do any rebuilt from them. Read off the property list tippecanoe writes into the
+ * archive's metadata, a range request or two rather than a tile, since a feature can be missing
+ * the property just for want of quiet-hour trips.
+ *
+ * pmtiles is loaded here on demand, so the page doesn't take it on before the map needs it.
+ */
+export const fetchBusSpeedSegmentsHasFreeFlow = async (url: string): Promise<boolean> => {
+  const { PMTiles } = await import('pmtiles');
+  // Each layer's properties, in the `vector_layers` tippecanoe writes into the metadata.
+  const metadata = await new PMTiles(url).getMetadata();
+  const layers: unknown = isRecord(metadata) ? metadata.vector_layers : undefined;
+  if (!Array.isArray(layers)) return false;
+  return layers.some(
+    (layer: unknown) =>
+      isRecord(layer) &&
+      layer.id === PMTILES_SOURCE_LAYER &&
+      isRecord(layer.fields) &&
+      'free_flow_running_time_seconds' in layer.fields
+  );
 };
 
 /**
