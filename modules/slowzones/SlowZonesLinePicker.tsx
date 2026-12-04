@@ -10,8 +10,8 @@ interface SlowZonesLinePickerProps {
 }
 
 /**
- * Picks the line the system map shows: a row of chips above the map, each marked in its line's
- * color, so it's plain that the map shows one line and others can be picked.
+ * Picks the line the system map shows: chips in the card header, each marked in its line's color,
+ * so it's plain that the map shows one line and others can be picked.
  */
 export const SlowZonesLinePicker = ({ value, onChange }: SlowZonesLinePickerProps) => (
   <ToggleGroup
@@ -24,8 +24,9 @@ export const SlowZonesLinePicker = ({ value, onChange }: SlowZonesLinePickerProp
       if (option) onChange(option[0]);
     }}
     aria-label="Line to show on the map"
-    // The shadcn gap utility doesn't resolve in this Tailwind build (see ButtonGroup).
-    className="flex-wrap justify-start gap-1.5"
+    // The shadcn gap utility doesn't resolve in this Tailwind build (see ButtonGroup). Rows that
+    // wrap stay right-aligned with the header's other actions on desktop.
+    className="flex-wrap justify-start gap-1.5 md:justify-end"
   >
     {SLOW_ZONES_LINE_OPTIONS.map(([key, label]) => {
       const lineKey = SLOW_ZONES_LINE_KEYS[key];

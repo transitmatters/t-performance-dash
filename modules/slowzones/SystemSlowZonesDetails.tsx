@@ -65,13 +65,13 @@ export function SystemSlowZonesDetails({ showTitle = false }: SystemSlowZonesDet
   return (
     <>
       <ChartPageDiv>
-        {/* Current slow zones first, so the two charts over time sit together */}
+        {/* The map first, so the two charts over time sit together */}
         <Widget
-          title="Current slow zones"
+          title="Line map"
           // The segment tooltip opens above the map and would be cut off by the card
           className="overflow-visible"
           subtitle={`${lineShort} Line, as of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}
-          details={<SlowZonesLinePicker value={lineShort} onChange={setLineShort} />}
+          action={<SlowZonesLinePicker value={lineShort} onChange={setLineShort} />}
           ready={[allData, speedRestrictions]}
         >
           <SlowZonesMap

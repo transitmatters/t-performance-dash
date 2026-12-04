@@ -82,9 +82,9 @@ export function SlowZonesDetails() {
             />
           </StatCardGrid>
         )}
-        {/* Current slow zones first, next to the stats above, so the two charts over time sit together */}
+        {/* The map first, next to the stats above, so the two charts over time sit together */}
         <Widget
-          title="Current slow zones"
+          title="Line map"
           // The segment tooltip opens above the map and would be cut off by the card
           className="overflow-visible"
           subtitle={`As of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}

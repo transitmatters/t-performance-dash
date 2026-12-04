@@ -24,7 +24,7 @@ const CHART_TITLES = {
   'service-delivered': 'Service delivered',
   slowtime: 'Total slow time',
   'slowzone-segments': 'Slow zone timeline',
-  'slowzone-map': 'Current slow zones',
+  'slowzone-map': 'Line map',
   'delay-totals': 'How much delay',
   'delay-causes': 'What caused it',
   'delays-by-reason': 'How the causes changed',
