@@ -12,8 +12,8 @@ export const DonateCallout = () => (
         Keep the data flowing
       </h2>
       <p className="text-sm text-white/85 sm:text-base">
-        TransitMatters is a nonprofit fighting for better public transit in Boston. Volunteers build
-        this dashboard, and your donation keeps it running.
+        TransitMatters is a nonprofit fighting for better public transit in Boston and beyond.
+        Volunteers build this dashboard, and your donation keeps it running.
       </p>
     </div>
     <a
