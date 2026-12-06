@@ -1,4 +1,5 @@
-import { Heart } from 'lucide-react';
+import { faHeart } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { DONATE_URL } from '../../../common/utils/constants';
 
 export const DonateCallout = () => (
@@ -17,11 +18,15 @@ export const DonateCallout = () => (
     </div>
     <a
       href={DONATE_URL}
-      className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-5 py-3 text-base font-semibold shadow-sm transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none motion-reduce:hover:scale-100"
+      className="group/donate inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-5 py-3 text-base font-semibold transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none"
     >
       {/* Colored on the span: the global `a { color: inherit }` beats utility classes on links. */}
       <span className="inline-flex items-center gap-2 text-tm-red">
-        <Heart className="size-5 fill-current" aria-hidden />
+        <FontAwesomeIcon
+          icon={faHeart}
+          className="size-5 transition-transform duration-200 group-hover/donate:scale-125"
+          aria-hidden
+        />
         Donate to TransitMatters
       </span>
     </a>
