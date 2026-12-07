@@ -25,7 +25,7 @@ colors:
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif"
-    fontSize: '3.75rem'
+    fontSize: '2.75rem'
     fontWeight: 700
     lineHeight: 1
     letterSpacing: '-0.025em'
@@ -199,7 +199,7 @@ Status text tones come from Tailwind's own scale: green-700 for Good and Win, am
 
 ### Hierarchy
 
-- **Display** (`display`): The homepage's one question ("How is the T doing?"), stepping `text-4xl` → `text-5xl` → `text-6xl` with the viewport. Overview surfaces only, once per page. The lede under it is `text-lg` → `text-xl`, regular weight.
+- **Display** (`display`): The homepage's one question ("How is the T doing?"), stepping `text-3xl` → `text-4xl` → 44px with the viewport. Overview surfaces only, once per page. The lede under it is `text-lg` → `text-xl`, regular weight. Above it, "Data Dashboard" sits beside the wordmark in light caps at the wordmark's letter height, so the two read as one name rather than a label over the heading.
 - **Headline** (`headline`): `text-2xl` bold. Section headings and the lead finding on overview surfaces (the homepage, the open-source page), and the donation callout.
 - **Page Title** (`page-title`): The header band's `<h1>`. The line name is bold and the page name is regular weight, separated by a route bullet ("**Red Line** • Travel Times"). The same `text-xl` bold also sets the homepage's other findings and the 404 heading.
 - **Title** (`title`): Card titles. When a card title links to a page, it takes the line's text color and a trailing chevron.

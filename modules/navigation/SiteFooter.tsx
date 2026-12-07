@@ -46,10 +46,14 @@ export const SiteFooter = () => {
         {isBetaHost() && <p>Beta: usage data collected via Datadog</p>}
         <Link
           href={DONATE_URL}
-          className="flex items-center rounded-md bg-tm-red px-3 py-1.5 font-semibold hover:bg-tm-red/85"
+          className="group/donate flex items-center rounded-md bg-tm-red px-3 py-1.5 font-semibold hover:bg-tm-red/85"
         >
           <span className="flex items-center gap-x-1.5 text-white">
-            <FontAwesomeIcon icon={faHeart} className="size-3" aria-hidden />
+            <FontAwesomeIcon
+              icon={faHeart}
+              className="size-3 transition-transform duration-200 group-hover/donate:scale-125"
+              aria-hidden
+            />
             Donate
           </span>
         </Link>
