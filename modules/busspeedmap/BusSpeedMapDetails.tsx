@@ -1,7 +1,11 @@
 'use client';
 
 import { ErrorBoundary } from 'react-error-boundary';
-import { useBusDwellsUrl, useBusSpeedSegmentsUrl } from '../../common/api/hooks/busSpeedSegments';
+import {
+  useBusDwellsUrl,
+  useBusSpeedSegmentsHasFreeFlow,
+  useBusSpeedSegmentsUrl,
+} from '../../common/api/hooks/busSpeedSegments';
 import { BusSpeedDataUnavailableError } from '../../common/api/busSpeedSegments';
 import { CopyLinkButton } from '../../common/components/buttons/CopyLinkButton';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
@@ -21,6 +25,7 @@ import { BusSpeedLegend } from './map/BusSpeedLegend';
 import { BusSpeedMapViewLazy as BusSpeedMapView } from './map/BusSpeedMapViewLazy';
 import { RetiredRouteNotice, serviceEndBefore } from './RetiredRouteNotice';
 import {
+  useColorBy,
   useDayType,
   useDirection,
   useDirectionAndDays,
@@ -43,6 +48,12 @@ export function BusSpeedMapDetails() {
   // Null for an archive from before dwell had a layer of its own. Read as running speeds until
   // that's known, as every archive from here on is.
   const { data: dwellsUrl } = useBusDwellsUrl({ date, period, timeBand });
+  // Delay needs free-flow times, which archives from before mbta-performance#166 don't have. For
+  // those the toggle is hidden and the map stays on speed, keeping the choice for the next date
+  // that has them.
+  const colorBy = useColorBy();
+  const { data: hasFreeFlow } = useBusSpeedSegmentsHasFreeFlow(pmtilesUrl);
+  const shownColorBy = hasFreeFlow ? colorBy.value : 'speed';
 
   const band = TIME_BANDS.find(({ key }) => key === timeBand);
   const directionAndDays = useDirectionAndDays();
@@ -83,11 +94,16 @@ export function BusSpeedMapDetails() {
               direction={direction}
               // Narrowed to one route of a combined route like SL4/SL5 by the header's Route filter.
               routeFilter={routeId === ALL_ROUTES ? busRoute : routeId}
+              colorBy={shownColorBy}
             />
           </ErrorBoundary>
         </div>
         {/* Only with a map to read it against, not under "No data available". */}
-        <BusSpeedLegend hasDwells={typeof dwellsUrl === 'string'} />
+        <BusSpeedLegend
+          hasDwells={typeof dwellsUrl === 'string'}
+          colorBy={shownColorBy}
+          colorByChoice={hasFreeFlow ? colorBy : undefined}
+        />
       </>
     );
   };

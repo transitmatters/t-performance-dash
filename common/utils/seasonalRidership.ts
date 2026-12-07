@@ -55,9 +55,11 @@ const holidaysIn = (year: number): [name: string, utc: number][] => [
   ['Christmas', observed(Date.UTC(year, 11, 25))],
 ];
 
+// The ISO week is the one holding its Thursday, and week 1 holds the year's first Thursday.
+const thursdayOf = (utc: number) => utc + (3 - weekday(utc)) * DAY_MS;
+
 const isoWeekNumber = (utc: number) => {
-  // The ISO week is the one holding its Thursday, and week 1 holds the year's first Thursday.
-  const thursday = utc + (3 - weekday(utc)) * DAY_MS;
+  const thursday = thursdayOf(utc);
   const yearStart = Date.UTC(new Date(thursday).getUTCFullYear(), 0, 1);
   return Math.floor((thursday - yearStart) / DAY_MS / 7) + 1;
 };
@@ -69,6 +71,10 @@ export interface Season {
   week: string;
   /** The weekday holiday in this week, if there is one. */
   holiday?: string;
+  /** The ISO week's year: a week that straddles New Year's belongs to its Thursday's. */
+  weekYear: number;
+  /** The holiday's own year: New Year's Day 2022, observed Friday, December 31, 2021, is 2022's. */
+  holidayYear?: number;
 }
 
 /** The time of year a date's Monday-to-Friday week falls in. */
@@ -79,14 +85,28 @@ export const getSeason = (date: string): Season => {
   const year = new Date(monday).getUTCFullYear();
   // Week 53 only happens every five or six years, so it borrows week 52's history.
   const week = `week-${Math.min(isoWeekNumber(monday), 52)}`;
-  for (const [name, utc] of [...holidaysIn(year), ...holidaysIn(year + 1)]) {
-    if (utc >= monday && utc <= friday) return { key: name, week, holiday: name };
+  const weekYear = new Date(thursdayOf(monday)).getUTCFullYear();
+  for (const holidayYear of [year, year + 1]) {
+    for (const [name, utc] of holidaysIn(holidayYear)) {
+      if (utc >= monday && utc <= friday) {
+        return { key: name, week, holiday: name, weekYear, holidayYear };
+      }
+    }
   }
-  return { key: week, week };
+  return { key: week, week, weekYear };
 };
 
+export interface WeekMaximum {
+  value: number;
+  /** The Monday of the week that set it, as YYYY-MM-DD. */
+  weekOf: string;
+  /** The year of that week's season: its holiday's year, or its ISO week's (see Season). */
+  year: number;
+}
+
 /**
- * The most riders in each season, using the weeks that ended on or before `cutoff`.
+ * The most riders in each season, and the week that had them, using the weeks that ended on or
+ * before `cutoff`.
  *
  * Bucketed the way data-ingestion builds baselines.json: a week's Monday record when it has one
  * (bus routes have stray mid-week records that run up to twice the usual level), otherwise the
@@ -95,7 +115,7 @@ export const getSeason = (date: string): Season => {
 export const getSeasonalMaximums = (
   history: RidershipCount[],
   cutoff: string
-): Map<string, number> => {
+): Map<string, WeekMaximum> => {
   const lastMonday = toUtc(cutoff) - 6 * DAY_MS;
   const weeks = new Map<number, { monday?: number; values: number[] }>();
   for (const { date, count } of history) {
@@ -109,33 +129,43 @@ export const getSeasonalMaximums = (
     weeks.set(monday, week);
   }
 
-  const maximums = new Map<string, number>();
+  const maximums = new Map<string, WeekMaximum>();
   for (const [monday, week] of weeks) {
     const value = week.monday ?? week.values.reduce((sum, v) => sum + v, 0) / week.values.length;
-    const { key, week: weekKey } = getSeason(new Date(monday).toISOString());
+    const weekOf = new Date(monday).toISOString().slice(0, 10);
+    const { key, week: weekKey, weekYear, holidayYear } = getSeason(weekOf);
     // A holiday week also counts toward its ISO week. Labor Day fell in week 36 every year from 2018
     // to 2023 except 2020, so without this, an ordinary week 36 (2026's, before a late Labor Day)
     // would be measured against a single lockdown week. A holiday week runs a little low, so it only
     // sets the maximum when the ordinary weeks are missing or far lower.
-    for (const k of new Set([key, weekKey])) {
-      maximums.set(k, Math.max(maximums.get(k) ?? 0, value));
+    // When there's no holiday, key is weekKey and this is one entry.
+    const seasons = new Map([
+      [weekKey, weekYear],
+      [key, holidayYear ?? weekYear],
+    ]);
+    for (const [k, year] of seasons) {
+      // On a tie the earlier week keeps it, since history is in date order.
+      if (value > (maximums.get(k)?.value ?? 0)) maximums.set(k, { value, weekOf, year });
     }
   }
   return maximums;
 };
 
-export interface SeasonalMaximum {
-  value: number;
+export interface SeasonalMaximum extends WeekMaximum {
   /** What the value is the maximum for, e.g. "Christmas week" or "this time of year". */
   season: string;
+  /** The holiday the season is matched on, if it is one. */
+  holiday?: string;
 }
 
 export const getSeasonalMaximum = (
-  maximums: Map<string, number>,
+  maximums: Map<string, WeekMaximum>,
   date: string
 ): SeasonalMaximum | undefined => {
   const { key, holiday } = getSeason(date);
-  const value = maximums.get(key);
-  if (!value) return undefined;
-  return { value, season: holiday ? `${holiday} week` : 'this time of year' };
+  const maximum = maximums.get(key);
+  if (!maximum?.value) return undefined;
+  return holiday
+    ? { ...maximum, season: `${holiday} week`, holiday }
+    : { ...maximum, season: 'this time of year' };
 };
