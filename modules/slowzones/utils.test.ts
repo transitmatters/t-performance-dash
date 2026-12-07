@@ -3,7 +3,16 @@ import utc from 'dayjs/plugin/utc';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { SlowZoneAllSlowResponse, SlowZoneResponse } from '../../common/types/dataPoints';
-import { type SlowZoneStats, getSlowZoneStats, slowTimeBadge, zonesBadge } from './utils';
+import {
+  type SlowZoneStats,
+  countActiveZonesByLine,
+  getBusiestLine,
+  getLastEndedZone,
+  getMapDay,
+  getSlowZoneStats,
+  slowTimeBadge,
+  zonesBadge,
+} from './utils';
 
 dayjs.extend(utc);
 
@@ -123,5 +132,62 @@ describe('zonesBadge', () => {
       label: '0 · flat',
       sentiment: 'flat',
     });
+  });
+});
+
+describe('getMapDay', () => {
+  it('is the end date while the data reaches it', () => {
+    expect(getMapDay('2026-11-17', allSlow.updated_on)).toBe('2026-11-17');
+    expect(getMapDay('2026-11-18', allSlow.updated_on)).toBe('2026-11-18');
+  });
+
+  it("is the data's last day for an end date past it", () => {
+    expect(getMapDay('2026-11-20', allSlow.updated_on)).toBe('2026-11-18');
+  });
+});
+
+describe('countActiveZonesByLine', () => {
+  const orangeZone = { ...jfkToNorthQuincy, color: 'Orange' as const };
+
+  it("counts each line's zones on the day, first and last days included", () => {
+    expect(countActiveZonesByLine([...allSlow.data, orangeZone], '2026-11-17')).toEqual({
+      Red: 2,
+      Orange: 1,
+      Blue: 0,
+      Green: 0,
+      Mattapan: 0,
+    });
+    expect(countActiveZonesByLine(allSlow.data, '2026-11-18').Red).toBe(1);
+    expect(countActiveZonesByLine(allSlow.data, '2026-11-01').Red).toBe(2);
+  });
+
+  it('leaves out zones that ended before the day or start after it', () => {
+    expect(countActiveZonesByLine(allSlow.data, '2026-11-19').Red).toBe(0);
+    expect(countActiveZonesByLine(allSlow.data, '2026-10-31').Red).toBe(0);
+  });
+});
+
+describe('getBusiestLine', () => {
+  const none = { Red: 0, Orange: 0, Blue: 0, Green: 0, Mattapan: 0 };
+
+  it('is the line with the most zones', () => {
+    expect(getBusiestLine({ ...none, Green: 3, Mattapan: 1 })).toBe('Green');
+  });
+
+  it('breaks ties by the picker order, and is Red when no line has any', () => {
+    expect(getBusiestLine({ ...none, Blue: 2, Green: 2 })).toBe('Blue');
+    expect(getBusiestLine(none)).toBe('Red');
+  });
+});
+
+describe('getLastEndedZone', () => {
+  it("is the line's latest zone to end before the day", () => {
+    expect(getLastEndedZone(allSlow.data, 'Red', '2026-11-20')).toBe(jfkToNorthQuincy);
+    expect(getLastEndedZone(allSlow.data, 'Red', '2026-11-18')).toBe(alewifeToDavis);
+  });
+
+  it("skips zones still slow on the day, and other lines' zones", () => {
+    expect(getLastEndedZone(allSlow.data, 'Red', '2026-11-17')).toBeUndefined();
+    expect(getLastEndedZone(allSlow.data, 'Orange', '2026-11-20')).toBeUndefined();
   });
 });

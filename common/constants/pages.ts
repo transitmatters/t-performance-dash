@@ -312,6 +312,9 @@ export const LINE_PAGES = [
   ...NAV_TRIP_PAGES,
 ];
 
+/* Bus pages that cover every route at once; the sidebar lists them apart from the route's own. */
+export const BUS_SYSTEM_PAGES: PageMetadata[] = [ALL_PAGES.speedmap, ALL_PAGES.leaderboard];
+
 export const SUB_PAGES_MAP: Record<string, Record<string, Page>> = {
   trips: {
     single: 'singleTrips',

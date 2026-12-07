@@ -82,6 +82,27 @@ export function SlowZonesDetails() {
             />
           </StatCardGrid>
         )}
+        {/* The map first, next to the stats above, so the two charts over time sit together */}
+        <Widget
+          title="Line map"
+          // The segment tooltip opens above the map and would be cut off by the card
+          className="overflow-visible"
+          subtitle={`As of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}
+          ready={[allSlow, speedRestrictions]}
+        >
+          {canShowSlowZonesMap ? (
+            <SlowZonesMap
+              key={lineShort}
+              slowZones={allSlow.data!}
+              zoneDelays={zoneDelays.data}
+              speedRestrictions={speedRestrictions.data}
+              lineName={lineShort}
+              direction={isDesktop ? 'horizontal' : 'vertical'}
+            />
+          ) : (
+            <NoDataNotice isLineMetric />
+          )}
+        </Widget>
         <Widget
           title="Total slow time"
           subtitle={
@@ -107,28 +128,8 @@ export function SlowZonesDetails() {
           )}
         </Widget>
         <Widget
-          title="Line map"
-          // The segment tooltip opens above the map and would be cut off by the card
-          className="overflow-visible"
-          subtitle={`As of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}
-          ready={[allSlow, speedRestrictions]}
-        >
-          {canShowSlowZonesMap ? (
-            <SlowZonesMap
-              key={lineShort}
-              slowZones={allSlow.data!}
-              zoneDelays={zoneDelays.data}
-              speedRestrictions={speedRestrictions.data}
-              lineName={lineShort}
-              direction={isDesktop ? 'horizontal' : 'vertical'}
-            />
-          ) : (
-            <NoDataNotice isLineMetric />
-          )}
-        </Widget>
-        <Widget
-          title={`${DirectionObject[direction]} segments`}
-          subtitle="Time over baseline"
+          title="Slow zone timeline"
+          subtitle={`${DirectionObject[direction]} time over baseline`}
           action={directionControl}
           ready={[allSlow]}
         >
