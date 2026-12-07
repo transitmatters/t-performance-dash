@@ -7,7 +7,6 @@ import type { AggType } from '../speed/constants/speeds';
 import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
 import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
-import { periodName } from './charts/timeAxis';
 import { commuterRailTripPeriods, totalTrips } from './tripsDropped';
 import { formatCount, getCommuterRailStats, percent, toPoints } from './utils';
 
@@ -44,8 +43,12 @@ export const CommuterRailReliability = ({
         </StatCardGrid>
       )}
       <Widget
-        title="On-time performance"
-        subtitle="Share of trains meeting MBTA schedule adherence"
+        title={
+          <TitleWithInfo
+            title="% of trains on time"
+            info="A train is on time if it reaches its last stop no more than 5 minutes after the scheduled time, the standard in the MBTA's Service Delivery Policy. A cancelled train counts as not on time."
+          />
+        }
         ready={ready}
       >
         <ReliabilityGraph
@@ -77,14 +80,9 @@ export const CommuterRailReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="Trains cancelled"
+            title="% of trains cancelled"
             info="Trains the MBTA reports as cancelled, out of every train scheduled. It's the same measure as the home page's Trips dropped column for Commuter Rail."
           />
-        }
-        subtitle={
-          dropped.share == null
-            ? `Share of scheduled trains cancelled, per ${periodName(agg)}`
-            : `${formatPercent(dropped.share)} of ${dropped.scheduled.toLocaleString()} scheduled trains in these dates`
         }
         ready={ready}
       >

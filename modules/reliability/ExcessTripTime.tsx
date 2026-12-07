@@ -10,7 +10,6 @@ import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { ExcessTimeBars } from './charts/ExcessTimeBars';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
-import { periodName } from './charts/timeAxis';
 import {
   excessTravel,
   excessTripTime,
@@ -50,7 +49,6 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
   const rows = toEttRows(ett.data ?? [], direction);
   const totals = sumEttRows(rows);
   const ready = [ett, startDate, endDate];
-  const period = periodName(agg);
   // No period is the headline, so none is filled. The two peaks are the line's color and a light
   // tint of it (the line's darker shade is too close to tell apart), and off-peak keeps the gray.
   const periodStyles = {
@@ -62,8 +60,8 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
   if (!startDate || !endDate || coverage.data?.length === 0) return null;
   const graphProps = { line, agg, startDate, endDate, kind: 'percent' as const };
 
-  const card = (title: string, info: string, subtitle: string, chart: ReactNode) => (
-    <Widget title={<TitleWithInfo title={title} info={info} />} subtitle={subtitle} ready={ready}>
+  const card = (title: string, info: string, chart: ReactNode) => (
+    <Widget title={<TitleWithInfo title={title} info={info} />} ready={ready}>
       {chart}
     </Widget>
   );
@@ -95,9 +93,8 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         </StatCardGrid>
       )}
       {card(
-        'Trips within 5 minutes of the baseline',
+        '% of riders within 5 and 20 min',
         "The MBTA's reliability standard for the subway: the share of riders whose trip, waiting plus riding, took at most 5 minutes longer than the baseline. The baseline is the fastest the trip has run in a typical month since 2021, with the wait the best schedule allows, so it's a stretch rather than the timetable.",
-        `Share of riders, per ${period}`,
         <ReliabilityGraph
           {...graphProps}
           data={[
@@ -108,9 +105,8 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         />
       )}
       {card(
-        'Peak and off-peak',
+        '% within 5 min, peak and off-peak',
         "Peak is weekdays 7–9am and 4–6:30pm, as the MBTA's Service Delivery Policy defines it. Weekends and holidays are off-peak.",
-        `Share of riders within 5 minutes of the baseline, per ${period}`,
         <ReliabilityGraph
           {...graphProps}
           data={PERIODS.map(({ key, label }) => ({
@@ -122,9 +118,8 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         />
       )}
       {card(
-        'Where the extra time comes from',
+        'Excess wait and travel per rider',
         'Excess wait comes from gaps between trains: a wait is taken as half the gap a rider arrived in, so long gaps count for more. Excess travel is time on board beyond the baseline, from slow zones and long dwells. Either can drop below zero when trains do better than the baseline.',
-        `Minutes per rider over the baseline, per ${period}`,
         <ExcessTimeBars rows={rows} line={line} agg={agg} startDate={startDate} endDate={endDate} />
       )}
     </>
