@@ -3,7 +3,12 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ONE_HOUR } from '../../constants/time';
 import { PEAK_SCHEDULED_SERVICE, PEAK_SPEED } from '../../constants/baselines';
 import type { BusRoute, CommuterRailRoute, FerryRoute, Line } from '../../types/lines';
-import { getBaseline, lineSeriesId, ridershipFallbackPeak } from '../../utils/baselines';
+import {
+  getBaseline,
+  getBaselineWindow,
+  lineSeriesId,
+  ridershipFallbackPeak,
+} from '../../utils/baselines';
 import { getRidershipLineId } from '../../utils/ridership';
 import { getSeasonalMaximum, getSeasonalMaximums } from '../../utils/seasonalRidership';
 import { fetchHistoricalBaselines } from '../baselines';
@@ -50,6 +55,21 @@ export const useRidershipBaseline = (
   );
 };
 
+/** The weeks useRidershipBaseline's maximum averaged, when it has dates (see getBaselineWindow). */
+export const useRidershipBaselineWindow = (
+  line: Line | undefined,
+  busRoute?: BusRoute,
+  crRoute?: CommuterRailRoute,
+  ferryRoute?: FerryRoute
+) => {
+  const { data } = useHistoricalBaselines();
+  return getBaselineWindow(
+    data,
+    'ridership',
+    getRidershipLineId(line, busRoute, crRoute, ferryRoute)
+  );
+};
+
 /**
  * The flat all-time maximum the ridership chart draws, or 0 for none: for one station, for a line
  * with no maximum (as when its baseline is held back), and where the chart has the maximum for the
@@ -65,7 +85,8 @@ export const flatRidershipMaximum = (
  * history the published ridership baseline searched. `maximumFor` is undefined for series without
  * a published baseline (held back, or too little history), where callers keep useRidershipBaseline
  * (which has no maximum for a held-back series), and until `isPending` clears, so a chart doesn't
- * draw the flat maximum and then swap it out.
+ * draw the flat maximum and then swap it out. `failed` says it's undefined because a request
+ * failed, so a caller can say why it fell back on the flat maximum.
  *
  * Costs one extra /api/ridership request per line. It ends at the baseline's cutoff, three years
  * back, so the API marks it cacheable for months and the edge cache serves it to every visitor
@@ -91,5 +112,9 @@ export const useSeasonalRidershipMaximums = (
     return (date: string) => getSeasonalMaximum(maximums, date);
   }, [ridership.data, history]);
   // isLoading, not isPending: a disabled query stays pending forever.
-  return { maximumFor, isPending: baselines.isPending || ridership.isLoading };
+  const isPending = baselines.isPending || ridership.isLoading;
+  // There should be a maximum for the time of year but there isn't: baselines.json or the history
+  // didn't load. Not for a series that has none on purpose (held back, or too little history).
+  const failed = !isPending && !maximumFor && (baselines.data === null || Boolean(history));
+  return { maximumFor, isPending, failed };
 };
