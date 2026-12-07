@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { Link } from '../../common/components/general/Link';
@@ -71,19 +70,27 @@ export const NavLines = ({ close }: NavLinesProps) => {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub className="mx-0 ml-[1.05rem] border-l border-(--line-color)/40 pr-1 pl-4">
-                    {navGroupsForLine(line, route).map(({ label, pages }) => (
-                      <Fragment key={label ?? 'pages'}>
-                        {label && (
-                          <li
-                            role="presentation"
-                            className="px-2 pt-2 pb-0.5 text-xs font-medium text-sidebar-foreground/60 first:pt-1"
-                          >
-                            {label}
-                          </li>
-                        )}
-                        <NavPageItems pages={pages} close={close} />
-                      </Fragment>
-                    ))}
+                    {navGroupsForLine(line, route).map(({ label, pages }) =>
+                      label ? (
+                        // A named group, so a screen reader says which group each link is in. The
+                        // visible heading is hidden from it, since the group's name already says it.
+                        <li key={label} className="min-w-0 pt-2 first:pt-1">
+                          <div role="group" aria-label={label} className="flex flex-col gap-1">
+                            <span
+                              aria-hidden
+                              className="px-2 pb-0.5 text-xs font-medium text-sidebar-foreground/60"
+                            >
+                              {label}
+                            </span>
+                            <ul className="flex min-w-0 flex-col gap-1">
+                              <NavPageItems pages={pages} close={close} />
+                            </ul>
+                          </div>
+                        </li>
+                      ) : (
+                        <NavPageItems key="pages" pages={pages} close={close} />
+                      )
+                    )}
                   </SidebarMenuSub>
                 </CollapsibleContent>
               </SidebarMenuItem>
