@@ -1,5 +1,7 @@
 import { COLORS } from '../../common/constants/colors';
+import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
 import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
+import { formatPercent } from '../../common/utils/percent';
 import { BUNCHED, headwayShare, ON_TIME } from '../reliability/utils';
 import type {
   DayType,
@@ -8,6 +10,7 @@ import type {
   LeaderboardMetricConfig,
   LeaderboardViewMode,
   Period,
+  SegmentColorBy,
   SpeedMeasure,
   TerminalSection,
   TimeBand,
@@ -114,6 +117,32 @@ export const SPEED_COLOR_STOPS: [number, string][] = [
 
 /** A segment with no speed to draw: too short to time (see MIN_RUNNING_SPEED_SEGMENT_M). */
 export const NO_SPEED_COLOR = '#a8a29e';
+
+export const COLOR_BY_OPTIONS: { key: SegmentColorBy; label: string }[] = [
+  { key: 'speed', label: 'Speed' },
+  { key: 'delay', label: 'Delay' },
+];
+
+export const DEFAULT_COLOR_BY: SegmentColorBy = 'speed';
+
+/** When a segment's free-flow running time is taken from: mbta-performance's FREE_FLOW_WINDOWS. */
+export const FREE_FLOW_HOURS = 'before 6am and after 10pm';
+
+/**
+ * Running time over free-flow running time, as in light traffic (1) to three times as long. The
+ * speed ramp's colours in reverse, so red means slow in either view.
+ *
+ * Spread to fit the PM peak, the worst band. On weekdays in October 2026, its segments' median was
+ * 1.22, with a quarter of them over 1.5, one in ten over 2, and one in thirty over 2.85. The AM
+ * peak's median was 1.13 and midday's 1.12.
+ */
+export const DELAY_COLOR_STOPS: [number, string][] = [
+  [1, '#313695'],
+  [1.25, '#74add1'],
+  [1.5, '#fee090'],
+  [2, '#f46d43'],
+  [3, '#a50026'],
+];
 
 /**
  * mbta-performance's MIN_RUNNING_SPEED_SEGMENT_M: segments shorter than this have no running
@@ -272,8 +301,23 @@ export const ALL_ROUTES = 'all';
  */
 export const MIN_SCHEDULED_TRIPS = 500;
 
-/** One decimal, without rounding down to 0% while any trip was dropped. */
-const formatDroppedPct = (pct: number) => (pct > 0 && pct < 0.05 ? '<0.1%' : `${pct.toFixed(1)}%`);
+/**
+ * Routes must average at least this many stops with a dwell per day of service to be ranked by time
+ * at stops. Below it, a route's average swings 3-8s from one weekday to the next (October 2026),
+ * against about 1s for busier routes, so a handful of trips could top the list. At 200 it leaves
+ * out 3 of 121 routes on a weekday, Route 55 (about 140 stops) among them.
+ */
+export const MIN_DWELL_STOPS_PER_DAY = 200;
+
+/**
+ * Seconds spent around each stop, on average, or undefined for a route serving too few stops a day
+ * to rank (see MIN_DWELL_STOPS_PER_DAY). That also leaves out leaderboards computed before the dwell
+ * fields existed, which have no stops and no days.
+ */
+const averageDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboardEntry) =>
+  total_dwell && n_dwell_stops && n_days && n_dwell_stops >= MIN_DWELL_STOPS_PER_DAY * n_days
+    ? total_dwell / n_dwell_stops
+    : undefined;
 
 /**
  * The Rank by options on the route leaderboard. Speed leads and is the default, as the page
@@ -292,6 +336,25 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     emptyMessage: 'No route has speed data for this period.',
   },
   {
+    key: 'dwell',
+    label: 'Time at stops',
+    title: 'Longest stops',
+    rankedBy: 'Ranked by average time at each stop',
+    value: averageDwell,
+    format: (seconds) => `${Math.round(seconds)}s`,
+    // How much of the trip that adds up to, which is higher where stops are close together.
+    detail: (entry) =>
+      entry.total_dwell && entry.total_time > 0
+        ? `${formatPercent((100 * entry.total_dwell) / entry.total_time)} of time at stops`
+        : '',
+    order: 'descending',
+    emptyMessage: 'No route has time at stops counted for this period.',
+    note:
+      'Time around each stop, so slow traffic near a stop counts as well as time with the doors ' +
+      "open. Each trip's first stop is left out, and so are routes serving fewer than " +
+      `${MIN_DWELL_STOPS_PER_DAY} stops a day.`,
+  },
+  {
     key: 'battery',
     label: 'Battery-electric',
     title: 'Most battery-electric trips',
@@ -299,7 +362,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     // Battery buses run on only a handful of routes, so the rest (0%, or no fleet data) are left
     // off rather than listed as a long tie for last.
     value: (entry) => (entry.pct_battery_trips ? entry.pct_battery_trips : undefined),
-    format: (pct) => `${pct.toFixed(1)}%`,
+    format: formatPercent,
     order: 'descending',
     emptyMessage: 'No battery-electric buses ran on these routes in this period.',
   },
@@ -311,7 +374,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     // Headways are pooled from frequent routes only (groupLeaderboardByBusRoute), so other routes
     // have none and drop out.
     value: (entry) => headwayShare(entry, BUNCHED),
-    format: (pct) => `${pct.toFixed(1)}% bunched`,
+    format: (pct) => `${formatPercent(pct)} bunched`,
     order: 'descending',
     emptyMessage:
       'No frequent route has headways counted for this period. Counts start Dec 24, 2025.',
@@ -323,7 +386,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     title: 'Least reliable routes',
     rankedBy: 'Ranked by share of headways within 75–125% of the scheduled headway',
     value: (entry) => headwayShare(entry, ON_TIME),
-    format: (pct) => `${pct.toFixed(1)}% within 75–125%`,
+    format: (pct) => `${formatPercent(pct)} within 75–125%`,
     order: 'ascending',
     emptyMessage:
       'No frequent route has headways counted for this period. Counts start Dec 24, 2025.',
@@ -339,7 +402,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
       const { scheduled, dropped } = sumTrips([entry]);
       return scheduled >= MIN_SCHEDULED_TRIPS ? (100 * dropped) / scheduled : undefined;
     },
-    format: formatDroppedPct,
+    format: formatPercent,
     detail: (entry) => {
       const { scheduled, dropped } = sumTrips([entry]);
       return `${dropped.toLocaleString()} of ${scheduled.toLocaleString()} trips`;
@@ -370,14 +433,3 @@ export const LEADERBOARD_VIEW_MODES: { key: LeaderboardViewMode; label: string }
 ];
 
 export const DEFAULT_LEADERBOARD_VIEW_MODE: LeaderboardViewMode = 'route';
-
-/**
- * Routes on the leaderboard's dwell summary must average at least this many stops with a dwell
- * per day of service. Below it, a route's average swings 3-8s from one weekday to the next
- * (October 2026), against about 1s for busier routes, so a handful of trips could top the list.
- * At 200 it leaves out 3 of 121 routes on a weekday, Route 55 (about 140 stops) among them.
- */
-export const MIN_DWELL_STOPS_PER_DAY = 200;
-
-/** How many routes each of the dwell summary's two lists shows. */
-export const DWELL_SUMMARY_SIZE = 5;

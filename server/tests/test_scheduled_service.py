@@ -1,10 +1,17 @@
-"""Tests for scheduled_service.py — picking example days for the service-by-hour chart."""
+"""Tests for scheduled_service.py: picking example days for the service-by-hour chart, and summing
+several routes' service for combined bus routes."""
 
 from datetime import date, timedelta
 
 import pytest
 
-from chalicelib.scheduled_service import get_next_day_kind_service_levels, get_service_levels
+from chalicelib import scheduled_service as scheduled_service_module
+from chalicelib.scheduled_service import (
+    combine_scheduled_service,
+    get_next_day_kind_service_levels,
+    get_service_levels,
+    query_combined_scheduled_service,
+)
 
 # Red Line trip counts from the beta API: Christmas runs a Sunday schedule.
 TYPICAL_WEEKDAY_TRIPS = 454
@@ -160,3 +167,88 @@ class TestGetServiceLevels:
 
         assert start["weekday"]["date"] == end["weekday"]["date"] == "2025-12-25"
         assert start["saturday"] is None and start["sunday"] is None
+
+
+def route_day(iso_date, count, minutes, totals, has_exceptions=False):
+    """A ScheduledServiceDaily row for one bus route."""
+    return {
+        "date": iso_date,
+        "count": count,
+        "serviceMinutes": minutes,
+        "hasServiceExceptions": has_exceptions,
+        "byHour": {"totals": totals},
+    }
+
+
+ROUTE_17 = [
+    route_day("2026-10-01", 80, 4000, [0, 4, 6]),
+    route_day("2026-10-02", 80, 4000, [0, 4, 6]),
+]
+ROUTE_19 = [
+    # Only runs on the second day, and its hourly list is shorter.
+    route_day("2026-10-02", 20, 1000, [1, 2]),
+]
+ROUTES = {"17": ROUTE_17, "19": ROUTE_19}
+
+
+@pytest.fixture
+def fake_query(monkeypatch):
+    """Serve ROUTES in place of DynamoDB, recording which routes were queried."""
+    calls = []
+
+    def query(start_date, end_date, route_id):
+        calls.append(route_id)
+        return ROUTES[route_id]
+
+    monkeypatch.setattr(scheduled_service_module, "query_scheduled_service", query)
+    return calls
+
+
+class TestCombineScheduledService:
+    def test_sums_per_date(self):
+        combined = combine_scheduled_service([ROUTE_17, ROUTE_19])
+
+        assert combined == [
+            route_day("2026-10-01", 80, 4000, [0, 4, 6]),
+            route_day("2026-10-02", 100, 5000, [1, 6, 6]),
+        ]
+
+    def test_does_not_mutate_inputs(self):
+        combine_scheduled_service([ROUTE_17, ROUTE_19])
+
+        assert ROUTE_17[1] == route_day("2026-10-02", 80, 4000, [0, 4, 6])
+
+    def test_sorts_by_date(self):
+        combined = combine_scheduled_service([ROUTE_19, ROUTE_17])
+
+        assert [d["date"] for d in combined] == ["2026-10-01", "2026-10-02"]
+
+    def test_day_has_exceptions_if_any_route_does(self):
+        holiday_route = [route_day("2026-10-02", 10, 500, [1], has_exceptions=True)]
+
+        combined = combine_scheduled_service([ROUTE_17, holiday_route])
+
+        assert [d["hasServiceExceptions"] for d in combined] == [False, True]
+
+
+class TestQueryCombinedScheduledService:
+    def test_single_route_passes_through(self, fake_query):
+        result = query_combined_scheduled_service(date(2026, 10, 1), date(2026, 10, 2), "17")
+
+        assert fake_query == ["17"]
+        assert result is ROUTE_17
+
+    def test_comma_separated_routes_are_combined(self, fake_query):
+        result = query_combined_scheduled_service(date(2026, 10, 1), date(2026, 10, 2), "17, 19")
+
+        assert sorted(fake_query) == ["17", "19"]
+        assert [d["count"] for d in result] == [80, 100]
+
+    def test_counts_endpoint_for_combined_routes(self, fake_query):
+        result = scheduled_service_module.get_scheduled_service_counts(
+            start_date=date(2026, 10, 1), end_date=date(2026, 10, 2), agg="daily", route_id="17,19"
+        )
+
+        assert result["counts"] == [{"date": "2026-10-01", "count": 80}, {"date": "2026-10-02", "count": 100}]
+        # 2026-10-02 is a Friday: the last weekday in range, with both routes' hourly totals summed.
+        assert result["end_date_service_levels"]["weekday"] == {"date": "2026-10-02", "service_levels": [1, 6, 6]}

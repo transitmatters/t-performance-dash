@@ -1,7 +1,11 @@
 'use client';
 
 import { ErrorBoundary } from 'react-error-boundary';
-import { useBusDwellsUrl, useBusSpeedSegmentsUrl } from '../../common/api/hooks/busSpeedSegments';
+import {
+  useBusDwellsUrl,
+  useBusSpeedSegmentsHasFreeFlow,
+  useBusSpeedSegmentsUrl,
+} from '../../common/api/hooks/busSpeedSegments';
 import { BusSpeedDataUnavailableError } from '../../common/api/busSpeedSegments';
 import { CopyLinkButton } from '../../common/components/buttons/CopyLinkButton';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
@@ -21,6 +25,7 @@ import { BusSpeedLegend } from './map/BusSpeedLegend';
 import { BusSpeedMapViewLazy as BusSpeedMapView } from './map/BusSpeedMapViewLazy';
 import { RetiredRouteNotice, serviceEndBefore } from './RetiredRouteNotice';
 import {
+  useColorBy,
   useDayType,
   useDirection,
   useDirectionAndDays,
@@ -44,7 +49,16 @@ export function BusSpeedMapDetails() {
   // Null for an archive from before dwell had a layer of its own. Read as running speeds until
   // that's known, as every archive from here on is.
   const { data: dwellsUrl } = useBusDwellsUrl({ date, period, timeBand });
+  // Delay needs free-flow times, which archives from before mbta-performance#166 don't have. For
+  // those the toggle is hidden and the map stays on speed, keeping the choice for the next date
+  // that has them.
+  const colorBy = useColorBy();
+  const { data: hasFreeFlow } = useBusSpeedSegmentsHasFreeFlow(pmtilesUrl);
+  const shownColorBy = hasFreeFlow ? colorBy.value : 'speed';
   const { measure, choice: speedChoice, onArchiveFields } = useSpeedMeasureChoice(pmtilesUrl);
+  // Delay is running time against light traffic, so while it's shown the map and its popups read
+  // running speed, and the choice of speed is put away until the map is back on speed.
+  const shownMeasure = shownColorBy === 'delay' && measure ? 'running' : measure;
 
   const band = TIME_BANDS.find(({ key }) => key === timeBand);
   const directionAndDays = useDirectionAndDays();
@@ -59,7 +73,7 @@ export function BusSpeedMapDetails() {
   const routeIds =
     routeId === ALL_ROUTES ? (busRoute ? getBusRouteDataIds(busRoute) : []) : [routeId];
 
-  const mapBox = 'h-[28rem] w-full overflow-hidden rounded-lg md:h-[36rem]';
+  const mapBox = 'h-[28rem] w-full overflow-hidden rounded-sm md:h-[36rem]';
 
   const renderBody = () => {
     const serviceEnd = serviceEndBefore(busRoute, date, period);
@@ -85,7 +99,8 @@ export function BusSpeedMapDetails() {
               direction={direction}
               // Narrowed to one route of a combined route like SL4/SL5 by the header's Route filter.
               routeFilter={routeId === ALL_ROUTES ? busRoute : routeId}
-              speedMeasure={measure}
+              colorBy={shownColorBy}
+              speedMeasure={shownMeasure}
               onArchiveFields={onArchiveFields}
             />
           </ErrorBoundary>
@@ -93,8 +108,10 @@ export function BusSpeedMapDetails() {
         {/* Only with a map to read it against, not under "No data available". */}
         <BusSpeedLegend
           hasDwells={typeof dwellsUrl === 'string'}
-          measure={measure}
-          speedChoice={speedChoice}
+          measure={shownMeasure}
+          speedChoice={shownColorBy === 'delay' ? undefined : speedChoice}
+          colorBy={shownColorBy}
+          colorByChoice={hasFreeFlow ? colorBy : undefined}
         />
       </>
     );

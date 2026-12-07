@@ -171,6 +171,7 @@ export const ALL_PAGES: PageMap = {
       'line-blue',
       'line-green',
       'line-mattapan',
+      'line-bus',
       'line-commuter-rail',
     ],
     dateStoreSection: 'line',

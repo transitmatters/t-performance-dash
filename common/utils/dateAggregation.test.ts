@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 import type { DatedValue } from './dateAggregation';
-import { getTrailingWindowDelta, getYearOverYearDelta } from './dateAggregation';
+import { getMonthlyTrend, getTrailingWindowDelta, getYearOverYearDelta } from './dateAggregation';
 
 /** Monday-dated weekly points, oldest first, ending on `end`. */
 const weekly = (end: string, weeks: number, value: (weeksAgo: number) => number): DatedValue[] =>
@@ -66,5 +66,21 @@ describe('getYearOverYearDelta', () => {
 
   it('handles an empty series', () => {
     expect(getYearOverYearDelta([], 'avg', 30).current).toBeNaN();
+  });
+});
+
+describe('getMonthlyTrend', () => {
+  it('reduces each calendar month, dated the 1st, so the sparkline can label its ends', () => {
+    const points = [
+      { date: '2026-09-28', value: 10 },
+      { date: '2026-10-05', value: 20 },
+      { date: '2026-10-12', value: 40 },
+      { date: '2026-11-02', value: 5 },
+    ];
+    expect(getMonthlyTrend(points, 'avg')).toEqual([
+      { date: '2026-09-01', value: 10 },
+      { date: '2026-10-01', value: 30 },
+      { date: '2026-11-01', value: 5 },
+    ]);
   });
 });

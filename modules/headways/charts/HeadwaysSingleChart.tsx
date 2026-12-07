@@ -11,9 +11,6 @@ export const HeadwaysSingleChart = ({
   showLegend = true,
   date,
   fill = false,
-  callout,
-  actions = true,
-  intro = false,
   alerts,
 }: HeadwaysChartProps & { alerts: AlertsScope }) => {
   const anyHeadwayBenchmarks = headways.some(
@@ -35,9 +32,6 @@ export const HeadwaysSingleChart = ({
       showUnderRatio={true}
       fill={fill}
       embedChart="headways"
-      callout={callout}
-      actions={actions}
-      intro={intro}
       alerts={alerts}
     />
   );

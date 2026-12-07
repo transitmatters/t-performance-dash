@@ -13,6 +13,7 @@ import type { Tab } from '../types/router';
 import { hasKey } from '../utils/hasKey';
 import { getMinMaxDatesForRoute } from '../utils/stations';
 import type { Page } from './pages';
+import { SERVICE_DAY_START_HOUR } from './time';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -29,6 +30,22 @@ export const TODAY_STRING = TODAY.format(DATE_FORMAT);
 export const YESTERDAY_STRING = TODAY.subtract(1, 'day').format(DATE_FORMAT);
 export const TWO_DAYS_AGO_STRING = TODAY.subtract(2, 'day').format(DATE_FORMAT);
 export const TODAY_SERVICE_STARTED = TODAY.hour() >= 6;
+
+/**
+ * The service day a moment falls in, as `YYYY-MM-DD`. Service days run from 3 AM to 3 AM Eastern,
+ * so the small hours belong to the day before. Mirrors current_service_date() in
+ * server/chalicelib/date_utils.py.
+ */
+export const getServiceDate = (now: dayjs.Dayjs) => {
+  const eastern = now.tz(est);
+  // Plain date arithmetic, so it doesn't matter which time zone the browser is in
+  const day = dayjs(eastern.format(DATE_FORMAT));
+  return (eastern.hour() < SERVICE_DAY_START_HOUR ? day.subtract(1, 'day') : day).format(
+    DATE_FORMAT
+  );
+};
+/** The service day now running. Until 3 AM that's yesterday's date. */
+export const SERVICE_DATE_STRING = getServiceDate(TODAY);
 export const ONE_WEEK_AGO = TODAY.subtract(7, 'days');
 export const ONE_WEEK_AGO_STRING = ONE_WEEK_AGO.format(DATE_FORMAT);
 export const ONE_YEAR_AGO = TODAY.subtract(1, 'year');
@@ -40,7 +57,7 @@ const BUS_MIN_DATE = '2018-08-01';
 const RIDE_MIN_DATE = '2017-02-16';
 const FERRY_MIN_DATE = '2018-11-01';
 /** Mirrors MAX_FERRY_MONTH_DATA_DATE in server/chalicelib/date_utils.py: the MBTA's monthly ferry archive ends here. */
-export const FERRY_ARCHIVE_MAX_DATE = '2026-03-31';
+export const FERRY_ARCHIVE_MAX_DATE = '2026-05-31';
 /** TransitMatters' own ferry recording (Gobble) starts here, so ferry trip data has a gap between the two. */
 export const FERRY_LIVE_START_DATE = '2026-10-02';
 /** Ferries don't report arriving at a terminal, so Gobble only records the arrivals travel times need from here (gobble#147). */

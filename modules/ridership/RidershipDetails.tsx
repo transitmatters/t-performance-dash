@@ -4,6 +4,7 @@ import { useDateRange, useLinePage } from '../../common/hooks/usePageParams';
 import { useRidershipData, useStationRidershipData } from '../../common/api/hooks/ridership';
 import {
   useRidershipBaseline,
+  useRidershipBaselineWindow,
   useSeasonalRidershipMaximums,
 } from '../../common/api/hooks/baselines';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
@@ -11,13 +12,14 @@ import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
 import { SPEED_RANGE_PARAM_MAP } from '../speed/constants/speeds';
 import { PRETTY_DATE_FORMAT } from '../../common/constants/dates';
+import { formatShare } from '../../common/utils/percent';
 import { getRidershipLineId } from '../../common/utils/ridership';
 import { getStationById } from '../../common/utils/stations';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
 import { Button } from '../../common/components/inputs/Button';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import { RidershipGraphWrapper } from './RidershipGraphWrapper';
-import { getRidershipStats, ridershipDelta } from './utils/utils';
+import { getRidershipStats, maximumShareLabel, ridershipDelta } from './utils/utils';
 import { StationRidershipMap } from './map';
 import { BusStopRidership } from './BusStopRidership';
 import { getStationAverages, getStationSeries, isStationRidershipLine } from './map/utils';
@@ -65,6 +67,7 @@ export function RidershipDetails() {
   const selectedStationName = selectedStationId && getStationById(selectedStationId)?.stop_name;
 
   const peakRidership = useRidershipBaseline(line, busRoute, crRoute, ferryRoute);
+  const peakWindow = useRidershipBaselineWindow(line, busRoute, crRoute, ferryRoute);
   const seasonal = useSeasonalRidershipMaximums(line, busRoute, crRoute, ferryRoute);
   const stats = ridership.data
     ? getRidershipStats(ridership.data, peakRidership, seasonal.maximumFor)
@@ -87,12 +90,8 @@ export function RidershipDetails() {
             ) : (
               Number.isFinite(stats.percentage) && (
                 <StatCard
-                  label={
-                    stats.seasonalPeak
-                      ? `Of the maximum for ${stats.seasonalPeak.season}`
-                      : 'Of historical maximum'
-                  }
-                  value={`${Math.round(stats.percentage * 100)}%`}
+                  label={maximumShareLabel(stats.seasonalPeak, peakWindow)}
+                  value={formatShare(stats.percentage)}
                 />
               )
             )}
@@ -138,7 +137,7 @@ export function RidershipDetails() {
         {hasStationMap && (
           <Widget
             title="Station ridership"
-            subtitle="Average weekday fare validations at each gated station. Select a station to chart it above."
+            subtitle="Average weekday fare validations"
             ready={[stationRidership]}
           >
             {Object.keys(stationAverages).length > 0 ? (

@@ -12,8 +12,6 @@ import {
   DAY_TYPES,
   DIRECTIONS,
   TIME_BANDS,
-  DWELL_SUMMARY_SIZE,
-  MIN_DWELL_STOPS_PER_DAY,
   MIN_RUNNING_SPEED_SEGMENT_M,
   NO_SPEED_COLOR,
   SPEED_COLOR_STOPS,
@@ -320,6 +318,41 @@ export const segmentDwell = (
 const formatSpeed = (speed: number): string => speed.toFixed(speed < 10 ? 1 : 0);
 
 /**
+ * How much longer the segment's median trip took than in light traffic (its free-flow running time,
+ * see BusSpeedSegmentProperties): as a ratio, and in seconds. Undefined without a free-flow time,
+ * and for a segment with no running speed: one too short to time, whose few seconds of running
+ * time would make the ratio noise. Seconds can be negative, as the early morning can run faster.
+ */
+export const segmentDelay = (
+  segment: Pick<
+    BusSpeedSegmentProperties,
+    'p50_running_speed_mph' | 'p50_running_time_seconds' | 'free_flow_running_time_seconds'
+  >
+): { ratio: number; seconds: number } | undefined => {
+  const { p50_running_speed_mph, p50_running_time_seconds, free_flow_running_time_seconds } =
+    segment;
+  if (p50_running_speed_mph == null || p50_running_time_seconds == null) return undefined;
+  if (!free_flow_running_time_seconds) return undefined;
+  return {
+    ratio: p50_running_time_seconds / free_flow_running_time_seconds,
+    seconds: p50_running_time_seconds - free_flow_running_time_seconds,
+  };
+};
+
+/**
+ * "21s slower than in light traffic (1.6×)", or "About as fast as in light traffic" within a
+ * second or 5% of it, including where it ran faster. Undefined where segmentDelay is.
+ */
+export const formatSegmentDelay = (
+  segment: Parameters<typeof segmentDelay>[0]
+): string | undefined => {
+  const delay = segmentDelay(segment);
+  if (!delay) return undefined;
+  if (delay.seconds < 1 || delay.ratio < 1.05) return 'About as fast as in light traffic';
+  return `${getFormattedTimeString(delay.seconds)} slower than in light traffic (${delay.ratio.toFixed(1)}×)`;
+};
+
+/**
  * "2.1-9.0 mph" -- the speeds eight in ten trips fell between, slowest first, of the speed
  * segmentSpeedMeasure picks: enough to tell a section that's always slow from one a few trips
  * hold up. Undefined for tiles published without them, and for a segment with too few trips to
@@ -512,48 +545,6 @@ export const groupLeaderboardByBusRoute = (
     ...sumPresent(members, TRIP_COUNT_FIELDS),
     isFrequentRoute: members.some((entry) => FREQUENT_BUS_ROUTES.has(entry.route)),
   }));
-};
-
-export interface BusDwellSummary {
-  /** Seconds per stop and share of route time, pooled over every route given that has dwell. */
-  overall: { averageDwell: number; dwellShare: number } | undefined;
-  /** Longest average dwell per stop first, among routes serving enough stops. */
-  byAverageDwell: GroupedBusSpeedLeaderboardEntry[];
-  /** Largest share of route time spent at stops first, among routes serving enough stops. */
-  byDwellShare: GroupedBusSpeedLeaderboardEntry[];
-}
-
-/** Seconds spent around each stop, on average. */
-export const averageDwell = (entry: GroupedBusSpeedLeaderboardEntry): number =>
-  entry.total_dwell / entry.n_dwell_stops;
-
-/** The share of time spent around stops, as total_time runs arrival to arrival. */
-export const dwellShare = (entry: GroupedBusSpeedLeaderboardEntry): number =>
-  entry.total_dwell / entry.total_time;
-
-/**
- * The leaderboard's dwell summary: the routes with the longest average dwell per stop, and with
- * the largest share of their time spent at stops. Routes serving fewer than
- * MIN_DWELL_STOPS_PER_DAY stops per day of service are left out of both lists, which also drops
- * leaderboards computed before the dwell fields existed (no stops, no days).
- */
-export const summarizeDwell = (entries: GroupedBusSpeedLeaderboardEntry[]): BusDwellSummary => {
-  const withDwell = entries.filter((entry) => entry.n_dwell_stops > 0);
-  const totalDwell = withDwell.reduce((sum, entry) => sum + entry.total_dwell, 0);
-  const totalStops = withDwell.reduce((sum, entry) => sum + entry.n_dwell_stops, 0);
-  const totalTime = withDwell.reduce((sum, entry) => sum + entry.total_time, 0);
-  const ranked = withDwell.filter(
-    (entry) => entry.n_days > 0 && entry.n_dwell_stops >= MIN_DWELL_STOPS_PER_DAY * entry.n_days
-  );
-  const top = (value: (entry: GroupedBusSpeedLeaderboardEntry) => number) =>
-    [...ranked].toSorted((a, b) => value(b) - value(a)).slice(0, DWELL_SUMMARY_SIZE);
-  return {
-    overall: withDwell.length
-      ? { averageDwell: totalDwell / totalStops, dwellShare: totalDwell / totalTime }
-      : undefined,
-    byAverageDwell: top(averageDwell),
-    byDwellShare: top(dwellShare),
-  };
 };
 
 export interface RankedBusRoute {

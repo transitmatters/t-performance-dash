@@ -146,6 +146,7 @@ describe('pagesForLine', () => {
       'line-bus',
       [
         'overview',
+        'service',
         'reliability',
         'delays',
         'speed',

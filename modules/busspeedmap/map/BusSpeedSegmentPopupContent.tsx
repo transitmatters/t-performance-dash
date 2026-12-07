@@ -3,6 +3,7 @@ import { TERMINAL_SECTION_NOTES } from '../constants';
 import type { BusSpeedSegmentProperties, Period, SpeedMeasure } from '../types';
 import {
   compareRouteNames,
+  formatSegmentDelay,
   formatSegmentSpeed,
   isPooledSegment,
   noSpeedReason,
@@ -61,6 +62,7 @@ const SegmentStats = ({
   // Only in archives from before dwell had a layer of its own, whose speeds count it.
   const dwell = segmentDwell(segment);
   const speedRange = segmentSpeedRange(segment, measure);
+  const delay = formatSegmentDelay(segment);
   return (
     <div>
       {label && <p className="font-semibold text-stone-600">{label}</p>}
@@ -78,6 +80,7 @@ const SegmentStats = ({
       </p>
       {speed == null && <p className="mt-0.5 text-stone-600">{noSpeedReason(segment, measure)}</p>}
       <StatList>
+        {delay && <Stat label="Delay">{delay}</Stat>}
         {speedRange && <Stat label="8 in 10 trips">{speedRange}</Stat>}
         {distanceAndTime && <Stat label="Distance">{distanceAndTime}</Stat>}
         {dwell && (

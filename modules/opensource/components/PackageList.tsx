@@ -20,7 +20,7 @@ const Section = ({ title, packages }: { title: string; packages: OssPackage[] })
       <h3 className="text-sm font-semibold">
         {title} <span className="font-normal text-muted-foreground">({packages.length})</span>
       </h3>
-      <ul className="overflow-hidden rounded-xl bg-card text-sm ring-1 ring-foreground/10">
+      <ul className="overflow-hidden rounded-md bg-card text-sm ring-1 ring-foreground/10">
         {packages.map((pkg) => (
           <PackageRow key={pkg.name} pkg={pkg} />
         ))}
@@ -91,7 +91,7 @@ export const PackageList = ({ packages, indirectTitle }: PackageListProps) => {
           <Section title={indirectTitle} packages={matches.filter((pkg) => !pkg.direct)} />
         </>
       ) : (
-        <div className="flex flex-col items-center gap-2 rounded-xl py-10 text-sm text-muted-foreground ring-1 ring-foreground/10">
+        <div className="flex flex-col items-center gap-2 rounded-md py-10 text-sm text-muted-foreground ring-1 ring-foreground/10">
           No packages match.
           <Button variant="outline" size="sm" onClick={clear}>
             Clear filters

@@ -4,6 +4,7 @@ import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import type { Dataset } from '../../common/components/charts/TimeSeriesChart';
 import type { Line } from '../../common/types/lines';
 import type { DatedValue } from '../../common/utils/dateAggregation';
+import { formatPercent } from '../../common/utils/percent';
 import { ReliabilityGraph } from '../reliability/charts/ReliabilityGraph';
 import type { HeadwayField, PartialHeadwayCounts } from '../reliability/utils';
 import { BUNCHED, headwayShare, ON_TIME } from '../reliability/utils';
@@ -38,7 +39,7 @@ export const buildReliabilityRow = (
     reducer: 'avg',
     // "%" on the figure, as service delivered has it, rather than spaced off as a unit.
     unit: 'of headways',
-    formatValue: (v) => `${v.toFixed(1)}%`,
+    formatValue: formatPercent,
     formatDelta: (v) => `${v.toFixed(1)} pts`,
     negligibleDelta: 0.5,
     higherIsBetter: true,

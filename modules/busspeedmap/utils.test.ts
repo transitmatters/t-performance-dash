@@ -11,16 +11,16 @@ import type {
   BusDwellProperties,
   BusSpeedSegmentLeaderboardEntry,
   BusSpeedSegmentProperties,
+  LeaderboardMetric,
   StopDwell,
 } from './types';
 import {
-  averageDwell,
   canStepPeriod,
   clampDate,
   directionAndDaysLabel,
   dwellFromPoint,
   dwellFromSegment,
-  dwellShare,
+  formatSegmentDelay,
   formatSegmentSpeed,
   groupLeaderboardByBusRoute,
   inProgressThrough,
@@ -34,6 +34,7 @@ import {
   periodSuffix,
   rankAndSetAside,
   rankLeaderboard,
+  segmentDelay,
   segmentDistanceAndTime,
   segmentDwell,
   segmentSpeed,
@@ -43,8 +44,19 @@ import {
   sharedRouteKeys,
   stepPeriod,
   stopDwellsByRoute,
-  summarizeDwell,
 } from './utils';
+
+const metricByKey = (key: LeaderboardMetric) => {
+  const metric = LEADERBOARD_METRICS.find((option) => option.key === key);
+  if (!metric) throw new Error(`No metric ${key}`);
+  return metric;
+};
+const SPEED = metricByKey('speed');
+const DWELL = metricByKey('dwell');
+const BATTERY = metricByKey('battery');
+const BUNCHED = metricByKey('bunched');
+const RELIABILITY = metricByKey('reliability');
+const DROPPED = metricByKey('dropped');
 
 const entry = (
   overrides: Partial<BusSpeedSegmentLeaderboardEntry> = {}
@@ -322,6 +334,64 @@ describe('segmentSpeedRange', () => {
   });
 });
 
+describe('segmentDelay', () => {
+  const timed = { p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 };
+
+  it('compares the median running time with free flow', () => {
+    expect(segmentDelay({ ...timed, free_flow_running_time_seconds: 35 })).toEqual({
+      ratio: 1.6,
+      seconds: 21,
+    });
+  });
+
+  it('is negative where the median ran faster than free flow', () => {
+    expect(segmentDelay({ ...timed, free_flow_running_time_seconds: 60 })?.seconds).toBe(-4);
+  });
+
+  it('is undefined without a free-flow time, as in archives published before it', () => {
+    expect(segmentDelay(timed)).toBeUndefined();
+    expect(segmentDelay({ ...timed, free_flow_running_time_seconds: 0 })).toBeUndefined();
+  });
+
+  it('is undefined for a segment too short to time', () => {
+    expect(
+      segmentDelay({ p50_running_time_seconds: 6, free_flow_running_time_seconds: 3 })
+    ).toBeUndefined();
+  });
+});
+
+describe('formatSegmentDelay', () => {
+  const timed = { p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 };
+
+  it('says how much slower than in light traffic, with the ratio', () => {
+    expect(formatSegmentDelay({ ...timed, free_flow_running_time_seconds: 35 })).toBe(
+      '21s slower than in light traffic (1.6×)'
+    );
+  });
+
+  it('formats a long delay in minutes', () => {
+    expect(
+      formatSegmentDelay({
+        p50_running_speed_mph: 3,
+        p50_running_time_seconds: 240,
+        free_flow_running_time_seconds: 60,
+      })
+    ).toBe('3m 00s slower than in light traffic (4.0×)');
+  });
+
+  it('calls a delay within 5% or a second, or a faster run, as fast as in light traffic', () => {
+    for (const free_flow_running_time_seconds of [55, 54, 60]) {
+      expect(formatSegmentDelay({ ...timed, free_flow_running_time_seconds })).toBe(
+        'About as fast as in light traffic'
+      );
+    }
+  });
+
+  it('is undefined without a free-flow time', () => {
+    expect(formatSegmentDelay(timed)).toBeUndefined();
+  });
+});
+
 describe('stopDwellsByRoute', () => {
   const point = (
     route_id: string,
@@ -450,16 +520,16 @@ describe('groupLeaderboardByBusRoute dwell', () => {
     // 749 and 751 are SL5 and SL4, shown together as SL4/SL5.
     const [group] = groupLeaderboardByBusRoute(
       [
-        routeTotals('749', { total_dwell: 3000, n_dwell_stops: 100, n_days: 7 }),
-        routeTotals('751', { total_dwell: 9000, n_dwell_stops: 200, n_days: 6 }),
+        routeTotals('749', { total_dwell: 30000, n_dwell_stops: 1000, n_days: 7 }),
+        routeTotals('751', { total_dwell: 90000, n_dwell_stops: 2000, n_days: 6 }),
       ],
       '2026-11-04'
     );
 
     expect(group.route).toBe('SL4/SL5');
-    expect([group.total_dwell, group.n_dwell_stops, group.n_days]).toEqual([12000, 300, 7]);
-    // Weighted by stops, not the 45s mean of the two routes' averages.
-    expect(averageDwell(group)).toBe(40);
+    expect([group.total_dwell, group.n_dwell_stops, group.n_days]).toEqual([120000, 3000, 7]);
+    // Weighted by stops, not the 37.5s mean of the two routes' averages.
+    expect(DWELL.value(group)).toBe(40);
   });
 
   it('reads leaderboards computed without dwell as having none', () => {
@@ -472,12 +542,12 @@ describe('groupLeaderboardByBusRoute dwell', () => {
   });
 });
 
-describe('summarizeDwell', () => {
+describe('time at stops ranking', () => {
   const grouped = (entries: BusSpeedLeaderboardEntry[]) =>
     groupLeaderboardByBusRoute(entries, '2026-11-04');
 
-  it('ranks each list by its own measure', () => {
-    const summary = summarizeDwell(
+  it('ranks the longest average stop first, with the share of time at stops beside it', () => {
+    const ranked = rankLeaderboard(
       grouped([
         // 30s a stop, 25% of the time.
         routeTotals('1', { total_dwell: 9000, n_dwell_stops: 300, total_time: 36000 }),
@@ -485,51 +555,47 @@ describe('summarizeDwell', () => {
         routeTotals('2', { total_dwell: 8000, n_dwell_stops: 200, total_time: 40000 }),
         // 20s a stop, 50% of the time: stops close together.
         routeTotals('3', { total_dwell: 10000, n_dwell_stops: 500, total_time: 20000 }),
-      ])
+      ]),
+      DWELL
     );
 
-    expect(summary.byAverageDwell.map((ranked) => ranked.route)).toEqual(['2', '1', '3']);
-    expect(summary.byDwellShare.map((ranked) => ranked.route)).toEqual(['3', '1', '2']);
-    expect(dwellShare(summary.byDwellShare[0])).toBe(0.5);
+    expect(ranked.map((row) => row.route)).toEqual(['2', '1', '3']);
+    expect(DWELL.format(ranked[0].value)).toBe('40s');
+    expect(ranked.map((row) => row.detail)).toEqual([
+      '20% of time at stops',
+      '25% of time at stops',
+      '50% of time at stops',
+    ]);
   });
 
-  it('leaves out routes serving too few stops a day, but still counts them overall', () => {
-    const summary = summarizeDwell(
+  it('leaves out routes serving too few stops a day', () => {
+    const ranked = rankLeaderboard(
       grouped([
         routeTotals('1', { total_dwell: 6000, n_dwell_stops: 300, total_time: 30000 }),
         // 150 stops a day over a week: too few, however long its stops are.
         routeTotals('55', { total_dwell: 60000, n_dwell_stops: 1050, n_days: 7, total_time: 1e5 }),
         // 1,400 stops in a week is 200 a day: just enough.
         routeTotals('66', { total_dwell: 42000, n_dwell_stops: 1400, n_days: 7 }),
-      ])
+      ]),
+      DWELL
     );
 
-    expect(summary.byAverageDwell.map((ranked) => ranked.route)).toEqual(['66', '1']);
-    expect(summary.overall).toEqual({ averageDwell: 108000 / 2750, dwellShare: 108000 / 166000 });
+    expect(ranked.map((row) => row.route)).toEqual(['66', '1']);
   });
 
-  it('shows at most five routes in each list', () => {
-    const entries = Array.from({ length: 8 }, (_, index) => routeTotals(String(index + 1)));
-
-    const summary = summarizeDwell(grouped(entries));
-
-    expect(summary.byAverageDwell).toHaveLength(5);
-    expect(summary.byDwellShare).toHaveLength(5);
-  });
-
-  it('is empty for a leaderboard computed without dwell', () => {
-    const summary = summarizeDwell(
+  it('ranks nothing from a leaderboard computed without dwell', () => {
+    const ranked = rankLeaderboard(
       grouped([
         routeTotals('1', { total_dwell: undefined, n_dwell_stops: undefined, n_days: undefined }),
-      ])
+      ]),
+      DWELL
     );
 
-    expect(summary).toEqual({ overall: undefined, byAverageDwell: [], byDwellShare: [] });
+    expect(ranked).toEqual([]);
   });
 });
 
 const DATE = '2026-10-31';
-const [SPEED, BATTERY, BUNCHED, RELIABILITY, DROPPED] = LEADERBOARD_METRICS;
 
 const route = (
   id: string,
@@ -600,7 +666,7 @@ describe('rankLeaderboard', () => {
   it('ranks by battery share, highest first, listing only routes with battery trips', () => {
     const ranked = rankLeaderboard(grouped, BATTERY);
     expect(ranked.map((row) => row.route)).toEqual(['71', '73']);
-    expect(BATTERY.format(ranked[0].value)).toBe('43.1%');
+    expect(BATTERY.format(ranked[0].value)).toBe('43%');
   });
 });
 
@@ -671,14 +737,14 @@ describe('headway rankings', () => {
     const ranked = rankLeaderboard(grouped(), BUNCHED);
 
     expect(ranked.map((row) => row.route)).toEqual(['28', '39', '1']);
-    expect(BUNCHED.format(ranked[0].value)).toBe('30.0% bunched');
+    expect(BUNCHED.format(ranked[0].value)).toBe('30% bunched');
   });
 
   it('ranks frequent routes with headways, least reliable first', () => {
     const ranked = rankLeaderboard(grouped(), RELIABILITY);
 
     expect(ranked.map((row) => row.route)).toEqual(['39', '28', '1']);
-    expect(RELIABILITY.format(ranked[2].value)).toBe('80.0% within 75–125%');
+    expect(RELIABILITY.format(ranked[2].value)).toBe('80% within 75–125%');
   });
 
   it('still ranks every route by speed', () => {
@@ -758,7 +824,7 @@ describe('dropped-trip rankings', () => {
 
     expect(ranked.map((row) => row.route)).toEqual(['28', '1', '39']);
     expect(setAside.map((row) => [row.route, DROPPED.format(row.value), row.detail])).toEqual([
-      ['712/713', '15.8%', '300 of 1,900 trips'],
+      ['712/713', '16%', '300 of 1,900 trips'],
     ]);
   });
 

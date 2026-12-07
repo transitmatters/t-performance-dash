@@ -12,10 +12,12 @@ import type { RidershipCount } from '../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../common/components/charts/Title';
 import { HERO_LINE_WIDTH } from '../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../common/utils/general';
+import { formatShare } from '../../common/utils/percent';
 import type { ParamsType } from '../speed/constants/speeds';
 import {
   flatRidershipMaximum,
   useRidershipBaseline,
+  useRidershipBaselineWindow,
   useSeasonalRidershipMaximums,
 } from '../../common/api/hooks/baselines';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
@@ -25,6 +27,7 @@ import { ChartDiv } from '../../common/components/charts/ChartDiv';
 import { getNoDataSinceLatestAnnotation } from '../service/utils/graphUtils';
 import { getMajorEventAnnotations, useMajorEvents } from '../../common/utils/majorEvents';
 import { useOtherLineShutdowns } from '../shutdowns';
+import { flatMaximumLegend, maximumRow } from './utils/utils';
 
 interface RidershipGraphProps {
   data: RidershipCount[];
@@ -61,9 +64,11 @@ export const RidershipGraph = ({
   const isMobile = !useBreakpoint('md');
   const ref = useRef(null);
   const linePeak = useRidershipBaseline(line, busRoute, crRoute, ferryRoute);
+  const linePeakWindow = useRidershipBaselineWindow(line, busRoute, crRoute, ferryRoute);
   const seasonal = useSeasonalRidershipMaximums(line, busRoute, crRoute, ferryRoute);
   const seasonalMaximumFor = stationName ? undefined : seasonal.maximumFor;
   const seasonalPending = !stationName && seasonal.isPending;
+  const seasonalFailed = !stationName && seasonal.failed;
   const events = useMajorEvents(line, startDate, endDate);
   const otherShutdowns = useOtherLineShutdowns(lineShort, startDate, endDate);
 
@@ -124,7 +129,7 @@ export const RidershipGraph = ({
                   ? [
                       {
                         // This null dataset produces the entry in the legend for the peak annotation.
-                        label: `Historical Maximum (${peak.toLocaleString('en-us')} fare validations)`,
+                        label: flatMaximumLegend(peak, linePeakWindow),
                         backgroundColor: CHART_COLORS.ANNOTATIONS,
                         data: null,
                       },
@@ -154,7 +159,6 @@ export const RidershipGraph = ({
                       const count = item?.parsed.y;
                       if (!item || !count) return null;
                       const seasonalPeak = seasonalPeaks?.[item.dataIndex];
-                      const percentOf = (max: number) => ((100 * count) / max).toFixed(1);
                       return {
                         hero: {
                           value: count.toLocaleString('en-us'),
@@ -164,15 +168,25 @@ export const RidershipGraph = ({
                         meter: seasonalPeak
                           ? {
                               fraction: count / seasonalPeak.value,
-                              label: `${percentOf(seasonalPeak.value)}% of the maximum for ${seasonalPeak.season} (${Math.round(seasonalPeak.value).toLocaleString('en-us')})`,
+                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season}`,
                               color: lineColor,
                             }
                           : showFlatPeak
                             ? {
                                 fraction: count / peak,
-                                label: `${percentOf(peak)}% of historical maximum (${peak.toLocaleString('en-us')})`,
+                                label: `${formatShare(count / peak)} of historical maximum`,
                                 color: lineColor,
                               }
+                            : undefined,
+                        // When the maximum was and how many, in the grey of its line on the chart
+                        rows:
+                          seasonalPeak || showFlatPeak
+                            ? [
+                                {
+                                  ...maximumRow(seasonalPeak, peak, linePeakWindow),
+                                  color: CHART_COLORS.ANNOTATIONS,
+                                },
+                              ]
                             : undefined,
                       };
                     },
@@ -281,6 +295,11 @@ export const RidershipGraph = ({
             ]}
           />
         </ChartDiv>
+        {showFlatPeak && seasonalFailed && (
+          <p className="text-xs text-muted-foreground">
+            The maximum for each time of year didn't load, so the chart shows the all-time maximum.
+          </p>
+        )}
         <ChartActions
           datasetName="ridership"
           chartRef={ref}
@@ -292,8 +311,10 @@ export const RidershipGraph = ({
     );
   }, [
     linePeak,
+    linePeakWindow,
     seasonalMaximumFor,
     seasonalPending,
+    seasonalFailed,
     stationName,
     lineColor,
     data,

@@ -6,7 +6,6 @@ import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { Button } from '../../../common/components/ui/button';
 import type { LeaderboardMetricConfig, Period } from '../types';
 import { groupLeaderboardByBusRoute, periodDateRange, rankAndSetAside } from '../utils';
-import { BusDwellSummary } from './BusDwellSummary';
 import { BusSpeedRouteLeaderboard } from './BusSpeedRouteLeaderboard';
 import { LeaderboardSkeleton } from './LeaderboardSkeleton';
 
@@ -79,7 +78,6 @@ export const BusSpeedRouteLeaderboardSection = ({
         </section>
       )}
       {metric.note && <p className="text-xs text-muted-foreground">{metric.note}</p>}
-      <BusDwellSummary data={routes} />
     </>
   );
 };

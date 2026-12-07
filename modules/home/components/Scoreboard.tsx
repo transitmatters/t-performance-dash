@@ -275,7 +275,7 @@ const MobileStrips = ({ lines, state }: { lines: ScoreboardLine[]; state: HomeSt
       <li
         key={line.config.id}
         data-line={line.config.line}
-        className="tm-reveal rounded-xl border bg-card px-4 py-3"
+        className="tm-reveal rounded-sm border bg-card px-4 py-3"
         style={{ '--reveal-index': index }}
       >
         <RowTitle line={line} />
@@ -326,7 +326,7 @@ export const Scoreboard = ({
         {state === 'error' && (
           <div
             role="alert"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm lg:mx-6 lg:mt-4"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm lg:mx-6 lg:mt-4"
           >
             <span>
               Couldn't load the latest numbers. Each line's own pages are still up to date.
