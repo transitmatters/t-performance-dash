@@ -15,6 +15,7 @@ import {
   MIN_RUNNING_SPEED_SEGMENT_M,
   NO_SPEED_COLOR,
   SPEED_COLOR_STOPS,
+  SYSTEM_WIDE_ROUTE,
 } from './constants';
 import type {
   BusDwellProperties,
@@ -510,6 +511,25 @@ const TRIP_COUNT_FIELDS = [
   'unobserved_waived_trips',
 ] as const satisfies readonly (keyof BusTripCounts)[];
 
+/** Several routes' figures as one, pooled the way groupLeaderboardByBusRoute describes. */
+const poolRoutes = (
+  route: string,
+  members: BusSpeedLeaderboardEntry[]
+): GroupedBusSpeedLeaderboardEntry => ({
+  route,
+  miles_covered: sumOf(members, (entry) => entry.miles_covered),
+  total_time: sumOf(members, (entry) => entry.total_time),
+  count: sumOf(members, (entry) => entry.count),
+  n_traversals: sumOf(members, (entry) => entry.n_traversals),
+  total_dwell: sumOf(members, (entry) => entry.total_dwell ?? 0),
+  n_dwell_stops: sumOf(members, (entry) => entry.n_dwell_stops ?? 0),
+  n_days: Math.max(0, ...members.map((entry) => entry.n_days ?? 0)),
+  ...poolBatteryShare(members),
+  ...poolFrequentHeadways(members),
+  ...sumPresent(members, TRIP_COUNT_FIELDS),
+  isFrequentRoute: members.some((entry) => FREQUENT_BUS_ROUTES.has(entry.route)),
+});
+
 /**
  * The API ranks raw GTFS route_ids, but the rest of the dashboard shows curated BusRoute labels
  * (SL4/SL5, 114/116/117, ...), so the leaderboard would otherwise list 751 and 749 as separate
@@ -531,20 +551,41 @@ export const groupLeaderboardByBusRoute = (
     const route = getBusRouteGroup(entry.route, date);
     groups.set(route, [...(groups.get(route) ?? []), entry]);
   }
-  return [...groups].map(([route, members]) => ({
-    route,
-    miles_covered: sumOf(members, (entry) => entry.miles_covered),
-    total_time: sumOf(members, (entry) => entry.total_time),
-    count: sumOf(members, (entry) => entry.count),
-    n_traversals: sumOf(members, (entry) => entry.n_traversals),
-    total_dwell: sumOf(members, (entry) => entry.total_dwell ?? 0),
-    n_dwell_stops: sumOf(members, (entry) => entry.n_dwell_stops ?? 0),
-    n_days: Math.max(0, ...members.map((entry) => entry.n_days ?? 0)),
-    ...poolBatteryShare(members),
-    ...poolFrequentHeadways(members),
-    ...sumPresent(members, TRIP_COUNT_FIELDS),
-    isFrequentRoute: members.some((entry) => FREQUENT_BUS_ROUTES.has(entry.route)),
-  }));
+  return [...groups].map(([route, members]) => poolRoutes(route, members));
+};
+
+/**
+ * Every route in `routes` (labels from groupLeaderboardByBusRoute) pooled into one, for the
+ * MBTA-wide figure each ranking is read against. Pooled from the raw route_ids rather than the
+ * labels, so headways still come from Frequent Bus Routes only. Routes a metric leaves off its
+ * ranking, or sets aside, still count, as they're part of the system all the same.
+ */
+export const poolSystemWide = (
+  entries: BusSpeedLeaderboardEntry[],
+  routes: GroupedBusSpeedLeaderboardEntry[],
+  date: string
+): GroupedBusSpeedLeaderboardEntry => {
+  const labels = new Set(routes.map((entry) => entry.route));
+  return poolRoutes(
+    SYSTEM_WIDE_ROUTE,
+    entries.filter((entry) => labels.has(getBusRouteGroup(entry.route, date)))
+  );
+};
+
+/** The system-wide figure on a ranking, or undefined where the metric has none to give. */
+export const systemWideFigure = (
+  pooled: GroupedBusSpeedLeaderboardEntry,
+  metric: LeaderboardMetricConfig
+): RankedBusRoute | undefined => {
+  const value = metric.value(pooled);
+  return value === undefined
+    ? undefined
+    : {
+        route: pooled.route,
+        value,
+        detail: metric.detail?.(pooled),
+        isFrequentRoute: pooled.isFrequentRoute,
+      };
 };
 
 export interface RankedBusRoute {
@@ -594,3 +635,32 @@ export const rankAndSetAside = (
     setAside: rankLeaderboard(entries.filter(isSetAside), metric),
   };
 };
+
+/** What a ranking's bars are drawn against: the list's largest figure, and the system's. */
+export interface LeaderboardScale {
+  max: number;
+  system?: number;
+}
+
+/**
+ * The scale for a ranking's bars, from every figure it shows, so it holds still as "Show all"
+ * expands the list. Undefined where there's nothing above zero to draw.
+ */
+export const leaderboardScale = (
+  routes: RankedBusRoute[],
+  system: number | undefined
+): LeaderboardScale | undefined => {
+  const max = Math.max(0, system ?? 0, ...routes.map((route) => route.value));
+  return max > 0 ? { max, system } : undefined;
+};
+
+/**
+ * Whether a route ranks ahead of the system figure: slower than it on speed, more bunched, more
+ * battery-electric and so on, whichever end the list starts from.
+ */
+export const ranksAheadOfSystem = (
+  value: number,
+  system: number | undefined,
+  metric: LeaderboardMetricConfig
+): boolean =>
+  system !== undefined && (metric.order === 'ascending' ? value < system : value > system);

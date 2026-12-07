@@ -26,14 +26,17 @@ import {
   inProgressThrough,
   isPeriodInProgress,
   isPooledSegment,
+  leaderboardScale,
   noSpeedReason,
   offersSpeedChoice,
   periodEnd,
   periodLabel,
   periodStart,
   periodSuffix,
+  poolSystemWide,
   rankAndSetAside,
   rankLeaderboard,
+  ranksAheadOfSystem,
   segmentDelay,
   segmentDistanceAndTime,
   segmentDwell,
@@ -44,6 +47,7 @@ import {
   sharedRouteKeys,
   stepPeriod,
   stopDwellsByRoute,
+  systemWideFigure,
 } from './utils';
 
 const metricByKey = (key: LeaderboardMetric) => {
@@ -667,6 +671,65 @@ describe('rankLeaderboard', () => {
     const ranked = rankLeaderboard(grouped, BATTERY);
     expect(ranked.map((row) => row.route)).toEqual(['71', '73']);
     expect(BATTERY.format(ranked[0].value)).toBe('43%');
+  });
+});
+
+describe('system-wide figure', () => {
+  const entries = [
+    route('1', 12, { fleet_trips: 100, pct_battery_trips: 0 }),
+    route('71', 9, { fleet_trips: 300, pct_battery_trips: 40 }),
+    // SL4 and SL5, under one label.
+    route('751', 6),
+    route('749', 9),
+  ];
+  const grouped = groupLeaderboardByBusRoute(entries, DATE);
+
+  it('pools every route, weighting each by its time, not the mean of their figures', () => {
+    const pooled = poolSystemWide(entries, grouped, DATE);
+    // 36 miles over 4 hours.
+    expect(systemWideFigure(pooled, SPEED)?.value).toBe(9);
+    // Battery share weighted by fleet trips: 120 of 400.
+    expect(systemWideFigure(pooled, BATTERY)?.value).toBe(30);
+  });
+
+  it('pools only the routes the list shows', () => {
+    const shown = grouped.filter((row) => row.route !== '1');
+    expect(systemWideFigure(poolSystemWide(entries, shown, DATE), SPEED)?.value).toBe(8);
+  });
+
+  it('includes the raw routes behind a label', () => {
+    const shown = grouped.filter((row) => row.route === getBusRouteGroup('751', DATE));
+    expect(poolSystemWide(entries, shown, DATE).miles_covered).toBe(15);
+  });
+
+  it("has no figure where the metric doesn't", () => {
+    const pooled = poolSystemWide([route('1', 12)], grouped, DATE);
+    expect(systemWideFigure(pooled, BATTERY)).toBeUndefined();
+  });
+});
+
+describe('leaderboard bars', () => {
+  const ranked = (...values: number[]) =>
+    values.map((value, index) => ({ route: String(index), value, isFrequentRoute: false }));
+
+  it('scales to the largest figure shown, system figure included', () => {
+    expect(leaderboardScale(ranked(4, 8), 10)).toEqual({ max: 10, system: 10 });
+    expect(leaderboardScale(ranked(4, 12), 10)).toEqual({ max: 12, system: 10 });
+    expect(leaderboardScale(ranked(4, 12), undefined)).toEqual({ max: 12, system: undefined });
+  });
+
+  it('has no scale when nothing is above zero', () => {
+    expect(leaderboardScale(ranked(0, 0), 0)).toBeUndefined();
+  });
+
+  it('marks the routes ahead of the system figure, whichever end the list starts from', () => {
+    // Slowest first: slower than the system is ahead.
+    expect(ranksAheadOfSystem(7, 10, SPEED)).toBe(true);
+    expect(ranksAheadOfSystem(12, 10, SPEED)).toBe(false);
+    // Most dropped first: more than the system is ahead.
+    expect(ranksAheadOfSystem(2, 1, DROPPED)).toBe(true);
+    expect(ranksAheadOfSystem(1, 1, DROPPED)).toBe(false);
+    expect(ranksAheadOfSystem(2, undefined, DROPPED)).toBe(false);
   });
 });
 
