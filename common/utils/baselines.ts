@@ -1,5 +1,5 @@
 import { PEAK_RIDERSHIP } from '../constants/baselines';
-import type { BaselineMetric, HistoricalBaselines } from '../types/baselines';
+import type { BaselineMetric, BaselineWindow, HistoricalBaselines } from '../types/baselines';
 import type { BusRoute, CommuterRailRoute, FerryRoute, Line } from '../types/lines';
 import { RIDERSHIP_KEYS } from '../types/lines';
 import { hasKey } from './hasKey';
@@ -27,6 +27,20 @@ export const getBaseline = <
   // line other than Green). Typing it honestly needs those callers to handle a missing peak.
   // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion -- see above
   return series?.heldBack ? (heldBackFallback as HeldBackFallback) : fallback;
+};
+
+/**
+ * The weeks a published baseline averaged, e.g. its best four. Only when getBaseline returns the
+ * published value: the hard-coded peaks it falls back on have no dates.
+ */
+export const getBaselineWindow = (
+  baselines: HistoricalBaselines | null | undefined,
+  metric: BaselineMetric,
+  seriesId: string | undefined
+): BaselineWindow | undefined => {
+  const series = seriesId ? baselines?.metrics[metric]?.series[seriesId] : undefined;
+  if (typeof series?.value !== 'number' || series.value <= 0) return undefined;
+  return series.bestWindow ?? undefined;
 };
 
 // Scheduled service and ridership series use GTFS-style line ids ('line-Red'); speed uses ours ('line-red').

@@ -13,7 +13,7 @@ const linkClass =
 export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => (
   <section
     aria-labelledby="opensource-title"
-    className="flex flex-col gap-5 rounded-xl bg-card px-6 py-6 ring-1 ring-foreground/10 sm:px-8"
+    className="flex flex-col gap-5 rounded-md bg-card px-6 py-6 ring-1 ring-foreground/10 sm:px-8"
   >
     <div className="flex max-w-3xl flex-col gap-2">
       <h1 id="opensource-title" className="text-2xl font-bold">
