@@ -456,18 +456,6 @@ const TRIP_COUNT_FIELDS = [
   'unobserved_waived_trips',
 ] as const satisfies readonly (keyof BusTripCounts)[];
 
-/**
- * The API ranks raw GTFS route_ids, but the rest of the dashboard shows curated BusRoute labels
- * (SL4/SL5, 114/116/117, ...), so the leaderboard would otherwise list 751 and 749 as separate
- * "SL4" and "SL5" rows. Summing miles_covered/total_time per label keeps the speed a true
- * weighted average, same as the per-route speed page does for composites, and the battery share
- * is pooled by trips the same way. Dwell is summed too, so its averages stay weighted by stops.
- * Headway counts are pooled from the label's Frequent Bus Routes only (see poolFrequentHeadways), and
- * trip counts from all of them, so its dropped-trip rate is pooled over trips.
- * Routes under one label run on the same days, so the label's days of service are the most of any
- * one route's, not their sum. `date` picks which labels were in service (see getBusRouteGroup).
- * Unordered: rankLeaderboard sorts by whichever metric is picked.
- */
 /** Several routes' figures as one, pooled the way groupLeaderboardByBusRoute describes. */
 const poolRoutes = (
   route: string,
@@ -487,6 +475,18 @@ const poolRoutes = (
   isFrequentRoute: members.some((entry) => FREQUENT_BUS_ROUTES.has(entry.route)),
 });
 
+/**
+ * The API ranks raw GTFS route_ids, but the rest of the dashboard shows curated BusRoute labels
+ * (SL4/SL5, 114/116/117, ...), so the leaderboard would otherwise list 751 and 749 as separate
+ * "SL4" and "SL5" rows. Summing miles_covered/total_time per label keeps the speed a true
+ * weighted average, same as the per-route speed page does for composites, and the battery share
+ * is pooled by trips the same way. Dwell is summed too, so its averages stay weighted by stops.
+ * Headway counts are pooled from the label's Frequent Bus Routes only (see poolFrequentHeadways), and
+ * trip counts from all of them, so its dropped-trip rate is pooled over trips.
+ * Routes under one label run on the same days, so the label's days of service are the most of any
+ * one route's, not their sum. `date` picks which labels were in service (see getBusRouteGroup).
+ * Unordered: rankLeaderboard sorts by whichever metric is picked.
+ */
 export const groupLeaderboardByBusRoute = (
   entries: BusSpeedLeaderboardEntry[],
   date: string
