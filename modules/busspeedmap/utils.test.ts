@@ -28,6 +28,7 @@ import {
   isPooledSegment,
   leaderboardScale,
   noSpeedReason,
+  offersSpeedChoice,
   periodEnd,
   periodLabel,
   periodStart,
@@ -41,6 +42,7 @@ import {
   segmentDwell,
   segmentSpeed,
   segmentSpeedColor,
+  segmentSpeedMeasure,
   segmentSpeedRange,
   sharedRouteKeys,
   stepPeriod,
@@ -90,7 +92,13 @@ describe('segmentDistanceAndTime', () => {
 
   it('falls back to the whole segment and its arrival-to-arrival time in older files', () => {
     expect(
-      segmentDistanceAndTime(entry({ segment_length_m: 402, p50_total_time_seconds: 112 }))
+      segmentDistanceAndTime(
+        entry({
+          segment_length_m: 402,
+          p50_total_time_seconds: 112,
+          p50_running_speed_mph: undefined,
+        })
+      )
     ).toBe('0.25 mi · 1m 52s');
   });
 
@@ -98,6 +106,43 @@ describe('segmentDistanceAndTime', () => {
     expect(segmentDistanceAndTime(entry({ segment_length_m: 100 }))).toBeUndefined();
     expect(segmentDistanceAndTime(entry())).toBeUndefined();
     expect(segmentDistanceAndTime(entry({ p50_total_time_seconds: 112 }))).toBeUndefined();
+  });
+
+  it('gives the whole segment and its arrival-to-arrival time with arrival', () => {
+    const both = entry({
+      segment_length_m: 402,
+      running_length_m: 312,
+      p50_running_time_seconds: 60,
+      p50_total_time_seconds: 112,
+    });
+    expect(segmentDistanceAndTime(both, 'arrival')).toBe('0.25 mi · 1m 52s');
+  });
+
+  it('works the arrival-to-arrival time back out of the speed where only that is published', () => {
+    expect(
+      segmentDistanceAndTime(
+        { ...entry({ segment_length_m: 402, running_length_m: 312 }), p50_speed_mph: 8 },
+        'arrival'
+      )
+    ).toBe('0.25 mi · 1m 52s');
+  });
+
+  it('gives no arrival-to-arrival time with running, where the archive has both', () => {
+    const short = {
+      ...entry({ segment_length_m: 98, p50_running_speed_mph: undefined }),
+      p50_speed_mph: 4,
+    };
+    expect(segmentDistanceAndTime(short)).toBe('0.06 mi · 55s');
+    expect(segmentDistanceAndTime(short, 'running')).toBeUndefined();
+  });
+});
+
+describe('offersSpeedChoice', () => {
+  it('is true only for an archive carrying both speeds', () => {
+    expect(offersSpeedChoice(['route_id', 'p50_running_speed_mph', 'p50_speed_mph'])).toBe(true);
+    expect(offersSpeedChoice(['route_id', 'p50_running_speed_mph'])).toBe(false);
+    expect(offersSpeedChoice(['route_id', 'p50_speed_mph'])).toBe(false);
+    expect(offersSpeedChoice([])).toBe(false);
   });
 });
 
@@ -117,6 +162,34 @@ describe('segmentSpeed', () => {
 
   it('formats to a tenth', () => {
     expect(formatSegmentSpeed({ p50_running_speed_mph: 16 })).toBe('16.0 mph');
+  });
+
+  it('takes only arrival to arrival with arrival', () => {
+    const both = { p50_running_speed_mph: 16.7, p50_speed_mph: 11.2 };
+    expect(segmentSpeed(both, 'arrival')).toBe(11.2);
+    expect(formatSegmentSpeed(both, 'arrival')).toBe('11.2 mph');
+    expect(segmentSpeed({ p50_running_speed_mph: 16.7 }, 'arrival')).toBeUndefined();
+  });
+
+  it('takes only the running speed with running, where the archive has both', () => {
+    // A segment too short for a running speed, which still has an arrival-to-arrival one.
+    expect(segmentSpeed({ p50_speed_mph: 4 }, 'running')).toBeUndefined();
+    expect(formatSegmentSpeed({ p50_speed_mph: 4 }, 'running')).toBe('No speed');
+    expect(segmentSpeed({ p50_running_speed_mph: 16.7, p50_speed_mph: 11.2 }, 'running')).toBe(
+      16.7
+    );
+  });
+});
+
+describe('segmentSpeedMeasure', () => {
+  it('is the measure given, where the archive has both', () => {
+    expect(segmentSpeedMeasure({}, 'running')).toBe('running');
+    expect(segmentSpeedMeasure({ p50_running_speed_mph: 16.7 }, 'arrival')).toBe('arrival');
+  });
+
+  it('is the speed the segment has otherwise', () => {
+    expect(segmentSpeedMeasure({ p50_running_speed_mph: 16.7 })).toBe('running');
+    expect(segmentSpeedMeasure({})).toBe('arrival');
   });
 });
 
@@ -138,6 +211,10 @@ describe('segmentSpeedColor', () => {
     expect(segmentSpeedColor({ p50_speed_mph: 4 })).toBe(SPEED_COLOR_STOPS[0][1]);
     expect(segmentSpeedColor({})).toBe(NO_SPEED_COLOR);
   });
+
+  it('matches the strict ramp with running, where the archive has both', () => {
+    expect(segmentSpeedColor({ p50_speed_mph: 4 }, 'running')).toBe(NO_SPEED_COLOR);
+  });
 });
 
 describe('noSpeedReason', () => {
@@ -149,6 +226,12 @@ describe('noSpeedReason', () => {
 
   it('says there were too few usable trips otherwise', () => {
     expect(noSpeedReason({ segment_length_m: 400 })).toBe(
+      'Too few trips with usable times to give a speed.'
+    );
+  });
+
+  it('never blames short stops for arrival to arrival, which times every segment', () => {
+    expect(noSpeedReason({ segment_length_m: 98 }, 'arrival')).toBe(
       'Too few trips with usable times to give a speed.'
     );
   });
@@ -210,13 +293,16 @@ describe('sharedRouteKeys', () => {
 });
 
 describe('segmentSpeedRange', () => {
+  // Running percentiles only ever come with the running median.
+  const running = <T extends object>(speeds: T) => ({ p50_running_speed_mph: 12, ...speeds });
+
   it('runs slowest to fastest, to a tenth under 10 mph and whole above it', () => {
-    expect(segmentSpeedRange({ p90_running_speed_mph: 2.1, p10_running_speed_mph: 9 })).toBe(
-      '2.1–9.0 mph'
-    );
-    expect(segmentSpeedRange({ p90_running_speed_mph: 8.4, p10_running_speed_mph: 21 })).toBe(
-      '8.4–21 mph'
-    );
+    expect(
+      segmentSpeedRange(running({ p90_running_speed_mph: 2.1, p10_running_speed_mph: 9 }))
+    ).toBe('2.1–9.0 mph');
+    expect(
+      segmentSpeedRange(running({ p90_running_speed_mph: 8.4, p10_running_speed_mph: 21 }))
+    ).toBe('8.4–21 mph');
   });
 
   it('falls back to arrival to arrival in older archives', () => {
@@ -228,7 +314,27 @@ describe('segmentSpeedRange', () => {
   });
 
   it('is undefined for a segment with too few trips to say', () => {
-    expect(segmentSpeedRange({ p90_running_speed_mph: 8.4 })).toBeUndefined();
+    expect(segmentSpeedRange(running({ p90_running_speed_mph: 8.4 }))).toBeUndefined();
+  });
+
+  it('takes only the arrival-to-arrival range with arrival', () => {
+    const both = running({
+      p90_running_speed_mph: 8.4,
+      p10_running_speed_mph: 21,
+      p90_speed_mph: 2.1,
+      p10_speed_mph: 9,
+    });
+    expect(segmentSpeedRange(both, 'arrival')).toBe('2.1–9.0 mph');
+    expect(
+      segmentSpeedRange(
+        running({ p90_running_speed_mph: 8.4, p10_running_speed_mph: 21 }),
+        'arrival'
+      )
+    ).toBeUndefined();
+  });
+
+  it('takes no arrival-to-arrival range with running, where the archive has both', () => {
+    expect(segmentSpeedRange({ p90_speed_mph: 2.1, p10_speed_mph: 9 }, 'running')).toBeUndefined();
   });
 });
 

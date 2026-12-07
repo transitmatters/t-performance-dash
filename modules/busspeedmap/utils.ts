@@ -26,6 +26,7 @@ import type {
   DirectionFilter,
   LeaderboardMetricConfig,
   Period,
+  SpeedMeasure,
   StopDwell,
   TimeBand,
 } from './types';
@@ -177,21 +178,43 @@ export const selectSegmentLeaderboardEntries = (
 };
 
 const METERS_PER_MILE = 1609.344;
+const SECONDS_PER_HOUR = 3600;
+
+type SpeedFields = Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph' | 'p50_speed_mph'>;
 
 /**
- * The segment's median speed: its running speed, or in an archive published before there was
- * one, its arrival-to-arrival speed (see ArrivalToArrivalSpeeds). Undefined for a segment too
- * short to time.
+ * Whether an archive's segments carry both speeds, so the map can offer the choice between them
+ * (SPEED_MEASURES). Read off the field names tippecanoe lists in the archive's metadata: archives
+ * from before dwell had its own layer only have arrival to arrival, and those from between that
+ * and the pipeline writing it again only have running speeds.
  */
-export const segmentSpeed = (
-  segment: Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph' | 'p50_speed_mph'>
-): number | undefined => segment.p50_running_speed_mph ?? segment.p50_speed_mph;
+export const offersSpeedChoice = (fields: string[]): boolean =>
+  fields.includes('p50_running_speed_mph') && fields.includes('p50_speed_mph');
 
-/** "12.4 mph", or "No speed" for a segment too short to time. */
-export const formatSegmentSpeed = (
-  segment: Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph' | 'p50_speed_mph'>
-): string => {
-  const speed = segmentSpeed(segment);
+/**
+ * Which of its speeds a segment is read by. Given `measure`, for an archive carrying both
+ * (offersSpeedChoice), that one and no other: there a segment too short for a running speed still
+ * has an arrival-to-arrival one, which reads much slower than the running speeds around it.
+ * Without, the one the archive has: running, or arrival to arrival in an archive from before
+ * there was a running speed (see ArrivalToArrivalSpeeds).
+ */
+export const segmentSpeedMeasure = (
+  segment: Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph'>,
+  measure?: SpeedMeasure
+): SpeedMeasure => measure ?? (segment.p50_running_speed_mph != null ? 'running' : 'arrival');
+
+/**
+ * The segment's median speed, as segmentSpeedMeasure picks it. Undefined for a segment without
+ * that speed: for running speed, one too short to time.
+ */
+export const segmentSpeed = (segment: SpeedFields, measure?: SpeedMeasure): number | undefined =>
+  segmentSpeedMeasure(segment, measure) === 'running'
+    ? segment.p50_running_speed_mph
+    : segment.p50_speed_mph;
+
+/** "12.4 mph", or "No speed" for a segment without one (see segmentSpeed). */
+export const formatSegmentSpeed = (segment: SpeedFields, measure?: SpeedMeasure): string => {
+  const speed = segmentSpeed(segment, measure);
   return speed == null ? 'No speed' : `${speed.toFixed(1)} mph`;
 };
 
@@ -199,10 +222,8 @@ export const formatSegmentSpeed = (
  * The colour the map draws a segment in, for the swatch in its popup: the speed ramp read the way
  * the map's linear `interpolate` reads it, clamped at either end, or grey with no speed.
  */
-export const segmentSpeedColor = (
-  segment: Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph' | 'p50_speed_mph'>
-): string => {
-  const speed = segmentSpeed(segment);
+export const segmentSpeedColor = (segment: SpeedFields, measure?: SpeedMeasure): string => {
+  const speed = segmentSpeed(segment, measure);
   if (speed == null) return NO_SPEED_COLOR;
   const upper = SPEED_COLOR_STOPS.findIndex(([stop]) => speed <= stop);
   if (upper === 0) return SPEED_COLOR_STOPS[0][1];
@@ -220,33 +241,59 @@ export const segmentSpeedColor = (
 const formatMiles = (meters: number): string => `${(meters / METERS_PER_MILE).toFixed(2)} mi`;
 
 /**
- * "0.19 mi · 42s" -- the two numbers the segment's speed is computed from: the running length
- * and median running time, or for an older file, the whole segment and its arrival-to-arrival
- * time. Shared by leaderboard rows and map features; undefined for a segment too short to time,
- * and for files published before the pipeline started writing them.
+ * The segment's median arrival-to-arrival time. Archives from before dwell had its own layer
+ * carry it; newer ones carry only the speed, which is the whole segment over it, so it's worked
+ * back out from that.
+ */
+const arrivalTimeSeconds = (
+  entry: Pick<BusSpeedSegmentLeaderboardEntry, 'segment_length_m' | 'p50_total_time_seconds'> &
+    Pick<BusSpeedSegmentProperties, 'p50_speed_mph'>
+): number | undefined => {
+  if (entry.p50_total_time_seconds != null) return entry.p50_total_time_seconds;
+  if (entry.segment_length_m == null || !entry.p50_speed_mph) return undefined;
+  return Math.round(
+    (entry.segment_length_m / METERS_PER_MILE / entry.p50_speed_mph) * SECONDS_PER_HOUR
+  );
+};
+
+/**
+ * "0.19 mi · 42s" -- the two numbers the segment's speed is computed from (see
+ * segmentSpeedMeasure): the running length and median running time, or the whole segment and its
+ * arrival-to-arrival time. Shared by leaderboard rows and map features; undefined for a segment
+ * without that speed, and for files published before the pipeline started writing them.
  */
 export const segmentDistanceAndTime = (
   entry: Pick<
     BusSpeedSegmentLeaderboardEntry,
-    'running_length_m' | 'p50_running_time_seconds' | 'segment_length_m' | 'p50_total_time_seconds'
-  >
+    | 'running_length_m'
+    | 'p50_running_time_seconds'
+    | 'p50_running_speed_mph'
+    | 'segment_length_m'
+    | 'p50_total_time_seconds'
+  > &
+    Pick<BusSpeedSegmentProperties, 'p50_speed_mph'>,
+  measure?: SpeedMeasure
 ): string | undefined => {
   const [meters, seconds] =
-    entry.p50_running_time_seconds != null
+    segmentSpeedMeasure(entry, measure) === 'running'
       ? [entry.running_length_m, entry.p50_running_time_seconds]
-      : [entry.segment_length_m, entry.p50_total_time_seconds];
+      : [entry.segment_length_m, arrivalTimeSeconds(entry)];
   if (meters == null || seconds == null) return undefined;
   return `${formatMiles(meters)} · ${getFormattedTimeString(seconds)}`;
 };
 
 /**
  * Why a segment has no speed, for its popup: almost always that its stops are too close together
- * to time, as LAMP's times leave out about 90m around them.
+ * to time running speed, as LAMP's times leave out about 90m around them. Arrival to arrival
+ * times every segment, so there it's too few trips.
  */
 export const noSpeedReason = (
-  segment: Pick<BusSpeedSegmentProperties, 'segment_length_m'>
+  segment: Pick<BusSpeedSegmentProperties, 'segment_length_m'>,
+  measure?: SpeedMeasure
 ): string =>
-  segment.segment_length_m != null && segment.segment_length_m < MIN_RUNNING_SPEED_SEGMENT_M
+  measure !== 'arrival' &&
+  segment.segment_length_m != null &&
+  segment.segment_length_m < MIN_RUNNING_SPEED_SEGMENT_M
     ? `Stops ${formatMiles(segment.segment_length_m)} apart, too close together to time.`
     : 'Too few trips with usable times to give a speed.';
 
@@ -307,18 +354,26 @@ export const formatSegmentDelay = (
 };
 
 /**
- * "2.1-9.0 mph" -- the speeds eight in ten trips fell between, slowest first: enough to tell a
- * section that's always slow from one a few trips hold up. Undefined for tiles published without
- * them, and for a segment with too few trips to say.
+ * "2.1-9.0 mph" -- the speeds eight in ten trips fell between, slowest first, of the speed
+ * segmentSpeedMeasure picks: enough to tell a section that's always slow from one a few trips
+ * hold up. Undefined for tiles published without them, and for a segment with too few trips to
+ * say. Never for arrival to arrival where the archive also has running speeds, as the pipeline
+ * leaves that range out of those tiles.
  */
 export const segmentSpeedRange = (
   segment: Pick<
     BusSpeedSegmentProperties,
-    'p10_running_speed_mph' | 'p90_running_speed_mph' | 'p10_speed_mph' | 'p90_speed_mph'
-  >
+    | 'p50_running_speed_mph'
+    | 'p10_running_speed_mph'
+    | 'p90_running_speed_mph'
+    | 'p10_speed_mph'
+    | 'p90_speed_mph'
+  >,
+  measure?: SpeedMeasure
 ): string | undefined => {
-  const fastest = segment.p10_running_speed_mph ?? segment.p10_speed_mph;
-  const slowest = segment.p90_running_speed_mph ?? segment.p90_speed_mph;
+  const running = segmentSpeedMeasure(segment, measure) === 'running';
+  const fastest = running ? segment.p10_running_speed_mph : segment.p10_speed_mph;
+  const slowest = running ? segment.p90_running_speed_mph : segment.p90_speed_mph;
   if (fastest == null || slowest == null) return undefined;
   return `${formatSpeed(slowest)}–${formatSpeed(fastest)} mph`;
 };

@@ -11,6 +11,7 @@ import type {
   LeaderboardViewMode,
   Period,
   SegmentColorBy,
+  SpeedMeasure,
   TerminalSection,
   TimeBand,
 } from './types';
@@ -83,6 +84,17 @@ export const DAY_TYPES: { key: DayType; label: string }[] = [
 ];
 
 export const DEFAULT_DAY_TYPE: DayType = 'business_day';
+
+/**
+ * The two speeds the map can draw (see SpeedMeasure). Running speed leads: the time-at-stop dots
+ * show what it leaves out. Only archives that carry both offer the choice (see offersSpeedChoice).
+ */
+export const SPEED_MEASURES: { key: SpeedMeasure; label: string }[] = [
+  { key: 'running', label: 'Running' },
+  { key: 'arrival', label: 'Incl. stops' },
+];
+
+export const DEFAULT_SPEED_MEASURE: SpeedMeasure = 'running';
 
 /**
  * Speed ramp in mph, low (slow) to high. Red-yellow-blue rather than red-green so it stays

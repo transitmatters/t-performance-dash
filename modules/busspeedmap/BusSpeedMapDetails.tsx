@@ -31,6 +31,7 @@ import {
   useDirectionAndDays,
   useRouteId,
   useShownPeriod,
+  useSpeedMeasureChoice,
   useTimeBand,
 } from './useBusSpeedParams';
 
@@ -54,6 +55,10 @@ export function BusSpeedMapDetails() {
   const colorBy = useColorBy();
   const { data: hasFreeFlow } = useBusSpeedSegmentsHasFreeFlow(pmtilesUrl);
   const shownColorBy = hasFreeFlow ? colorBy.value : 'speed';
+  const { measure, choice: speedChoice, onArchiveFields } = useSpeedMeasureChoice(pmtilesUrl);
+  // Delay is running time against light traffic, so while it's shown the map and its popups read
+  // running speed, and the choice of speed is put away until the map is back on speed.
+  const shownMeasure = shownColorBy === 'delay' && measure ? 'running' : measure;
 
   const band = TIME_BANDS.find(({ key }) => key === timeBand);
   const directionAndDays = useDirectionAndDays();
@@ -95,12 +100,16 @@ export function BusSpeedMapDetails() {
               // Narrowed to one route of a combined route like SL4/SL5 by the header's Route filter.
               routeFilter={routeId === ALL_ROUTES ? busRoute : routeId}
               colorBy={shownColorBy}
+              speedMeasure={shownMeasure}
+              onArchiveFields={onArchiveFields}
             />
           </ErrorBoundary>
         </div>
         {/* Only with a map to read it against, not under "No data available". */}
         <BusSpeedLegend
           hasDwells={typeof dwellsUrl === 'string'}
+          measure={shownMeasure}
+          speedChoice={shownColorBy === 'delay' ? undefined : speedChoice}
           colorBy={shownColorBy}
           colorByChoice={hasFreeFlow ? colorBy : undefined}
         />
