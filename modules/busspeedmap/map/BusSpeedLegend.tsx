@@ -11,7 +11,7 @@ import {
   NO_SPEED_COLOR,
   SPEED_COLOR_STOPS,
 } from '../constants';
-import type { SegmentColorBy } from '../types';
+import type { SegmentColorBy, SpeedMeasure } from '../types';
 import { formatDwell } from '../utils';
 
 interface BusSpeedLegendProps {
@@ -20,6 +20,17 @@ interface BusSpeedLegendProps {
    * before it have arrival-to-arrival speeds with the time at stops counted in.
    */
   hasDwells: boolean;
+  /** The speed the map draws, set only for an archive carrying both (see segmentSpeedMeasure). */
+  measure?: SpeedMeasure;
+  /**
+   * The choice between the two speeds, where the archive has both and the map shows speed. Leads
+   * the row, after colorByChoice.
+   */
+  speedChoice?: {
+    value: SpeedMeasure;
+    setValue: (value: SpeedMeasure) => void;
+    options: [SpeedMeasure, string][];
+  };
   /** What the map colors segments by: delay only for an archive with free-flow times. */
   colorBy?: SegmentColorBy;
   /** The choice between speed and delay, where the archive has both. Leads the row. */
@@ -42,26 +53,32 @@ const ITEM = 'flex items-center gap-1.5';
 
 /**
  * The ramp's label is load-bearing. A running speed leaves out the time at stops, which on the MBTA
- * is a large share of a trip, so read as door-to-door speed it looks too fast; an older archive's
- * arrival-to-arrival speed counts it, so read as driving speed it looks too slow. It says which.
+ * is a large share of a trip, so read as door-to-door speed it looks too fast; an arrival-to-arrival
+ * speed counts it, so read as driving speed it looks too slow. It says which.
  */
 export const BusSpeedLegend = ({
   hasDwells,
+  measure,
+  speedChoice,
   colorBy = 'speed',
   colorByChoice,
 }: BusSpeedLegendProps) => {
   const isDelay = colorBy === 'delay';
+  const isRunning = hasDwells && measure !== 'arrival';
   const stops = isDelay ? LEGEND_DELAY_STOPS : SPEED_COLOR_STOPS;
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-600 dark:text-stone-400">
       {colorByChoice && (
         <ToggleControl variant="toggle" {...colorByChoice} onChange={colorByChoice.setValue} />
       )}
+      {speedChoice && (
+        <ToggleControl variant="toggle" {...speedChoice} onChange={speedChoice.setValue} />
+      )}
       <div className="flex items-center gap-2">
         <span>
           {isDelay
             ? 'Time vs light traffic'
-            : hasDwells
+            : isRunning
               ? 'Running speed, mph'
               : 'Speed incl. time at stops, mph'}
         </span>
@@ -77,7 +94,7 @@ export const BusSpeedLegend = ({
           ))}
         </div>
       </div>
-      {hasDwells && (
+      {isRunning && (
         <span className={ITEM}>
           <span
             aria-hidden
@@ -122,10 +139,13 @@ export const BusSpeedLegend = ({
           <p>
             {isDelay
               ? `How long the median trip took between stops, against the same stretch in light traffic: trips ${FREE_FLOW_HOURS}. Counts any hold-up between stops, from traffic and signals alike, but not time spent at stops.`
-              : hasDwells
+              : isRunning
                 ? 'Median speed between stops, from pulling away to pulling in. Time spent at stops is left out, and drawn as dots once zoomed in.'
                 : 'Median speed from stop to stop, including time spent waiting at the stop — what a rider on board experiences.'}
           </p>
+          {hasDwells && !isRunning && (
+            <p>Zoomed in, dots show how much of that is time at each stop.</p>
+          )}
           <p>
             Zoomed in, dashes mark the first and last sections of most trips, which read differently
             from the rest of a route.

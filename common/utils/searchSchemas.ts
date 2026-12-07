@@ -111,6 +111,8 @@ const busSpeedSearch = (search: RawSearch) => ({
   routeId: str(search.routeId),
   rank: str(search.rank),
   rankView: str(search.rankView),
+  /** The speed map's speed: running, or `arrival` to count the time at stops. */
+  speed: str(search.speed),
   /** What the speed map colors segments by: speed, or `delay` against light traffic. */
   colorBy: str(search.colorBy),
 });

@@ -8,7 +8,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { pickBy } from '@lodash-utils';
 import type { Page, PageMetadata } from '../../common/constants/pages';
-import { ALL_PAGES, LINE_PAGES } from '../../common/constants/pages';
+import { ALL_PAGES, BUS_SYSTEM_PAGES, LINE_PAGES } from '../../common/constants/pages';
 import { FERRY_DEFAULTS } from '../../common/state/defaults/dateDefaults';
 import type { Line } from '../../common/types/lines';
 import type { QueryParams, Route } from '../../common/types/router';
@@ -53,6 +53,31 @@ export const lineIcon = (line: Line): IconDefinition => {
 /** The pages a line supports, in the same order for every mode. */
 export const pagesForLine = (line: Line): PageMetadata[] =>
   LINE_PAGES.filter((page) => page.lines.includes(line));
+
+export interface NavPageGroup {
+  /** Shown above the group when a line's pages split into more than one. */
+  label?: string;
+  pages: PageMetadata[];
+}
+
+/**
+ * A line's pages as the sidebar groups them. Bus splits pages about one route from pages that
+ * cover every bus at once, so the route picker's scope is clear from the nav alone.
+ */
+export const navGroupsForLine = (line: Line, route: Route): NavPageGroup[] => {
+  const pages = pagesForLine(line);
+  if (line === 'line-bus') {
+    const busRoute = route.query.busRoute ?? DEFAULT_ROUTE_FOR_LINE[line];
+    return [
+      {
+        label: `Route ${busRoute}`,
+        pages: pages.filter((page) => !BUS_SYSTEM_PAGES.includes(page)),
+      },
+      { label: 'All buses', pages: pages.filter((page) => BUS_SYSTEM_PAGES.includes(page)) },
+    ];
+  }
+  return [{ pages }];
+};
 
 const FERRY_ENTRY_PATH = '/ferry/trips/single/';
 const RIDE_ENTRY_PATH = '/the-ride/ridership/';
