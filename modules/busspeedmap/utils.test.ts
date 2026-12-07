@@ -25,6 +25,7 @@ import {
   inProgressThrough,
   isPeriodInProgress,
   isPooledSegment,
+  leaderboardScale,
   noSpeedReason,
   periodEnd,
   periodLabel,
@@ -33,6 +34,7 @@ import {
   poolSystemWide,
   rankAndSetAside,
   rankLeaderboard,
+  ranksAheadOfSystem,
   segmentDistanceAndTime,
   segmentDwell,
   segmentSpeed,
@@ -537,6 +539,31 @@ describe('system-wide figure', () => {
   it("has no figure where the metric doesn't", () => {
     const pooled = poolSystemWide([route('1', 12)], grouped, DATE);
     expect(systemWideFigure(pooled, BATTERY)).toBeUndefined();
+  });
+});
+
+describe('leaderboard bars', () => {
+  const ranked = (...values: number[]) =>
+    values.map((value, index) => ({ route: String(index), value, isFrequentRoute: false }));
+
+  it('scales to the largest figure shown, system figure included', () => {
+    expect(leaderboardScale(ranked(4, 8), 10)).toEqual({ max: 10, system: 10 });
+    expect(leaderboardScale(ranked(4, 12), 10)).toEqual({ max: 12, system: 10 });
+    expect(leaderboardScale(ranked(4, 12), undefined)).toEqual({ max: 12, system: undefined });
+  });
+
+  it('has no scale when nothing is above zero', () => {
+    expect(leaderboardScale(ranked(0, 0), 0)).toBeUndefined();
+  });
+
+  it('marks the routes ahead of the system figure, whichever end the list starts from', () => {
+    // Slowest first: slower than the system is ahead.
+    expect(ranksAheadOfSystem(7, 10, SPEED)).toBe(true);
+    expect(ranksAheadOfSystem(12, 10, SPEED)).toBe(false);
+    // Most dropped first: more than the system is ahead.
+    expect(ranksAheadOfSystem(2, 1, DROPPED)).toBe(true);
+    expect(ranksAheadOfSystem(1, 1, DROPPED)).toBe(false);
+    expect(ranksAheadOfSystem(2, undefined, DROPPED)).toBe(false);
   });
 });
 
