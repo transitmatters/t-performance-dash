@@ -3,7 +3,9 @@ import { useOption } from '../../common/hooks/useChartToggle';
 import { getBusSpeedMapRouteHref, usePageRoute } from '../../common/utils/router';
 import {
   ALL_ROUTES,
+  COLOR_BY_OPTIONS,
   DAY_TYPES,
+  DEFAULT_COLOR_BY,
   DEFAULT_DAY_TYPE,
   DEFAULT_DIRECTION,
   DEFAULT_LEADERBOARD_METRIC,
@@ -22,6 +24,7 @@ import type {
   LeaderboardMetric,
   LeaderboardViewMode,
   Period,
+  SegmentColorBy,
   TimeBand,
 } from './types';
 import { directionAndDaysLabel, periodLabel } from './utils';
@@ -37,6 +40,7 @@ const DAY_TYPE_OPTIONS = options(DAY_TYPES);
 const DIRECTION_OPTIONS = options(DIRECTIONS);
 const METRIC_OPTIONS = options(LEADERBOARD_METRICS);
 const VIEW_MODE_OPTIONS = options(LEADERBOARD_VIEW_MODES);
+const COLOR_BY_OPTION_LIST = options(COLOR_BY_OPTIONS);
 const TIME_BAND_OPTIONS: [TimeBand, string][] = TIME_BANDS.map(({ key, label, hours }) => [
   key,
   key === 'all_day' ? label : `${label} · ${hours}`,
@@ -50,6 +54,10 @@ export const useTimeBand = () => useOption<TimeBand>(DEFAULT_TIME_BAND, TIME_BAN
 
 export const useDirection = () =>
   useOption<DirectionFilter>(DEFAULT_DIRECTION, DIRECTION_OPTIONS, 'direction');
+
+/** What the speed map colors segments by, where the archive has free-flow times for delay. */
+export const useColorBy = () =>
+  useOption<SegmentColorBy>(DEFAULT_COLOR_BY, COLOR_BY_OPTION_LIST, 'colorBy');
 
 /** The speed map's direction and days in words, as "Outbound · Weekdays" (see directionAndDaysLabel). */
 export const useDirectionAndDays = () => {
