@@ -79,7 +79,6 @@ rounded:
   sm: '6px'
   md: '8px'
   lg: '10px'
-  xl: '14px'
   full: '9999px'
 spacing:
   card-sm: '12px'
@@ -118,7 +117,7 @@ components:
   card:
     backgroundColor: '{colors.card-white}'
     textColor: '{colors.ink}'
-    rounded: '{rounded.xl}'
+    rounded: '{rounded.md}'
     padding: '{spacing.card}'
   badge:
     rounded: '{rounded.md}'
@@ -242,7 +241,7 @@ The system is flat and ring-defined. Cards sit directly on Stone Ground with no 
 
 ## Shapes
 
-Corners are gently rounded from a single `--radius` of 10px, which scales out to the steps in the frontmatter: 6px for small controls, 8px for badges and xs buttons, 10px for buttons, inputs, popovers, and the tab track, and 14px for cards. Circles are reserved for meaning: route bullets, status nodes, and legend dots. A circle in this system is always a stop on a line or a line's identity, so don't use one for decoration or avatars.
+Corners are slightly rounded from a single `--radius` of 10px, which steps down to the sizes in the frontmatter: 6px for insets inside a card (a stat strip, a map, a code block, a notice), 8px for cards, callouts, badges, `sm` and `xs` buttons and toggles, and rows in a menu or palette, and 10px for default buttons, inputs, selects, popovers, dialogs, sheets, and the tab track. Nothing is rounder than 10px: skip `rounded-xl` and up, including the shadcn defaults that use them, and don't make pill buttons. An inset surface is always squarer than the surface around it. Controls keep their own size's radius wherever they sit, so a default button inside a card stays 10px. Circles are reserved for meaning: route bullets, status nodes, and legend dots. A circle in this system is always a stop on a line or a line's identity, so don't use one for decoration or avatars.
 
 Borders are hairlines: 1px in Hairline, or a 10% ink ring on raised surfaces. The status nodes are the one place where border style carries meaning. A solid 3px ring means room to grow, a dashed 2px ring means needs work, and a faint ring with a 45° hatch means not enough data.
 
@@ -267,7 +266,7 @@ Quiet and compact, built for a dense tool.
 
 ### Cards / Containers
 
-- **Corner Style:** 14px.
+- **Corner Style:** 8px (`rounded-md`), and 6px for an inset inside one.
 - **Background:** Card White on Stone Ground.
 - **Shadow Strategy:** None. A 1px ring of 10% ink (see Elevation & Depth).
 - **Internal Padding:** 16px (12px in the `sm` size). The chart card (`Widget`) adds the same value horizontally, so children line up without their own padding.
@@ -332,5 +331,6 @@ A small filled circle (10 / 14 / 16px) in the line's color. It identifies a line
 - **Don't** use Signal Brick for errors, alerts, or the Red Line.
 - **Don't** show more than one line's color as a page-wide accent.
 - **Don't** use circles decoratively. Circles mean stops and lines here.
+- **Don't** round anything past 10px. Cards and small controls are 8px, default controls and overlays 10px, and insets 6px.
 - **Don't** add shadows to in-flow cards.
 - **Don't** add motion that ignores `prefers-reduced-motion`, or animate a value in a way that moves it under the reader.
