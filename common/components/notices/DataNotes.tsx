@@ -17,7 +17,7 @@ export const DataNotes = ({ title = 'About this data', children }: DataNotesProp
   <Accordion
     type="single"
     collapsible
-    className="rounded-xl bg-card px-4 ring-1 ring-foreground/10"
+    className="rounded-md bg-card px-4 ring-1 ring-foreground/10"
   >
     <AccordionItem value="about-this-data">
       <AccordionTrigger className="text-muted-foreground">

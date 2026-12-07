@@ -111,6 +111,8 @@ const busSpeedSearch = (search: RawSearch) => ({
   routeId: str(search.routeId),
   rank: str(search.rank),
   rankView: str(search.rankView),
+  /** What the speed map colors segments by: speed, or `delay` against light traffic. */
+  colorBy: str(search.colorBy),
 });
 
 export const validateLineSearch = (search: RawSearch) => ({
