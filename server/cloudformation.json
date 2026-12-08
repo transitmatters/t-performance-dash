@@ -373,7 +373,7 @@
           ],
           "PriceClass": "PriceClass_100",
           "ViewerCertificate": {
-            "MinimumProtocolVersion": "TLSv1.2_2018",
+            "MinimumProtocolVersion": "TLSv1.2_2021",
             "AcmCertificateArn": { "Ref": "TMFrontendCertArn" },
             "SslSupportMethod": "sni-only"
           }
