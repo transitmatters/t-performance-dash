@@ -288,7 +288,9 @@ def _parse_events(csv_text: str, fix_dst_eve=False, event_types=None):
         monthly rapid transit archive needs this. (Default value = False)
       event_types: Event types to keep, or None for all. (Default value = None)
     """
-    rows = csv.DictReader(csv_text.splitlines())
+    # The MBTA's 2025+ monthly files have some events (mostly non-revenue trips) with no time, which
+    # can't be parsed or paired; skip them rather than fail the whole request.
+    rows = (row for row in csv.DictReader(csv_text.splitlines()) if row["event_time"])
     if fix_dst_eve:
         rows = map(_fix_dst_eve_prediction, rows)
     if event_types is not None:
