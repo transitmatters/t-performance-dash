@@ -109,6 +109,13 @@ describe('parseRoutePath', () => {
     expect(parseRoutePath('/bus/').page).toBe('overview');
     expect(parseRoutePath('/commuter-rail').page).toBe('overview');
   });
+
+  it('reads only / and /system/ as Home', () => {
+    expect(parseRoutePath('/').page).toBe('landing');
+    expect(parseRoutePath('/system/').page).toBe('landing');
+    expect(parseRoutePath('/opensource/').page).toBeUndefined();
+    expect(parseRoutePath('/opensource').page).toBeUndefined();
+  });
 });
 
 describe('stripForeignRouteParams', () => {
