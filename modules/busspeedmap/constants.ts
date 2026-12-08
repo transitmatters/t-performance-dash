@@ -323,8 +323,8 @@ const averageDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboar
     : undefined;
 
 /**
- * The Rank by options on the route leaderboard. Speed leads and is the default, as the page
- * was a speed leaderboard first.
+ * The Rank by tabs on the route leaderboard, in their order. Speed leads and is the default, as
+ * the page was a speed leaderboard first; the measures of service come next, and the fleet last.
  */
 export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
   {
@@ -356,18 +356,6 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
       'Time around each stop, so slow traffic near a stop counts as well as time with the doors ' +
       "open. Each trip's first stop is left out, and so are routes serving fewer than " +
       `${MIN_DWELL_STOPS_PER_DAY} stops a day.`,
-  },
-  {
-    key: 'battery',
-    label: 'Battery-electric',
-    title: 'Most battery-electric trips',
-    rankedBy: 'Ranked by share of trips on battery-electric buses',
-    // Battery buses run on only a handful of routes, so the rest (0%, or no fleet data) are left
-    // off rather than listed as a long tie for last.
-    value: (entry) => (entry.pct_battery_trips ? entry.pct_battery_trips : undefined),
-    format: formatPercent,
-    order: 'descending',
-    emptyMessage: 'No battery-electric buses ran on these routes in this period.',
   },
   {
     key: 'bunched',
@@ -425,6 +413,18 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
         'Few of these routes’ trips with no recorded stops have an MBTA waiver, so some may be ' +
         'buses that ran without tracking. They aren’t ranked with the others.',
     },
+  },
+  {
+    key: 'battery',
+    label: 'Battery-electric',
+    title: 'Most battery-electric trips',
+    rankedBy: 'Ranked by share of trips on battery-electric buses',
+    // Battery buses run on only a handful of routes, so the rest (0%, or no fleet data) are left
+    // off rather than listed as a long tie for last.
+    value: (entry) => (entry.pct_battery_trips ? entry.pct_battery_trips : undefined),
+    format: formatPercent,
+    order: 'descending',
+    emptyMessage: 'No battery-electric buses ran on these routes in this period.',
   },
 ];
 
