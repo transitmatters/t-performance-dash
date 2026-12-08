@@ -367,6 +367,18 @@ def test_range_keeps_only_requested_event_types(fake_s3):
     assert [r["event_type"] for r in rows] == ["DEP"]
 
 
+def test_events_without_a_time_are_skipped(fake_s3):
+    files, _ = fake_s3
+    files[MONTHLY_KEY] = _csv(
+        "2025-03-12,Red,NONREV-1,0,70061,ARR,,1701",
+        "2025-03-12,Red,t1,0,70061,DEP,2025-03-12 05:01:50,1854",
+    )
+
+    rows = s3.download_events(date(2025, 3, 12), date(2025, 3, 12), ["70061"])
+
+    assert [r["trip_id"] for r in rows] == ["t1"]
+
+
 def test_rows_keep_only_the_fields_metrics_read(fake_s3):
     files, _ = fake_s3
     files[MONTHLY_KEY] = _csv("2025-03-12,Red,t1,0,70061,DEP,2025-03-12 05:01:50,1854")
