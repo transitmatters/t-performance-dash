@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { hrefToString } from '../../common/components/general/Link';
+import { hrefToString, isExternal } from '../../common/components/general/Link';
 import { useSidebar } from '../../common/components/ui/sidebar';
 import { useThemeStore } from '../../common/state/themeStore';
 import type { Command } from './commandIndex';
@@ -32,7 +32,10 @@ export const useRunCommand = () => {
       const href = resolve(target);
       if (!href) return;
       if (isMobile) setOpenMobile(false);
-      void navigate({ href: hrefToString(href) });
+      const url = hrefToString(href);
+      // Off-site links, like Donate, leave the app the way the footer's do.
+      if (isExternal(url)) window.location.assign(url);
+      else void navigate({ href: url });
     },
     [
       setOpen,

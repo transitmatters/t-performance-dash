@@ -24,8 +24,9 @@ export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => 
         anyone can read the code, check how a number is calculated, or suggest a fix.
       </p>
       <p className="text-sm text-muted-foreground sm:text-base">
-        It's also built on the {packageCount.toLocaleString()} open source projects listed below.
-        We're grateful to every maintainer and contributor behind them.
+        Its data comes from the MBTA and MassDOT, and it's built on the{' '}
+        {packageCount.toLocaleString()} open source projects listed below. We're grateful to
+        everyone behind them.
       </p>
     </div>
     <div className="flex flex-col gap-2 sm:flex-row">

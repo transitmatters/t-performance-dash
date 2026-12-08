@@ -9,7 +9,7 @@ export type Href = string | { pathname: string; query?: SearchObject };
 export const hrefToString = (href: Href) =>
   typeof href === 'string' ? href : `${href.pathname}${stringifySearch(href.query ?? {})}`;
 
-const isExternal = (href: string) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(href);
+export const isExternal = (href: string) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(href);
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   href: Href;

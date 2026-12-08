@@ -81,7 +81,7 @@ describe('og cards', () => {
       heading: 'Data Dashboard',
       subheading: 'MBTA subway, bus and commuter rail performance',
     });
-    expect(getOgCard('/opensource/')).toMatchObject({ heading: 'Open Source', subheading: null });
+    expect(getOgCard('/opensource/')).toMatchObject({ heading: 'Attributions', subheading: null });
   });
 
   it("paints each line's card in that line's color", () => {
