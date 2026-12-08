@@ -210,7 +210,7 @@ const moveCard = (element: HTMLDivElement, { left, top }: Rect) => {
   element.style.top = `${top}px`;
   // Glide between points, but not in from the corner on first show
   if (!('placed' in element.dataset)) {
-    void element.offsetWidth;
+    element.getBoundingClientRect();
     element.dataset.placed = '';
   }
 };

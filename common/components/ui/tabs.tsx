@@ -64,7 +64,7 @@ function TabsList({
       pill.style.transition = 'none';
       pill.style.transform = `translateX(${active.offsetLeft}px)`;
       pill.style.width = `${active.offsetWidth}px`;
-      void pill.offsetWidth;
+      pill.getBoundingClientRect(); // force layout so the snap applies before transitions return
       pill.style.transition = prevTransition;
     } else {
       pill.style.transform = `translateX(${active.offsetLeft}px)`;

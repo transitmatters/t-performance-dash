@@ -79,7 +79,7 @@ export const ButtonGroup: <T extends string, K extends string>(
         const prevTransition = pill.style.transition;
         pill.style.transition = 'none';
         placePill(pill, active);
-        void pill.offsetWidth;
+        pill.getBoundingClientRect(); // force layout so the snap applies before transitions return
         pill.style.transition = prevTransition;
       } else {
         placePill(pill, active);
