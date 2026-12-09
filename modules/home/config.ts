@@ -6,10 +6,8 @@ export type RowMode = 'subway' | 'commuterRail' | 'frequentBus' | 'bus' | 'ferry
 
 const SCHEDULED_SERVICE =
   'Scheduled trips per day (the 12-week median), compared with the most scheduled in any 12-week stretch at least 3 years ago.';
-const BUS_DELIVERED =
-  'Also shows the share of scheduled trips delivered over the last 4 complete weeks; a trip with no bus location data counts as missed.';
 const SUBWAY_DROPPED =
-  "Share of trips scheduled through each stop that no train stopped for, over the last 4 complete weeks. Each line takes its typical stop, so one stop missing a day's data can't move it. Trains the MBTA runs off schedule count in place of the trips they replace, and Green Line branches count only at stops their branch serves alone.";
+  "Share of scheduled trips that didn't run over the last 4 complete weeks, judged at a typical station on each line so a gap in one station's data can't skew it. Extra trains the MBTA adds count toward the trips they replace. Each Green Line branch is counted separately.";
 const BUS_DROPPED =
   "Share of scheduled trips with no bus location data at all over the last 4 complete weeks, the same estimate as the bus leaderboard's dropped trips. A bus whose tracker is off counts as dropped, so this can run a little high.";
 const RIDERSHIP_DEFINITION =
@@ -36,13 +34,12 @@ export const METRICS: Record<MetricId, MetricMethod> = {
     id: 'service',
     label: 'Scheduled service',
     summary:
-      "Trips per day compared with the line's busiest stretch at least 3 years ago, and how much of the schedule actually ran.",
+      'Scheduled trips per day compared with the most the line had scheduled at least 3 years ago.',
     definitions: {
-      subway:
-        "On the subway this counts trips that actually ran per day (the 12-week median), compared with the busiest 4-week stretch at least 3 years ago. Also shows trains run against trips scheduled at a typical stop over the last 4 complete weeks; extra trains can carry it past 100%. The line's Service page compares service hours instead, which read higher when trains run slow and lower when they beat a padded schedule.",
+      subway: SCHEDULED_SERVICE,
       commuterRail: SCHEDULED_SERVICE,
-      frequentBus: `${SCHEDULED_SERVICE} ${BUS_DELIVERED}`,
-      bus: `${SCHEDULED_SERVICE} ${BUS_DELIVERED}`,
+      frequentBus: SCHEDULED_SERVICE,
+      bus: SCHEDULED_SERVICE,
       ferry: SCHEDULED_SERVICE,
     },
   },
