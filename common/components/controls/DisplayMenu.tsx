@@ -1,23 +1,19 @@
 import classNames from 'classnames';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faSliders } from '@fortawesome/free-solid-svg-icons';
+import type { ChartOverlay } from '../../constants/pages';
 import { useDisplayOptions } from '../../state/displayStore';
 import { FOCUS_RING_ON_SURFACE } from '../../styles/general';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 
-/** View options that change how charts draw, not what data they show. Remembered per browser. */
-export const DisplayMenu = (pageOptions: {
-  withEvents: boolean;
-  withOtherShutdowns: boolean;
-  withSlowZones: boolean;
-}) => {
-  const options = useDisplayOptions(pageOptions);
+/** Context the page's charts can draw over their data. Remembered per browser. */
+export const DisplayMenu = ({ overlays }: { overlays: ChartOverlay[] }) => {
+  const options = useDisplayOptions(overlays);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -27,11 +23,10 @@ export const DisplayMenu = (pageOptions: {
         )}
       >
         <FontAwesomeIcon icon={faSliders} className="size-3.5" aria-hidden />
-        Display
+        Chart overlays
         <FontAwesomeIcon icon={faChevronDown} className="size-3 opacity-70" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>Show on charts</DropdownMenuLabel>
         {options.map(({ key, label, description, checked, setChecked }) => (
           <DropdownMenuCheckboxItem
             key={key}

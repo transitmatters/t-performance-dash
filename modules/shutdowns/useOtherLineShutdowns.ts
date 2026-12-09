@@ -11,7 +11,7 @@ import {
 
 /**
  * Shuttles and suspensions on the rest of the subway over the given dates, as bands for this
- * line's charts. Nothing is fetched until the reader turns them on in the Display menu.
+ * line's charts. Nothing is fetched until the reader turns them on in the Chart overlays menu.
  */
 export const useOtherLineShutdowns = (
   lineShort: LineShort | undefined,

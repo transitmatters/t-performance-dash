@@ -29,7 +29,12 @@ export const usePageControls = () => {
   const config = page ? ALL_PAGES[page] : undefined;
   const section = config?.dateStoreSection;
   const isTrips = section === 'singleTrips' || section === 'multiTrips';
-  const showEventsOption = section !== 'singleTrips';
+  // Other lines' shutdowns need a subway to compare against; slow zones need a subway trip.
+  const chartOverlays = (config?.chartOverlays ?? []).filter(
+    (overlay) =>
+      (overlay !== 'otherShutdowns' || otherShutdownLines(lineShort).length > 0) &&
+      (overlay !== 'slowZones' || isSlowZonesLine(lineShort))
+  );
 
   return {
     visible:
@@ -50,11 +55,7 @@ export const usePageControls = () => {
     // The Overview is fixed to the last month, so it has no date control.
     showDateControl: section !== 'overview' && (line !== undefined || section === 'system'),
     showPeriodDate: Boolean(config?.hasPeriodDate),
-    // Events mark dates on a range; a single day has none to mark.
-    showEventsOption,
-    // Only lines with a subway to compare against: rapid transit and Commuter Rail.
-    showOtherShutdownsOption: showEventsOption && otherShutdownLines(lineShort).length > 0,
-    // Slow zones are drawn under a subway trip's travel times over a range of dates.
-    showSlowZonesOption: section === 'multiTrips' && isSlowZonesLine(lineShort),
+    /** The overlays this page's charts can draw for this line, in menu order. */
+    chartOverlays,
   };
 };

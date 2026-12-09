@@ -48,6 +48,12 @@ export type DateStoreSection =
   | 'multiTrips'
   | 'system';
 
+/** What a page's charts can draw over their data, offered in its Chart overlays menu. */
+export type ChartOverlay = 'events' | 'otherShutdowns' | 'slowZones' | 'weather' | 'temperature';
+
+/** Line pages whose date-range charts mark major events and other lines' shutdowns. */
+const LINE_CHART_OVERLAYS: ChartOverlay[] = ['events', 'otherShutdowns'];
+
 export type PageMetadata = {
   key: string;
   path: string;
@@ -65,6 +71,8 @@ export type PageMetadata = {
   defaultBusRoute?: BusRoute;
   dateStoreSection: DateStoreSection;
   title?: string;
+  /** Overlays this page's charts can draw. Without any, the page has no Chart overlays menu. */
+  chartOverlays?: ChartOverlay[];
 };
 
 export type PageMap = {
@@ -98,6 +106,7 @@ export const ALL_PAGES: PageMap = {
     icon: faMapLocationDot,
     hasStationStore: true,
     dateStoreSection: 'singleTrips',
+    chartOverlays: ['weather', 'temperature'],
   },
   multiTrips: {
     key: 'multiTrips',
@@ -117,6 +126,7 @@ export const ALL_PAGES: PageMap = {
     icon: faCalendarDays,
     dateStoreSection: 'multiTrips',
     hasStationStore: true,
+    chartOverlays: ['events', 'otherShutdowns', 'slowZones', 'weather', 'temperature'],
   },
   overview: {
     key: 'overview',
@@ -142,6 +152,7 @@ export const ALL_PAGES: PageMap = {
     lines: ['line-red', 'line-orange', 'line-blue', 'line-green', 'line-mattapan', 'line-bus'],
     icon: faGaugeHigh,
     dateStoreSection: 'line',
+    chartOverlays: LINE_CHART_OVERLAYS,
   },
   fleet: {
     key: 'fleet',
@@ -152,6 +163,7 @@ export const ALL_PAGES: PageMap = {
     lines: ['line-red', 'line-orange', 'line-green', 'line-bus', 'line-commuter-rail'],
     icon: faTrain,
     dateStoreSection: 'line',
+    chartOverlays: LINE_CHART_OVERLAYS,
   },
   predictions: {
     key: 'predictions',
@@ -176,6 +188,7 @@ export const ALL_PAGES: PageMap = {
     ],
     dateStoreSection: 'line',
     icon: faClockFour,
+    chartOverlays: LINE_CHART_OVERLAYS,
   },
   delays: {
     key: 'delays',
@@ -192,6 +205,7 @@ export const ALL_PAGES: PageMap = {
     ],
     icon: faCalendarXmark,
     dateStoreSection: 'line',
+    chartOverlays: LINE_CHART_OVERLAYS,
   },
   slowzones: {
     key: 'slowzones',
@@ -200,6 +214,7 @@ export const ALL_PAGES: PageMap = {
     lines: ['line-red', 'line-blue', 'line-orange', 'line-green', 'line-mattapan'],
     icon: faWarning,
     dateStoreSection: 'line',
+    chartOverlays: LINE_CHART_OVERLAYS,
   },
   systemSlowzones: {
     key: 'systemSlowzones',
@@ -208,6 +223,7 @@ export const ALL_PAGES: PageMap = {
     lines: [],
     icon: faWarning,
     dateStoreSection: 'system',
+    chartOverlays: ['events'],
   },
   systemServiceAndRidership: {
     key: 'systemServiceAndRidership',
@@ -233,6 +249,7 @@ export const ALL_PAGES: PageMap = {
     ],
     icon: faUsers,
     dateStoreSection: 'line',
+    chartOverlays: LINE_CHART_OVERLAYS,
   },
   reliability: {
     key: 'reliability',

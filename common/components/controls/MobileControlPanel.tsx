@@ -56,18 +56,12 @@ export const MobileControlPanel = () => {
     showTripControls,
     showDateControl,
     showPeriodDate,
-    showEventsOption,
-    showOtherShutdownsOption,
-    showSlowZonesOption,
+    chartOverlays,
   } = usePageControls();
   const { presetName, dates } = useDateSummary(queryType);
   const periodDate = usePeriodDateLabel();
   const { lineName, pageTitle } = usePageHeading();
-  const displayOptions = useDisplayOptions({
-    withEvents: showEventsOption,
-    withOtherShutdowns: showOtherShutdownsOption,
-    withSlowZones: showSlowZonesOption,
-  });
+  const displayOptions = useDisplayOptions(chartOverlays);
   const stationProps =
     showTripControls && line ? { line, busRoute, crRoute, ferryRoute } : undefined;
 
@@ -125,19 +119,21 @@ export const MobileControlPanel = () => {
           <div className="flex flex-col gap-4 empty:hidden">
             <PageFilters />
           </div>
-          <LabeledControl label="Show on charts">
-            <div className="flex flex-col gap-3">
-              {displayOptions.map(({ key, label, checked, setChecked }) => (
-                <ToggleSwitch
-                  key={key}
-                  enabled={checked}
-                  setEnabled={setChecked}
-                  label={label}
-                  colorKey={colorKey}
-                />
-              ))}
-            </div>
-          </LabeledControl>
+          {displayOptions.length > 0 && (
+            <LabeledControl label="Chart overlays">
+              <div className="flex flex-col gap-3">
+                {displayOptions.map(({ key, label, checked, setChecked }) => (
+                  <ToggleSwitch
+                    key={key}
+                    enabled={checked}
+                    setEnabled={setChecked}
+                    label={label}
+                    colorKey={colorKey}
+                  />
+                ))}
+              </div>
+            </LabeledControl>
+          )}
         </div>
         <SheetFooter>
           <SheetClose className={classNames('h-11', lineButton)}>Done</SheetClose>

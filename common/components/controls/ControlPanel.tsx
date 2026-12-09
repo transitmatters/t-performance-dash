@@ -22,34 +22,25 @@ export const BandControls = () => {
   );
 };
 
-/** When and how, on the neutral bar: dates, page-wide filters, and display options. */
+/** When and how, on the neutral bar: dates, page-wide filters, and chart overlays. */
 export const BarControls = () => {
-  const {
-    queryType,
-    showTripControls,
-    showDateControl,
-    showPeriodDate,
-    showEventsOption,
-    showOtherShutdownsOption,
-    showSlowZonesOption,
-  } = usePageControls();
+  const { queryType, showTripControls, showDateControl, showPeriodDate, chartOverlays } =
+    usePageControls();
   return (
     <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-2 border-b border-stone-200 bg-white px-5 py-2 text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
       {showTripControls && <TripModeToggle />}
       {showDateControl &&
         (showPeriodDate ? <PeriodDateControl /> : <DateSelection type={queryType} />)}
-      {/* Filters and Display wrap as one, so Display is never left alone on a second row. */}
+      {/* Filters and overlays wrap as one, so the menu is never left alone on a second row. */}
       <div className="flex min-w-fit flex-1 flex-row items-center gap-x-3">
         <div className="flex flex-row flex-wrap items-center gap-x-5 gap-y-2 empty:hidden">
           <PageFilters />
         </div>
-        <div className="ml-auto">
-          <DisplayMenu
-            withEvents={showEventsOption}
-            withOtherShutdowns={showOtherShutdownsOption}
-            withSlowZones={showSlowZonesOption}
-          />
-        </div>
+        {chartOverlays.length > 0 && (
+          <div className="ml-auto">
+            <DisplayMenu overlays={chartOverlays} />
+          </div>
+        )}
       </div>
     </div>
   );
