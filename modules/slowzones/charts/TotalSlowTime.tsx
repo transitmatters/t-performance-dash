@@ -6,6 +6,8 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import duration from 'dayjs/plugin/duration';
 import { Line } from '@chartjs-components';
+import { Chart } from '@chartjs-utils';
+import type { LegendItem } from '@chartjs-utils';
 import { COLORS, LINE_COLORS } from '../../../common/constants/colors';
 import type { DayDelayTotals } from '../../../common/types/dataPoints';
 import type { LineShort, Line as TrainLine } from '../../../common/types/lines';
@@ -27,6 +29,22 @@ import { useOtherLineShutdowns } from '../../shutdowns';
 
 dayjs.extend(utc);
 dayjs.extend(duration);
+
+/** A dataset's line dash, as set in its config. */
+const getDatasetDash = (chart: Chart, index: number | undefined): number[] => {
+  const dataset = index === undefined ? undefined : chart.data.datasets[index];
+  const dash = dataset && 'borderDash' in dataset ? dataset.borderDash : undefined;
+  return Array.isArray(dash) ? dash.filter((n) => typeof n === 'number') : [];
+};
+
+/**
+ * Legend items drawn as short lines in each dataset's own dash. With `usePointStyle`, Chart.js
+ * styles the legend from the first point, which has no dash, so a dashed line reads as solid.
+ */
+const lineLegendLabels = (chart: Chart): LegendItem[] =>
+  Chart.defaults.plugins.legend.labels
+    .generateLabels(chart)
+    .map((item) => ({ ...item, lineDash: getDatasetDash(chart, item.datasetIndex), lineWidth: 2 }));
 
 interface TotalSlowTimeProps {
   // Data is always all data. We filter it by adjusting the X axis of the graph.
@@ -209,7 +227,13 @@ export const TotalSlowTime = ({
               legend: {
                 display: !isLinePage,
                 position: 'bottom',
-                labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 24 },
+                labels: {
+                  usePointStyle: true,
+                  pointStyle: 'line',
+                  // Long enough to show Mattapan's dash next to the solid Red Line
+                  pointStyleWidth: 24,
+                  generateLabels: lineLegendLabels,
+                },
               },
               annotation: {
                 annotations: [...getMajorEventAnnotations(events), ...otherShutdowns.annotations],

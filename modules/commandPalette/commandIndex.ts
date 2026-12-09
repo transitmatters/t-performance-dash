@@ -20,6 +20,7 @@ import {
 import type { Station } from '../../common/types/stations';
 import { isLine } from '../../common/utils/isLine';
 import { objectKeys } from '../../common/utils/objects';
+import { DONATE_LINK, FOOTER_LINKS } from '../navigation/footerLinks';
 import { LINE_ENTRY_PATHS, NAV_LINES, lineIcon, pagesForLine } from '../navigation/lineNav';
 
 export type RouteLine = 'line-bus' | 'line-commuter-rail' | 'line-ferry';
@@ -131,6 +132,21 @@ const systemCommands = (): Command[] => [
     extraTerms: ['system'],
   }),
 ];
+
+/** The footer's links, plus Donate. Off-site ones hint at where they go. */
+const footerCommands = (): Command[] =>
+  [...FOOTER_LINKS, DONATE_LINK].map((link) =>
+    command({
+      id: `footer:${link.name}`,
+      group: 'Pages',
+      label: link.name,
+      hint: link.href.startsWith('/') ? link.href : new URL(link.href).hostname,
+      icon: link.icon,
+      rank: 1,
+      target: { kind: 'href', href: link.href },
+      extraTerms: link.terms,
+    })
+  );
 
 const lineCommands = (): Command[] =>
   NAV_LINES.flatMap((line) => [
@@ -315,6 +331,7 @@ let index: Command[] | undefined;
 export const getCommandIndex = (): Command[] => {
   index ??= [
     ...systemCommands(),
+    ...footerCommands(),
     ...lineCommands(),
     ...routeCommands(),
     ...stationCommands(),

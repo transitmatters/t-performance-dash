@@ -20,6 +20,7 @@ import {
   BOSTON_CENTER,
   BUS_SPEED_STOPS_PATH,
   BUS_STOPS_SOURCE_LAYER,
+  DELAY_COLOR_STOPS,
   DWELL_COLOR,
   DWELL_DOTS_MINIMUM_ZOOM,
   DWELL_MINIMUM_ZOOM,
@@ -42,6 +43,8 @@ import type {
   DayType,
   DirectionFilter,
   Period,
+  SegmentColorBy,
+  SpeedMeasure,
   StationProperties,
   StopDwell,
   TimeBand,
@@ -63,6 +66,7 @@ import {
   isDwellProperties,
   isSegmentProperties,
   isStationProperties,
+  layerFieldNames,
 } from './featureProperties';
 import { findStopBounds } from './stopBounds';
 
@@ -158,16 +162,63 @@ const DWELLS_SOURCE_ID = 'bus-dwells';
 const DWELLS_LAYER_ID = 'bus-dwells';
 const DWELLS_HITBOX_LAYER_ID = 'bus-dwells-hitbox';
 
+const rampColor = (property: string): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['get', property],
+  ...SPEED_COLOR_STOPS.flat(),
+];
+
+/** One speed on the ramp, or no data for a segment without it. */
+const strictSpeedColor = (property: string): DataDrivenPropertyValueSpecification<string> => [
+  'case',
+  ['has', property],
+  rampColor(property),
+  NO_SPEED_COLOR,
+];
+
 /**
- * Running speed, or arrival to arrival in an archive from before there was one (see segmentSpeed
- * in utils.ts). A segment with neither is too short to time, and drawn as no data.
+ * For an archive carrying both speeds, the one picked and only that (see segmentSpeedMeasure in
+ * utils.ts). Both on the same ramp, so the two views compare segment for segment.
  */
-const speedColor: DataDrivenPropertyValueSpecification<string> = [
+const SPEED_COLORS: Record<SpeedMeasure, DataDrivenPropertyValueSpecification<string>> = {
+  running: strictSpeedColor('p50_running_speed_mph'),
+  arrival: strictSpeedColor('p50_speed_mph'),
+};
+
+/**
+ * For an archive with one speed, or until the map knows which it has: running speed, or arrival
+ * to arrival in an archive from before there was one. A segment with neither is too short to time,
+ * and drawn as no data.
+ */
+const ARCHIVE_SPEED_COLOR: DataDrivenPropertyValueSpecification<string> = [
   'case',
   ['has', 'p50_running_speed_mph'],
-  ['interpolate', ['linear'], ['get', 'p50_running_speed_mph'], ...SPEED_COLOR_STOPS.flat()],
+  rampColor('p50_running_speed_mph'),
   ['has', 'p50_speed_mph'],
-  ['interpolate', ['linear'], ['get', 'p50_speed_mph'], ...SPEED_COLOR_STOPS.flat()],
+  rampColor('p50_speed_mph'),
+  NO_SPEED_COLOR,
+];
+
+/**
+ * Median running time over free-flow running time (see segmentDelay in utils.ts). Only where there's
+ * a running speed: a segment too short to time has a few seconds of running time, which would make
+ * the ratio noise. Without a free-flow time, as on a route with no late-night service, it's no data.
+ */
+const delayColor: DataDrivenPropertyValueSpecification<string> = [
+  'case',
+  [
+    'all',
+    ['has', 'p50_running_speed_mph'],
+    ['has', 'p50_running_time_seconds'],
+    ['>', ['coalesce', ['get', 'free_flow_running_time_seconds'], 0], 0],
+  ],
+  [
+    'interpolate',
+    ['linear'],
+    ['/', ['get', 'p50_running_time_seconds'], ['get', 'free_flow_running_time_seconds']],
+    ...DELAY_COLOR_STOPS.flat(),
+  ],
   NO_SPEED_COLOR,
 ];
 
@@ -366,6 +417,11 @@ interface SegmentLayersOptions {
   haloBeforeId: string;
   /** Drawn between the lines and their hitbox. */
   extra?: ReactElement | false;
+  /**
+   * A speed colour (SPEED_COLORS or ARCHIVE_SPEED_COLOR) or delayColor, for the lines and the
+   * hovered one.
+   */
+  lineColor: DataDrivenPropertyValueSpecification<string>;
 }
 
 /**
@@ -383,6 +439,7 @@ const segmentLayers = ({
   dimmed,
   haloBeforeId,
   extra,
+  lineColor,
 }: SegmentLayersOptions): ReactElement[] => {
   const opacity = dimmed ? DIMMED_SEGMENT_OPACITY : 1;
   const shared = { ...(sourceLayer && { 'source-layer': sourceLayer }), ...zooms };
@@ -425,7 +482,7 @@ const segmentLayers = ({
       filter={filter}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{
-        'line-color': speedColor,
+        'line-color': lineColor,
         'line-width': lineWidth,
         'line-dasharray': lineDashes,
         'line-opacity': opacity,
@@ -442,7 +499,7 @@ const segmentLayers = ({
       filter={hoveredFilter ? ['all', filter, hoveredFilter] : NO_FEATURES}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{
-        'line-color': speedColor,
+        'line-color': lineColor,
         'line-width': hoveredLineWidth,
         'line-dasharray': lineDashes,
       }}
@@ -561,6 +618,15 @@ interface BusSpeedMapViewProps {
    * these straight from the clicked row. Requires routeFilter to also be set.
    */
   segmentStops?: SegmentStops;
+  /**
+   * The speed to draw, only for an archive carrying both, which the caller learns from
+   * onArchiveFields. Unset, each segment is drawn by the speed the archive has.
+   */
+  speedMeasure?: SpeedMeasure;
+  /** Hands back the properties the archive's segments can carry, once its metadata is read. */
+  onArchiveFields?: (pmtilesUrl: string, fields: string[]) => void;
+  /** Delay only for an archive with free-flow times (see useBusSpeedSegmentsHasFreeFlow). */
+  colorBy?: SegmentColorBy;
 }
 
 export const BusSpeedMapView = ({
@@ -572,6 +638,9 @@ export const BusSpeedMapView = ({
   direction,
   routeFilter,
   segmentStops,
+  speedMeasure,
+  onArchiveFields,
+  colorBy = 'speed',
 }: BusSpeedMapViewProps) => {
   const [hovered, setHovered] = useState<Hovered | undefined>();
   // The arrow layer only mounts once its image exists: maplibre drops a symbol whose icon is
@@ -629,6 +698,23 @@ export const BusSpeedMapView = ({
   const [segmentLayersAdded, setSegmentLayersAdded] = useState(false);
   const stopsUrl = stopsKey && segmentLayersAdded ? `pmtiles://${stopsKey}` : undefined;
 
+  // The archive maplibre reads, so this shares its header rather than fetching another.
+  useEffect(() => {
+    if (!onArchiveFields) return undefined;
+    let cancelled = false;
+    archiveFor(pmtilesUrl)
+      ?.getMetadata()
+      .then((metadata) => {
+        if (!cancelled)
+          onArchiveFields(pmtilesUrl, layerFieldNames(metadata, PMTILES_SOURCE_LAYER));
+      })
+      // Left to running speed, which every archive since the dwell layer has.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [pmtilesUrl, onArchiveFields]);
+
   // Kept as of the end of each zoom, for the route's own lines below.
   const [zoom, setZoom] = useState<number>();
 
@@ -640,6 +726,9 @@ export const BusSpeedMapView = ({
     routeStopIds,
     zoom,
   });
+
+  const speedColor = speedMeasure ? SPEED_COLORS[speedMeasure] : ARCHIVE_SPEED_COLOR;
+  const lineColor = colorBy === 'delay' ? delayColor : speedColor;
 
   // Which routes' lines are drawn, and which can be hovered. Where every route on a shared stop
   // pair is selected (as they all are with no route picked), the pair's pooled feature is drawn
@@ -1079,6 +1168,7 @@ export const BusSpeedMapView = ({
           hoveredFilter,
           dimmed: hovered?.kind === 'segment',
           haloBeforeId: stopsUrl ? BUS_STOPS_LAYER_ID : ROUTE_LAYER_IDS.casing,
+          lineColor,
         })}
       </Source>
       <Source id={SOURCE_ID} type="vector" url={`pmtiles://${pmtilesUrl}`}>
@@ -1091,6 +1181,7 @@ export const BusSpeedMapView = ({
           hoveredFilter,
           dimmed: hovered?.kind === 'segment',
           haloBeforeId: stopsUrl ? BUS_STOPS_LAYER_ID : ROUTE_LAYER_IDS.casing,
+          lineColor,
           // Direction of travel, only once a route is picked: unfiltered, many routes share each
           // street and one route's inbound can run against another's, so arrows there would be
           // noise. Mounts after the image (see arrowImageReady), so beforeId keeps it just above
@@ -1253,7 +1344,11 @@ export const BusSpeedMapView = ({
             />
           )}
           {hovered.kind === 'segment' && (
-            <SegmentPopupContent segments={hovered.segments} period={period} />
+            <SegmentPopupContent
+              segments={hovered.segments}
+              period={period}
+              measure={speedMeasure}
+            />
           )}
         </Popup>
       )}

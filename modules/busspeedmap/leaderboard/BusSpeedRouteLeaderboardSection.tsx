@@ -5,7 +5,14 @@ import { ChartPlaceHolder } from '../../../common/components/graphics/ChartPlace
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { Button } from '../../../common/components/ui/button';
 import type { LeaderboardMetricConfig, Period } from '../types';
-import { groupLeaderboardByBusRoute, periodDateRange, rankAndSetAside } from '../utils';
+import {
+  groupLeaderboardByBusRoute,
+  leaderboardScale,
+  periodDateRange,
+  poolSystemWide,
+  rankAndSetAside,
+  systemWideFigure,
+} from '../utils';
 import { BusSpeedRouteLeaderboard } from './BusSpeedRouteLeaderboard';
 import { LeaderboardSkeleton } from './LeaderboardSkeleton';
 
@@ -52,11 +59,26 @@ export const BusSpeedRouteLeaderboardSection = ({
 
   const hasMore = ranked.length > LEADERBOARD_PREVIEW_SIZE;
   const visible = showAll ? ranked : ranked.slice(0, LEADERBOARD_PREVIEW_SIZE);
+  const systemWide = systemWideFigure(
+    poolSystemWide(leaderboard.data, routes, dateRange.end_date),
+    metric
+  );
+  const scale = leaderboardScale([...ranked, ...setAside], systemWide?.value);
 
   return (
     <>
       {ranked.length > 0 ? (
-        <BusSpeedRouteLeaderboard data={visible} metric={metric} />
+        <BusSpeedRouteLeaderboard
+          data={visible}
+          metric={metric}
+          systemWide={
+            systemWide && {
+              entry: systemWide,
+              label: frequentRoutesOnly ? 'All frequent bus routes' : 'All MBTA bus routes',
+            }
+          }
+          scale={scale}
+        />
       ) : (
         emptyNotice
       )}
@@ -74,7 +96,12 @@ export const BusSpeedRouteLeaderboardSection = ({
         <section className="mt-2 flex flex-col gap-1 border-t border-border pt-4">
           <h3 className="text-base font-semibold text-foreground">{metric.setAside.title}</h3>
           <p className="text-sm text-muted-foreground">{metric.setAside.description}</p>
-          <BusSpeedRouteLeaderboard data={setAside} metric={metric} numbered={false} />
+          <BusSpeedRouteLeaderboard
+            data={setAside}
+            metric={metric}
+            numbered={false}
+            scale={scale}
+          />
         </section>
       )}
       {metric.note && <p className="text-xs text-muted-foreground">{metric.note}</p>}

@@ -2,7 +2,6 @@ import dayjs from 'dayjs';
 import { LINE_COLORS } from '../../../common/constants/colors';
 import type { LineColorKey } from '../../../common/types/lines';
 import { Placeholder } from './Placeholder';
-import { RidershipHero } from './RidershipHero';
 
 // The strip across the top: one segment per mode, in the T's own colors.
 const STRIPE: LineColorKey[] = [
@@ -22,8 +21,7 @@ interface HomeHeroProps {
 }
 
 /**
- * The top of the page: the title, a one-line answer from the report card, and whether more people
- * are riding the T than a year ago.
+ * The top of the page: the title and a one-line answer from the report card.
  */
 export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
   <header className="flex flex-col gap-6">
@@ -41,7 +39,7 @@ export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
           width={3204}
           height={301}
           fetchPriority="high"
-          className="h-5 w-auto sm:h-6 dark:hidden"
+          className="h-5 w-auto sm:h-7 dark:hidden"
         />
         <img
           src="/Logo_wordmark_white.png"
@@ -49,13 +47,14 @@ export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
           width={3204}
           height={301}
           fetchPriority="high"
-          className="hidden h-5 w-auto sm:h-6 dark:block"
+          className="hidden h-5 w-auto sm:h-7 dark:block"
         />
-        <span className="text-sm font-semibold tracking-widest text-muted-foreground uppercase sm:text-base">
+        {/* Light caps at the wordmark's letter height, so the two read as one name. */}
+        <span className="text-[1.625rem] leading-none font-light text-muted-foreground uppercase sm:text-4xl">
           Data Dashboard
         </span>
       </h1>
-      <p className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+      <p className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">
         How is the T doing?
       </p>
       <p className="mt-2 max-w-[48ch] text-lg leading-snug tracking-tight text-pretty sm:text-xl">
@@ -78,6 +77,5 @@ export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
         )}
       </p>
     </div>
-    <RidershipHero />
   </header>
 );

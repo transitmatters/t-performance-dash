@@ -16,6 +16,9 @@ export type TimeBand =
 
 export type DirectionFilter = 'inbound' | 'outbound';
 
+/** What the map colours segments by: their speed, or their running time against light traffic. */
+export type SegmentColorBy = 'speed' | 'delay';
+
 /** Whether most of a segment's trips start on it or end on it. */
 export type TerminalSection = 'first' | 'last';
 
@@ -31,11 +34,20 @@ export type Period = 'daily' | 'weekly' | 'monthly';
 export type DayType = 'business_day' | 'weekend_or_holiday';
 
 /**
- * What archives published before dwell moved to a layer of its own (mbta-performance#154) carry
- * in place of the running speeds. All arrival to arrival, so they count the time buses stood at
- * the from-stop: `median_dwell_seconds`, at `from_stop_id`. Each is missing from archives older
- * still, published before the pipeline started writing it. Read through segmentSpeed and its
- * siblings in utils.ts, which take the running speed where there is one.
+ * Which speed the map draws: `running`, from leaving one stop to reaching the next, or `arrival`,
+ * from reaching one stop to reaching the next, which counts the time buses stand at the first.
+ */
+export type SpeedMeasure = 'running' | 'arrival';
+
+/**
+ * Speeds arrival to arrival, so they count the time buses stood at the from-stop. Archives
+ * published before dwell moved to a layer of its own (mbta-performance#154) carry these in place
+ * of the running speeds, with `median_dwell_seconds` at `from_stop_id`. Archives published since
+ * the pipeline started writing it again (mbta-performance#177) carry `p50_speed_mph` beside the
+ * running speeds, for the "Incl. stops" view (SpeedMeasure). Only the median: the pipeline leaves
+ * the p10/p90 arrival speeds out of those tiles on purpose, so that view never gives a speed range.
+ * Each is missing from archives that predate it. Read through segmentSpeed and its siblings in
+ * utils.ts.
  */
 export interface ArrivalToArrivalSpeeds {
   p50_speed_mph?: number;
@@ -75,6 +87,12 @@ export interface ArrivalToArrivalSpeeds {
  * mbta-performance's shared_segments.py), drawn in place of each route's own line when every one
  * of them is selected. Missing everywhere else, and from tiles published before the pipeline
  * pooled them.
+ *
+ * `free_flow_running_time_seconds` is the segment's median running time when traffic is light:
+ * trips that left before 6am or from 10pm, pooled over every day in the archive (mbta-performance's
+ * free_flow_running_times). The map's delay colouring compares `p50_running_time_seconds` with it.
+ * Missing where there were fewer than 10 such trips, and from archives published before the
+ * pipeline started writing it (see fetchBusSpeedSegmentsHasFreeFlow).
  */
 export interface BusSpeedSegmentProperties extends ArrivalToArrivalSpeeds {
   route_id: string;
@@ -93,6 +111,7 @@ export interface BusSpeedSegmentProperties extends ArrivalToArrivalSpeeds {
   p50_running_time_seconds?: number;
   terminal_section?: TerminalSection;
   shared_routes?: string;
+  free_flow_running_time_seconds?: number;
 }
 
 /**

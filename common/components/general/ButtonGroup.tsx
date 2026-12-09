@@ -51,6 +51,13 @@ export const ButtonGroup: <T extends string, K extends string>(
   }
 
   const selected = options[internalIndex]?.[0];
+  const select = (value: string) => {
+    const index = options.findIndex(([key]) => key === value);
+    const option = options[index];
+    if (!option || index === internalIndex) return;
+    setInternalIndex(index);
+    pressFunction(option[0]);
+  };
   const colorKey = useLineColorKey(line);
   const needsDarkText = needsDarkTextOn(colorKey);
 
@@ -72,7 +79,7 @@ export const ButtonGroup: <T extends string, K extends string>(
         const prevTransition = pill.style.transition;
         pill.style.transition = 'none';
         placePill(pill, active);
-        void pill.offsetWidth;
+        pill.getBoundingClientRect(); // force layout so the snap applies before transitions return
         pill.style.transition = prevTransition;
       } else {
         placePill(pill, active);
@@ -104,15 +111,8 @@ export const ButtonGroup: <T extends string, K extends string>(
       <ToggleGroup
         type="single"
         value={selected}
-        onValueChange={(value) => {
-          // Radix clears the value when the active item is pressed again; keep the current selection.
-          if (!value) return;
-          const index = options.findIndex(([key]) => key === value);
-          const option = options[index];
-          if (!option) return;
-          setInternalIndex(index);
-          pressFunction(option[0]);
-        }}
+        // Radix clears the value when the active item is pressed again; keep the current selection.
+        onValueChange={(value) => value && select(value)}
         variant="outline"
         // shadcn's gap utility here (`gap-[--spacing(var(--gap))]`) isn't resolving in this Tailwind
         // build — computed gap comes out `normal` (0px), so the items touch. Set it explicitly.
@@ -123,6 +123,11 @@ export const ButtonGroup: <T extends string, K extends string>(
             key={value}
             value={value}
             aria-label={label}
+            // Arrow keys only move focus in a Radix toggle group. Its items are radios, so select the
+            // focused one, as a native radio group does. Keyboard focus only: a click selects already.
+            onFocus={(event) => {
+              if (event.currentTarget.matches(':focus-visible')) select(value);
+            }}
             className={classNames(
               // shadcn's item is shrink-0; these need to divide the row, not each claim all of it.
               // relative z-10 keeps the label above the sliding pill. toggleVariants' own

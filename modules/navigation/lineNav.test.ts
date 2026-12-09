@@ -7,7 +7,7 @@ import type { QueryParams, Route } from '../../common/types/router';
 import { getCanonicalSearchHref } from '../../common/utils/dateParams';
 import { routeFromLocation } from '../../common/utils/router';
 import { parseSearch } from '../../common/utils/searchParams';
-import { hrefForLine, pagesForLine } from './lineNav';
+import { hrefForLine, navGroupsForLine, pagesForLine } from './lineNav';
 
 const at = (line: Line | undefined, page: Page, query: QueryParams = {}): Route => ({
   ...routeFromLocation(line ? `/${LINE_OBJECTS[line].path}/` : '/', {}),
@@ -165,5 +165,46 @@ describe('pagesForLine', () => {
     ['line-RIDE', ['reliability', 'ridership']],
   ])('lists %s in the shared order', (line, expected) => {
     expect(tabs(line)).toEqual(expected);
+  });
+});
+
+describe('navGroupsForLine', () => {
+  const keys = (line: Line, route: Route) =>
+    navGroupsForLine(line, route).map(({ label, pages }) => [label, pages.map((p) => p.key)]);
+
+  it('splits bus pages about the selected route from pages about every bus', () => {
+    expect(keys('line-bus', at('line-bus', 'speed', { busRoute: '66' }))).toEqual([
+      [
+        'Route 66',
+        [
+          'overview',
+          'service',
+          'reliability',
+          'delays',
+          'speed',
+          'ridership',
+          'fleet',
+          'singleTrips',
+        ],
+      ],
+      ['All buses', ['speedmap', 'leaderboard']],
+    ]);
+  });
+
+  it('names the default route on pages without one, which is where its links go', () => {
+    expect(navGroupsForLine('line-bus', at('line-bus', 'leaderboard'))[0].label).toBe('Route 1');
+  });
+
+  it("leaves other lines' pages in one unlabeled group", () => {
+    expect(navGroupsForLine('line-red', at('line-red', 'service'))).toEqual([
+      { pages: pagesForLine('line-red') },
+    ]);
+  });
+
+  it('still lists every bus page for search', () => {
+    const grouped = navGroupsForLine('line-bus', at('line-bus', 'overview')).flatMap(
+      (g) => g.pages
+    );
+    expect(new Set(pagesForLine('line-bus'))).toEqual(new Set(grouped));
   });
 });

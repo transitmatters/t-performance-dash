@@ -46,7 +46,8 @@ const getPage = (pathItems: string[], tab: Tab): string => {
   if (tab === 'System') {
     const pageArray = pathItems.slice(1);
     if (pageArray[0] === 'rapidtransit' || pageArray[0] === 'slowzones') return 'v3Redirect';
-    if (pageArray[0] === '' || pageArray[1] === '') return 'landing';
+    // Only `/` and `/system/` are Home; other top-level pages, like `/opensource/`, aren't dashboard pages.
+    if (pageArray[0] === '' || (pageArray[0] === 'system' && pageArray[1] === '')) return 'landing';
     return SYSTEM_PAGES_MAP['system'][pageArray[1]];
   }
   const pageArray = pathItems.slice(2);

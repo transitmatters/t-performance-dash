@@ -19,7 +19,7 @@ export const DonateButton = () => {
               className="transition-transform duration-200 group-hover/donate:scale-125 group-hover/donate:text-tm-red"
             />
           </div>
-          <p className="group-hover/donate:text-tm-red">Make a donation</p>
+          <p className="group-hover/donate:text-tm-red">Donate to TransitMatters</p>
         </div>
       </Link>
     </StarBorder>

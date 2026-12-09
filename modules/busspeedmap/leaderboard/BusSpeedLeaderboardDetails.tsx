@@ -14,6 +14,7 @@ import { InProgressBadge } from '../InProgressBadge';
 import { useDayType, useRankings, useShownPeriod, useTimeBand } from '../useBusSpeedParams';
 import { BusSpeedRouteLeaderboardSection } from './BusSpeedRouteLeaderboardSection';
 import { BusSpeedSegmentLeaderboardSection } from './BusSpeedSegmentLeaderboardSection';
+import { RankByTabs } from './RankByTabs';
 
 export function BusSpeedLeaderboardDetails() {
   const { date } = useSingleDate();
@@ -66,17 +67,13 @@ export function BusSpeedLeaderboardDetails() {
               }
             />
             <div className="flex flex-col gap-3">
-              {/* Rank by comes first, so it stays put when the view toggle after it is hidden. It's
-                  labelled: "Speed" and "Battery-electric" alone don't say what they choose. */}
+              {/* Rank by comes first, so it stays put when the view toggle after it is hidden. */}
               <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-stone-600 dark:text-stone-400">Rank by</span>
-                  <ToggleControl
-                    value={rankBy.value}
-                    options={rankBy.options}
-                    onChange={rankBy.setValue}
-                  />
-                </div>
+                <RankByTabs
+                  value={rankBy.value}
+                  options={rankBy.options}
+                  onChange={rankBy.setValue}
+                />
                 {hasSegmentView && (
                   <ToggleControl
                     variant="toggle"

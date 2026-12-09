@@ -10,6 +10,8 @@ import type {
   LeaderboardMetricConfig,
   LeaderboardViewMode,
   Period,
+  SegmentColorBy,
+  SpeedMeasure,
   TerminalSection,
   TimeBand,
 } from './types';
@@ -84,6 +86,17 @@ export const DAY_TYPES: { key: DayType; label: string }[] = [
 export const DEFAULT_DAY_TYPE: DayType = 'business_day';
 
 /**
+ * The two speeds the map can draw (see SpeedMeasure). Running speed leads: the time-at-stop dots
+ * show what it leaves out. Only archives that carry both offer the choice (see offersSpeedChoice).
+ */
+export const SPEED_MEASURES: { key: SpeedMeasure; label: string }[] = [
+  { key: 'running', label: 'Running' },
+  { key: 'arrival', label: 'Incl. stops' },
+];
+
+export const DEFAULT_SPEED_MEASURE: SpeedMeasure = 'running';
+
+/**
  * Speed ramp in mph, low (slow) to high. Red-yellow-blue rather than red-green so it stays
  * readable for the ~8% of men with red-green colour vision deficiency.
  *
@@ -104,6 +117,32 @@ export const SPEED_COLOR_STOPS: [number, string][] = [
 
 /** A segment with no speed to draw: too short to time (see MIN_RUNNING_SPEED_SEGMENT_M). */
 export const NO_SPEED_COLOR = '#a8a29e';
+
+export const COLOR_BY_OPTIONS: { key: SegmentColorBy; label: string }[] = [
+  { key: 'speed', label: 'Speed' },
+  { key: 'delay', label: 'Delay' },
+];
+
+export const DEFAULT_COLOR_BY: SegmentColorBy = 'speed';
+
+/** When a segment's free-flow running time is taken from: mbta-performance's FREE_FLOW_WINDOWS. */
+export const FREE_FLOW_HOURS = 'before 6am and after 10pm';
+
+/**
+ * Running time over free-flow running time, as in light traffic (1) to three times as long. The
+ * speed ramp's colours in reverse, so red means slow in either view.
+ *
+ * Spread to fit the PM peak, the worst band. On weekdays in October 2026, its segments' median was
+ * 1.22, with a quarter of them over 1.5, one in ten over 2, and one in thirty over 2.85. The AM
+ * peak's median was 1.13 and midday's 1.12.
+ */
+export const DELAY_COLOR_STOPS: [number, string][] = [
+  [1, '#313695'],
+  [1.25, '#74add1'],
+  [1.5, '#fee090'],
+  [2, '#f46d43'],
+  [3, '#a50026'],
+];
 
 /**
  * mbta-performance's MIN_RUNNING_SPEED_SEGMENT_M: segments shorter than this have no running
@@ -262,6 +301,9 @@ export const ALL_ROUTES = 'all';
  */
 export const MIN_SCHEDULED_TRIPS = 500;
 
+/** The route a ranking's system-wide figure is pooled under. Never a real route_id or label. */
+export const SYSTEM_WIDE_ROUTE = 'all-mbta-bus';
+
 /**
  * Routes must average at least this many stops with a dwell per day of service to be ranked by time
  * at stops. Below it, a route's average swings 3-8s from one weekday to the next (October 2026),
@@ -281,8 +323,8 @@ const averageDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboar
     : undefined;
 
 /**
- * The Rank by options on the route leaderboard. Speed leads and is the default, as the page
- * was a speed leaderboard first.
+ * The Rank by tabs on the route leaderboard, in their order. Speed leads and is the default, as
+ * the page was a speed leaderboard first; the measures of service come next, and the fleet last.
  */
 export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
   {
@@ -314,18 +356,6 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
       'Time around each stop, so slow traffic near a stop counts as well as time with the doors ' +
       "open. Each trip's first stop is left out, and so are routes serving fewer than " +
       `${MIN_DWELL_STOPS_PER_DAY} stops a day.`,
-  },
-  {
-    key: 'battery',
-    label: 'Battery-electric',
-    title: 'Most battery-electric trips',
-    rankedBy: 'Ranked by share of trips on battery-electric buses',
-    // Battery buses run on only a handful of routes, so the rest (0%, or no fleet data) are left
-    // off rather than listed as a long tie for last.
-    value: (entry) => (entry.pct_battery_trips ? entry.pct_battery_trips : undefined),
-    format: formatPercent,
-    order: 'descending',
-    emptyMessage: 'No battery-electric buses ran on these routes in this period.',
   },
   {
     key: 'bunched',
@@ -383,6 +413,18 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
         'Few of these routes’ trips with no recorded stops have an MBTA waiver, so some may be ' +
         'buses that ran without tracking. They aren’t ranked with the others.',
     },
+  },
+  {
+    key: 'battery',
+    label: 'Battery-electric',
+    title: 'Most battery-electric trips',
+    rankedBy: 'Ranked by share of trips on battery-electric buses',
+    // Battery buses run on only a handful of routes, so the rest (0%, or no fleet data) are left
+    // off rather than listed as a long tie for last.
+    value: (entry) => (entry.pct_battery_trips ? entry.pct_battery_trips : undefined),
+    format: formatPercent,
+    order: 'descending',
+    emptyMessage: 'No battery-electric buses ran on these routes in this period.',
   },
 ];
 

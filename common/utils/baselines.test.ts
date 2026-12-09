@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { HistoricalBaselines } from '../types/baselines';
-import { getBaseline, ridershipFallbackPeak } from './baselines';
+import { getBaseline, getBaselineWindow, ridershipFallbackPeak } from './baselines';
 
 const baselines = {
   schemaVersion: 1,
@@ -25,6 +25,15 @@ const baselines = {
           heldBack: 'noPrePandemicHistory',
         },
         'line-Red': { value: 213703, bestWindow: null, heldBack: 'notComparable' },
+        'line-Orange': {
+          value: 167970,
+          bestWindow: { start: '2018-10-08', end: '2018-11-04', weeksWithData: 4 },
+        },
+        'line-Blue': {
+          value: null,
+          bestWindow: { start: '2018-07-09', end: '2018-08-05', weeksWithData: 4 },
+          insufficientHistory: true,
+        },
       },
     },
   },
@@ -56,6 +65,23 @@ describe('getBaseline', () => {
 
   it('returns undefined for a series with no baseline and no fallback', () => {
     expect(getBaseline(baselines, 'speed', 'line-bus', undefined)).toBeUndefined();
+  });
+});
+
+describe('getBaselineWindow', () => {
+  it('gives the weeks the published value averaged', () => {
+    expect(getBaselineWindow(baselines, 'ridership', 'line-Orange')).toEqual({
+      start: '2018-10-08',
+      end: '2018-11-04',
+      weeksWithData: 4,
+    });
+  });
+
+  it("has none where getBaseline falls back, since the hard-coded peaks aren't dated", () => {
+    expect(getBaselineWindow(baselines, 'ridership', 'line-Blue')).toBeUndefined();
+    expect(getBaselineWindow(baselines, 'ridership', 'line-Fairmount')).toBeUndefined();
+    expect(getBaselineWindow(baselines, 'ridership', 'line-Green')).toBeUndefined();
+    expect(getBaselineWindow(null, 'ridership', 'line-Orange')).toBeUndefined();
   });
 });
 

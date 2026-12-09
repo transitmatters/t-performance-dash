@@ -57,6 +57,19 @@ describe('searchCommands', () => {
     expect(labels[0]).toBe('Harvard Avenue');
   });
 
+  it('finds the Attributions page by either name', () => {
+    expect(ids('attributions')[0]).toBe('footer:Attributions');
+    expect(ids('open source')[0]).toBe('footer:Attributions');
+    expect(ids('opensource')[0]).toBe('footer:Attributions');
+  });
+
+  it.each(['about', 'join us', 'volunteer', 'feedback', 'source', 'donate'])(
+    'finds the footer link for "%s"',
+    (query) => {
+      expect(ids(query)[0]).toMatch(/^footer:/);
+    }
+  );
+
   it('finds Commuter Rail lines by name', () => {
     expect(ids('fitchburg')[0]).toBe('route:line-commuter-rail:CR-Fitchburg');
   });

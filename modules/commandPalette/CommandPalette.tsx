@@ -30,7 +30,7 @@ interface Section {
   hideBadges?: boolean;
 }
 
-/** What the palette shows before anything is typed: recents, then the current line's pages. */
+/** What the palette shows before anything is typed: recents, the current line's pages, then the rest. */
 const emptySections = (line: Line | undefined, recentIds: string[]): Section[] => {
   const index = getCommandIndex();
   const sections: Section[] = [
@@ -49,7 +49,9 @@ const emptySections = (line: Line | undefined, recentIds: string[]): Section[] =
   sections.push(
     { heading: 'Lines', commands: index.filter(({ target }) => target.kind === 'line') },
     { heading: 'System', commands: index.filter(({ id }) => id.startsWith('system:')) },
-    { heading: 'Actions', commands: index.filter(({ group }) => group === 'Actions') }
+    { heading: 'Actions', commands: index.filter(({ group }) => group === 'Actions') },
+    // The footer's links, last as they are on the page.
+    { heading: 'More', commands: index.filter(({ id }) => id.startsWith('footer:')) }
   );
   return sections.filter((section) => section.commands.length > 0);
 };

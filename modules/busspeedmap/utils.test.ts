@@ -20,26 +20,34 @@ import {
   directionAndDaysLabel,
   dwellFromPoint,
   dwellFromSegment,
+  formatSegmentDelay,
   formatSegmentSpeed,
   groupLeaderboardByBusRoute,
   inProgressThrough,
   isPeriodInProgress,
   isPooledSegment,
+  leaderboardScale,
   noSpeedReason,
+  offersSpeedChoice,
   periodEnd,
   periodLabel,
   periodStart,
   periodSuffix,
+  poolSystemWide,
   rankAndSetAside,
   rankLeaderboard,
+  ranksAheadOfSystem,
+  segmentDelay,
   segmentDistanceAndTime,
   segmentDwell,
   segmentSpeed,
   segmentSpeedColor,
+  segmentSpeedMeasure,
   segmentSpeedRange,
   sharedRouteKeys,
   stepPeriod,
   stopDwellsByRoute,
+  systemWideFigure,
 } from './utils';
 
 const metricByKey = (key: LeaderboardMetric) => {
@@ -84,7 +92,13 @@ describe('segmentDistanceAndTime', () => {
 
   it('falls back to the whole segment and its arrival-to-arrival time in older files', () => {
     expect(
-      segmentDistanceAndTime(entry({ segment_length_m: 402, p50_total_time_seconds: 112 }))
+      segmentDistanceAndTime(
+        entry({
+          segment_length_m: 402,
+          p50_total_time_seconds: 112,
+          p50_running_speed_mph: undefined,
+        })
+      )
     ).toBe('0.25 mi · 1m 52s');
   });
 
@@ -92,6 +106,43 @@ describe('segmentDistanceAndTime', () => {
     expect(segmentDistanceAndTime(entry({ segment_length_m: 100 }))).toBeUndefined();
     expect(segmentDistanceAndTime(entry())).toBeUndefined();
     expect(segmentDistanceAndTime(entry({ p50_total_time_seconds: 112 }))).toBeUndefined();
+  });
+
+  it('gives the whole segment and its arrival-to-arrival time with arrival', () => {
+    const both = entry({
+      segment_length_m: 402,
+      running_length_m: 312,
+      p50_running_time_seconds: 60,
+      p50_total_time_seconds: 112,
+    });
+    expect(segmentDistanceAndTime(both, 'arrival')).toBe('0.25 mi · 1m 52s');
+  });
+
+  it('works the arrival-to-arrival time back out of the speed where only that is published', () => {
+    expect(
+      segmentDistanceAndTime(
+        { ...entry({ segment_length_m: 402, running_length_m: 312 }), p50_speed_mph: 8 },
+        'arrival'
+      )
+    ).toBe('0.25 mi · 1m 52s');
+  });
+
+  it('gives no arrival-to-arrival time with running, where the archive has both', () => {
+    const short = {
+      ...entry({ segment_length_m: 98, p50_running_speed_mph: undefined }),
+      p50_speed_mph: 4,
+    };
+    expect(segmentDistanceAndTime(short)).toBe('0.06 mi · 55s');
+    expect(segmentDistanceAndTime(short, 'running')).toBeUndefined();
+  });
+});
+
+describe('offersSpeedChoice', () => {
+  it('is true only for an archive carrying both speeds', () => {
+    expect(offersSpeedChoice(['route_id', 'p50_running_speed_mph', 'p50_speed_mph'])).toBe(true);
+    expect(offersSpeedChoice(['route_id', 'p50_running_speed_mph'])).toBe(false);
+    expect(offersSpeedChoice(['route_id', 'p50_speed_mph'])).toBe(false);
+    expect(offersSpeedChoice([])).toBe(false);
   });
 });
 
@@ -111,6 +162,34 @@ describe('segmentSpeed', () => {
 
   it('formats to a tenth', () => {
     expect(formatSegmentSpeed({ p50_running_speed_mph: 16 })).toBe('16.0 mph');
+  });
+
+  it('takes only arrival to arrival with arrival', () => {
+    const both = { p50_running_speed_mph: 16.7, p50_speed_mph: 11.2 };
+    expect(segmentSpeed(both, 'arrival')).toBe(11.2);
+    expect(formatSegmentSpeed(both, 'arrival')).toBe('11.2 mph');
+    expect(segmentSpeed({ p50_running_speed_mph: 16.7 }, 'arrival')).toBeUndefined();
+  });
+
+  it('takes only the running speed with running, where the archive has both', () => {
+    // A segment too short for a running speed, which still has an arrival-to-arrival one.
+    expect(segmentSpeed({ p50_speed_mph: 4 }, 'running')).toBeUndefined();
+    expect(formatSegmentSpeed({ p50_speed_mph: 4 }, 'running')).toBe('No speed');
+    expect(segmentSpeed({ p50_running_speed_mph: 16.7, p50_speed_mph: 11.2 }, 'running')).toBe(
+      16.7
+    );
+  });
+});
+
+describe('segmentSpeedMeasure', () => {
+  it('is the measure given, where the archive has both', () => {
+    expect(segmentSpeedMeasure({}, 'running')).toBe('running');
+    expect(segmentSpeedMeasure({ p50_running_speed_mph: 16.7 }, 'arrival')).toBe('arrival');
+  });
+
+  it('is the speed the segment has otherwise', () => {
+    expect(segmentSpeedMeasure({ p50_running_speed_mph: 16.7 })).toBe('running');
+    expect(segmentSpeedMeasure({})).toBe('arrival');
   });
 });
 
@@ -132,6 +211,10 @@ describe('segmentSpeedColor', () => {
     expect(segmentSpeedColor({ p50_speed_mph: 4 })).toBe(SPEED_COLOR_STOPS[0][1]);
     expect(segmentSpeedColor({})).toBe(NO_SPEED_COLOR);
   });
+
+  it('matches the strict ramp with running, where the archive has both', () => {
+    expect(segmentSpeedColor({ p50_speed_mph: 4 }, 'running')).toBe(NO_SPEED_COLOR);
+  });
 });
 
 describe('noSpeedReason', () => {
@@ -143,6 +226,12 @@ describe('noSpeedReason', () => {
 
   it('says there were too few usable trips otherwise', () => {
     expect(noSpeedReason({ segment_length_m: 400 })).toBe(
+      'Too few trips with usable times to give a speed.'
+    );
+  });
+
+  it('never blames short stops for arrival to arrival, which times every segment', () => {
+    expect(noSpeedReason({ segment_length_m: 98 }, 'arrival')).toBe(
       'Too few trips with usable times to give a speed.'
     );
   });
@@ -204,13 +293,16 @@ describe('sharedRouteKeys', () => {
 });
 
 describe('segmentSpeedRange', () => {
+  // Running percentiles only ever come with the running median.
+  const running = <T extends object>(speeds: T) => ({ p50_running_speed_mph: 12, ...speeds });
+
   it('runs slowest to fastest, to a tenth under 10 mph and whole above it', () => {
-    expect(segmentSpeedRange({ p90_running_speed_mph: 2.1, p10_running_speed_mph: 9 })).toBe(
-      '2.1–9.0 mph'
-    );
-    expect(segmentSpeedRange({ p90_running_speed_mph: 8.4, p10_running_speed_mph: 21 })).toBe(
-      '8.4–21 mph'
-    );
+    expect(
+      segmentSpeedRange(running({ p90_running_speed_mph: 2.1, p10_running_speed_mph: 9 }))
+    ).toBe('2.1–9.0 mph');
+    expect(
+      segmentSpeedRange(running({ p90_running_speed_mph: 8.4, p10_running_speed_mph: 21 }))
+    ).toBe('8.4–21 mph');
   });
 
   it('falls back to arrival to arrival in older archives', () => {
@@ -222,7 +314,85 @@ describe('segmentSpeedRange', () => {
   });
 
   it('is undefined for a segment with too few trips to say', () => {
-    expect(segmentSpeedRange({ p90_running_speed_mph: 8.4 })).toBeUndefined();
+    expect(segmentSpeedRange(running({ p90_running_speed_mph: 8.4 }))).toBeUndefined();
+  });
+
+  it('takes only the arrival-to-arrival range with arrival', () => {
+    const both = running({
+      p90_running_speed_mph: 8.4,
+      p10_running_speed_mph: 21,
+      p90_speed_mph: 2.1,
+      p10_speed_mph: 9,
+    });
+    expect(segmentSpeedRange(both, 'arrival')).toBe('2.1–9.0 mph');
+    expect(
+      segmentSpeedRange(
+        running({ p90_running_speed_mph: 8.4, p10_running_speed_mph: 21 }),
+        'arrival'
+      )
+    ).toBeUndefined();
+  });
+
+  it('takes no arrival-to-arrival range with running, where the archive has both', () => {
+    expect(segmentSpeedRange({ p90_speed_mph: 2.1, p10_speed_mph: 9 }, 'running')).toBeUndefined();
+  });
+});
+
+describe('segmentDelay', () => {
+  const timed = { p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 };
+
+  it('compares the median running time with free flow', () => {
+    expect(segmentDelay({ ...timed, free_flow_running_time_seconds: 35 })).toEqual({
+      ratio: 1.6,
+      seconds: 21,
+    });
+  });
+
+  it('is negative where the median ran faster than free flow', () => {
+    expect(segmentDelay({ ...timed, free_flow_running_time_seconds: 60 })?.seconds).toBe(-4);
+  });
+
+  it('is undefined without a free-flow time, as in archives published before it', () => {
+    expect(segmentDelay(timed)).toBeUndefined();
+    expect(segmentDelay({ ...timed, free_flow_running_time_seconds: 0 })).toBeUndefined();
+  });
+
+  it('is undefined for a segment too short to time', () => {
+    expect(
+      segmentDelay({ p50_running_time_seconds: 6, free_flow_running_time_seconds: 3 })
+    ).toBeUndefined();
+  });
+});
+
+describe('formatSegmentDelay', () => {
+  const timed = { p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 };
+
+  it('says how much slower than in light traffic, with the ratio', () => {
+    expect(formatSegmentDelay({ ...timed, free_flow_running_time_seconds: 35 })).toBe(
+      '21s slower than in light traffic (1.6×)'
+    );
+  });
+
+  it('formats a long delay in minutes', () => {
+    expect(
+      formatSegmentDelay({
+        p50_running_speed_mph: 3,
+        p50_running_time_seconds: 240,
+        free_flow_running_time_seconds: 60,
+      })
+    ).toBe('3m 00s slower than in light traffic (4.0×)');
+  });
+
+  it('calls a delay within 5% or a second, or a faster run, as fast as in light traffic', () => {
+    for (const free_flow_running_time_seconds of [55, 54, 60]) {
+      expect(formatSegmentDelay({ ...timed, free_flow_running_time_seconds })).toBe(
+        'About as fast as in light traffic'
+      );
+    }
+  });
+
+  it('is undefined without a free-flow time', () => {
+    expect(formatSegmentDelay(timed)).toBeUndefined();
   });
 });
 
@@ -501,6 +671,65 @@ describe('rankLeaderboard', () => {
     const ranked = rankLeaderboard(grouped, BATTERY);
     expect(ranked.map((row) => row.route)).toEqual(['71', '73']);
     expect(BATTERY.format(ranked[0].value)).toBe('43%');
+  });
+});
+
+describe('system-wide figure', () => {
+  const entries = [
+    route('1', 12, { fleet_trips: 100, pct_battery_trips: 0 }),
+    route('71', 9, { fleet_trips: 300, pct_battery_trips: 40 }),
+    // SL4 and SL5, under one label.
+    route('751', 6),
+    route('749', 9),
+  ];
+  const grouped = groupLeaderboardByBusRoute(entries, DATE);
+
+  it('pools every route, weighting each by its time, not the mean of their figures', () => {
+    const pooled = poolSystemWide(entries, grouped, DATE);
+    // 36 miles over 4 hours.
+    expect(systemWideFigure(pooled, SPEED)?.value).toBe(9);
+    // Battery share weighted by fleet trips: 120 of 400.
+    expect(systemWideFigure(pooled, BATTERY)?.value).toBe(30);
+  });
+
+  it('pools only the routes the list shows', () => {
+    const shown = grouped.filter((row) => row.route !== '1');
+    expect(systemWideFigure(poolSystemWide(entries, shown, DATE), SPEED)?.value).toBe(8);
+  });
+
+  it('includes the raw routes behind a label', () => {
+    const shown = grouped.filter((row) => row.route === getBusRouteGroup('751', DATE));
+    expect(poolSystemWide(entries, shown, DATE).miles_covered).toBe(15);
+  });
+
+  it("has no figure where the metric doesn't", () => {
+    const pooled = poolSystemWide([route('1', 12)], grouped, DATE);
+    expect(systemWideFigure(pooled, BATTERY)).toBeUndefined();
+  });
+});
+
+describe('leaderboard bars', () => {
+  const ranked = (...values: number[]) =>
+    values.map((value, index) => ({ route: String(index), value, isFrequentRoute: false }));
+
+  it('scales to the largest figure shown, system figure included', () => {
+    expect(leaderboardScale(ranked(4, 8), 10)).toEqual({ max: 10, system: 10 });
+    expect(leaderboardScale(ranked(4, 12), 10)).toEqual({ max: 12, system: 10 });
+    expect(leaderboardScale(ranked(4, 12), undefined)).toEqual({ max: 12, system: undefined });
+  });
+
+  it('has no scale when nothing is above zero', () => {
+    expect(leaderboardScale(ranked(0, 0), 0)).toBeUndefined();
+  });
+
+  it('marks the routes ahead of the system figure, whichever end the list starts from', () => {
+    // Slowest first: slower than the system is ahead.
+    expect(ranksAheadOfSystem(7, 10, SPEED)).toBe(true);
+    expect(ranksAheadOfSystem(12, 10, SPEED)).toBe(false);
+    // Most dropped first: more than the system is ahead.
+    expect(ranksAheadOfSystem(2, 1, DROPPED)).toBe(true);
+    expect(ranksAheadOfSystem(1, 1, DROPPED)).toBe(false);
+    expect(ranksAheadOfSystem(2, undefined, DROPPED)).toBe(false);
   });
 });
 

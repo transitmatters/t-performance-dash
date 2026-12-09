@@ -33,7 +33,7 @@ const PAGE_DISPLAY_NAMES: Record<string, string> = {
   fleet: 'Fleet',
   leaderboard: 'Rankings',
   speedmap: 'Speed Map',
-  opensource: 'Open Source',
+  opensource: 'Attributions',
 };
 
 const TM_RED = '#a31e1e';
