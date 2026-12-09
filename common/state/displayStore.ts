@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { ChartOverlay } from '../constants/pages';
 
 /** What the reader has chosen to show on charts. Remembered per browser. */
 interface DisplayStore {
@@ -40,26 +41,15 @@ export const useDisplayStore = create<DisplayStore>()(
 );
 
 interface DisplayOption {
-  key: 'events' | 'otherShutdowns' | 'slowZones' | 'weather' | 'temperature';
+  key: ChartOverlay;
   label: string;
   description: string;
   checked: boolean;
   setChecked: (checked: boolean) => void;
 }
 
-/**
- * The display store as a list of toggles, in the order the page controls show them. Pages with
- * no major events to mark, no subway to compare against, or no slow zone trip leave those out.
- */
-export const useDisplayOptions = ({
-  withEvents,
-  withOtherShutdowns,
-  withSlowZones,
-}: {
-  withEvents: boolean;
-  withOtherShutdowns: boolean;
-  withSlowZones: boolean;
-}): DisplayOption[] => {
+/** The display store as a list of toggles, in menu order, for just the overlays a page can draw. */
+export const useDisplayOptions = (overlays: ChartOverlay[]): DisplayOption[] => {
   const store = useDisplayStore();
   const options: DisplayOption[] = [
     {
@@ -98,10 +88,5 @@ export const useDisplayOptions = ({
       setChecked: store.setShowTemperature,
     },
   ];
-  return options.filter(
-    ({ key }) =>
-      (key !== 'events' || withEvents) &&
-      (key !== 'otherShutdowns' || withOtherShutdowns) &&
-      (key !== 'slowZones' || withSlowZones)
-  );
+  return options.filter(({ key }) => overlays.includes(key));
 };
