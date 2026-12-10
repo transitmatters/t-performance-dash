@@ -299,6 +299,10 @@ The strip-map stop that carries a metric's verdict by shape, drawn in the curren
 
 The node is decorative (`aria-hidden`). A worded status caption or an accessible label always says the same thing.
 
+### Cut-off Meter
+
+In a scoreboard cell's popover, the figure's place against its Win and Good cut-offs, drawn like the system charts on the homepage: a Quiet Fill track, the cut-offs as dashed rules, and the score as a dot in the line's color. The stretch that meets Good is tinted green at 20%. Labels sit beside their rules, Win above the track and Good below, never across a rule. The meter is decorative; the same cut-offs are written out for screen readers. Combined cells (Speed) list their parts, one line each, instead of a meter. The popover holds the figure, its status and trend, one context line, the meter, and any note on this line's number; how a measure works lives in the glossary, linked from the popover's footer.
+
 ### Route Bullet
 
 A small filled circle (10 / 14 / 16px) in the line's color. It identifies a line in nav rows, scoreboard rows, and the header title. Use it sparingly, only to say _which_ line.

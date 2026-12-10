@@ -27,6 +27,7 @@ const linePathToKey: Record<string, Line> = {
 
 /** Pages outside the dashboard's page registry. */
 const OTHER_PAGE_NAMES: Record<string, string> = {
+  glossary: 'Glossary',
   opensource: 'Attributions',
 };
 

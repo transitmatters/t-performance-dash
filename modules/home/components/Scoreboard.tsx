@@ -90,7 +90,7 @@ const Stop = ({ row, cell, layout }: { row: Row; cell: Cell; layout: 'column' | 
           {formatCell(cell)}
         </span>
       </PopoverTrigger>
-      <PopoverContent className="w-80" align="center">
+      <PopoverContent className="w-80 p-4" align="center">
         <CellDetail row={row} cell={cell} />
       </PopoverContent>
     </Popover>

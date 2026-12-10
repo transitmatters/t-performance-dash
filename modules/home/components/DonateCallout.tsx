@@ -20,7 +20,6 @@ export const DonateCallout = () => (
       href={DONATE_URL}
       className="group/donate inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-5 py-3 text-base font-semibold transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none"
     >
-      {/* Colored on the span: the global `a { color: inherit }` beats utility classes on links. */}
       <span className="inline-flex items-center gap-2 text-tm-red">
         <FontAwesomeIcon
           icon={faHeart}
