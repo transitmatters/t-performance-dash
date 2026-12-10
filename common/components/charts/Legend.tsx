@@ -44,10 +44,9 @@ const LegendSingle = ({ usingTmBenchmark = false }: LegendProps) => {
   const colorblind = useThemeStore((state) => state.colorblind);
   return (
     <>
-      <p className="flex flex-row items-center gap-x-1 italic">
-        Compare to
+      <p className="flex flex-row items-center gap-x-1">
         <span className="inline-block h-0 w-3 border-t-2 border-muted-foreground align-middle" />
-        {usingTmBenchmark ? 'TransitMatters' : 'MBTA'} benchmark:
+        Compared with the {usingTmBenchmark ? 'TransitMatters' : 'MBTA'} benchmark:
       </p>
       {SEVERITY_LEGEND.map(({ label, tone }) => (
         <p key={label} className="flex flex-row items-center gap-x-1.5">

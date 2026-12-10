@@ -4,7 +4,7 @@ import { percent } from './utils';
 /**
  * One period's scheduled trips and the ones that didn't run: buses LAMP never saw, or trains the
  * MBTA cancelled. `scheduled` is 0 where nothing was counted, which reads as a gap, not 0% dropped.
- * These are the counts the home page's Trips dropped column uses (data-ingestion
+ * These are the counts the home page's Dropped trips column uses (data-ingestion
  * `chalicelib/overview/dropped.py`).
  */
 export interface TripPeriod {

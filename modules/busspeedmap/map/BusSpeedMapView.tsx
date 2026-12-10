@@ -1158,7 +1158,7 @@ export const BusSpeedMapView = ({
       <NavigationControl position="top-right" showCompass={false} />
       <ResetViewControl onReset={resetView} />
       {/* Mounted first, and from the start, so its layers sit beneath the archive's and the stops
-          can slot under both. Empty until there's a route to draw here. */}
+          can slot under both. Empty until there’s a route to draw here. */}
       <Source id={ROUTE_SOURCE_ID} type="geojson" data={routeLines?.segments ?? EMPTY_ROUTE}>
         {segmentLayers({
           ids: ROUTE_LAYER_IDS,

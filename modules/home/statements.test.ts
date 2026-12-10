@@ -226,7 +226,7 @@ describe('buildStatements', () => {
   it('counts the lines near their best service and links to the furthest behind', () => {
     const { service } = byId(DATA);
     expect(service.head).toBe('6 of 7 lines run at least 92% of the trips they ran at their best.');
-    expect(service.link.label).toBe('Frequent Bus scheduled service');
+    expect(service.link.label).toBe('Frequent buses scheduled service');
   });
 
   it('says what "best" is, since the Orange Line runs 143% of it', () => {
@@ -235,7 +235,7 @@ describe('buildStatements', () => {
       service.viz.kind === 'meters' && service.viz.marks.find((m) => m.row === 'orange')?.value
     ).toBe(1.43);
     expect(service.note).toBe(
-      "Best means a line's busiest stretch at least 3 years ago, so one that has added trips since can pass 100%."
+      'Best means a line’s busiest stretch at least 3 years ago, so one that has added trips since can pass 100%.'
     );
   });
 

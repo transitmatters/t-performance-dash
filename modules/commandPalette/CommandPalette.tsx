@@ -68,6 +68,7 @@ const LineBadge = ({ line, text }: { line?: Line; text: string }) => {
   return (
     <span
       style={{ backgroundColor: color }}
+      title={text}
       className={classNames(
         'max-w-40 shrink-0 truncate rounded-full px-1.5 py-px text-xs font-semibold',
         readableOn(color) === 'dark' ? 'text-stone-900' : 'text-white'
@@ -98,13 +99,15 @@ const CommandRow = ({ command, value, hideBadge, onSelect }: CommandRowProps) =>
   return (
     <CommandItem value={value} onSelect={onSelect} className="gap-2.5 py-2">
       <FontAwesomeIcon icon={command.icon} className="size-3.5! text-muted-foreground" />
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate" title={label}>
+        {label}
+      </span>
       {command.badge && !hideBadge && <LineBadge line={command.line} text={command.badge} />}
       {command.hint && (
         <CommandShortcut
           className={classNames(
             'shrink-0 pl-2 tracking-normal max-sm:hidden',
-            command.hint.startsWith('/') && 'font-mono text-xs'
+            command.hint.startsWith('/') && 'text-xs tabular-nums'
           )}
         >
           {command.hint}

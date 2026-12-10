@@ -11,7 +11,7 @@ import { HERO_LINE_WIDTH } from '../../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../../common/utils/general';
 import { formatShare } from '../../../common/utils/percent';
 import type { SpeedTripMetrics } from '../../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -78,7 +78,7 @@ export const SpeedGraph = ({
             labels,
             datasets: [
               {
-                label: `MPH`,
+                label: `mph`,
                 fill: true,
                 backgroundColor: hexWithAlpha(lineColor, 0.8),
                 borderColor: lineColor,
@@ -101,7 +101,7 @@ export const SpeedGraph = ({
               ...(peak
                 ? [
                     {
-                      label: `Historical Maximum (${peak} mph)`,
+                      label: `Best (${peak} mph)`,
                       backgroundColor: CHART_COLORS.ANNOTATIONS,
                       data: null,
                     },
@@ -138,7 +138,7 @@ export const SpeedGraph = ({
                       meter: peak
                         ? {
                             fraction: mph / peak,
-                            label: `${formatShare(mph / peak)} of historical maximum (${peak} mph)`,
+                            label: `${formatShare(mph / peak)} of best (${peak} mph)`,
                             color: lineColor,
                           }
                         : undefined,
@@ -227,20 +227,7 @@ export const SpeedGraph = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
+                if (!data) drawEmptyChartMessage(chart);
                 if (showTitle) drawSimpleTitle(`Speed`, chart);
               },
             },

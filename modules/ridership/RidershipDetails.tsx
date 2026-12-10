@@ -86,7 +86,7 @@ export function RidershipDetails() {
             {/* Wait for the seasonal maximum rather than flash the all-time one. A line with no
                 maximum at all, as when its baseline is held back, gets no card. */}
             {seasonal.isPending ? (
-              <StatCard label="Of historical maximum" value="—" />
+              <StatCard label="Share of best" value="—" />
             ) : (
               Number.isFinite(stats.percentage) && (
                 <StatCard

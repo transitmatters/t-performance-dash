@@ -81,14 +81,17 @@ export const DelayInsight = ({
       style={lineColorVar(colorKey)}
       className="flex flex-row items-center gap-x-2.5 rounded-md border border-(--line-color)/40 bg-(--line-color)/10 px-4 py-2.5"
     >
-      <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-(--line-color) text-xs font-bold text-stone-900">
+      <span
+        aria-hidden
+        className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-(--line-color) text-xs font-bold text-stone-900"
+      >
         !
       </span>
-      <span className="text-sm leading-snug text-stone-700">
+      <span className="max-w-prose text-sm leading-snug text-stone-700">
         {subject ? `${subject} had ` : 'There were '}
-        <b className="font-semibold">
+        <span className="font-semibold tabular-nums">
           {insight.count} {trips}
-        </b>{' '}
+        </span>{' '}
         more than 25% behind schedule{dayPhrase(date)}
         {insight.concentrated ? `, mostly during ${insight.concentrated}` : ''}.
       </span>

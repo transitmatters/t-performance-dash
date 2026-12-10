@@ -86,7 +86,9 @@ export const RouteSelector = ({ className }: { className?: string }) => {
           aria-describedby={descriptionId}
           className={classNames(headingMenuTrigger(route.colorKey), 'min-w-0', className)}
         >
-          <span className="truncate">{selected?.label ?? routeName ?? 'Select route'}</span>
+          <span className="truncate" title={selected?.label ?? routeName}>
+            {selected?.label ?? routeName ?? 'Select route'}
+          </span>
           <span id={descriptionId} hidden>
             Change route
           </span>
@@ -99,7 +101,7 @@ export const RouteSelector = ({ className }: { className?: string }) => {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
         <Command>
-          <CommandInput placeholder="Search routes..." />
+          <CommandInput aria-label="Search routes" placeholder="Search routes…" />
           <CommandList>
             <CommandEmpty>No matching route.</CommandEmpty>
             {options.map((option) => (
@@ -117,7 +119,9 @@ export const RouteSelector = ({ className }: { className?: string }) => {
                     option.key === selectedKey ? 'size-3.5 opacity-100' : 'size-3.5 opacity-0'
                   }
                 />
-                <span className="truncate">{option.label}</span>
+                <span className="truncate" title={option.label}>
+                  {option.label}
+                </span>
               </CommandItem>
             ))}
           </CommandList>

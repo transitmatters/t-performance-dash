@@ -33,7 +33,7 @@ const pretty = (date: string) => dayjs(date).format(PRETTY_DATE_FORMAT);
 const prettySpan = (start: string, end: string, separator = ' to ') =>
   `${dayjs(start).format(dayjs(start).year() === dayjs(end).year() ? 'MMM D' : PRETTY_DATE_FORMAT)}${separator}${pretty(end)}`;
 
-const FERRY_ARCHIVE_WHY = `The MBTA's ferry archive runs through ${pretty(FERRY_ARCHIVE_MAX_DATE)}`;
+const FERRY_ARCHIVE_WHY = `The MBTA’s ferry archive runs through ${pretty(FERRY_ARCHIVE_MAX_DATE)}`;
 
 /**
  * Date spans where we know a mode has no trip data, so an empty trip chart isn't the user's fault.
@@ -54,7 +54,7 @@ export const COVERAGE_GAPS: Partial<Record<Tab, CoverageGap[]>> = {
       end: dayBefore(FERRY_LIVE_START_DATE),
       label: 'Ferry data',
       because:
-        "between the end of the MBTA's archive and the start of TransitMatters' own recording",
+        'between the end of the MBTA’s archive and the start of TransitMatters’ own recording',
       why: `${FERRY_ARCHIVE_WHY}, and TransitMatters began recording ferry trips on ${pretty(FERRY_LIVE_START_DATE)}.`,
     },
   ],
@@ -166,7 +166,7 @@ export const getNoDataReason = ({
 
   if (isLineMetric) {
     return {
-      title: 'No data available',
+      title: date ? 'No data for this day' : 'No data for these dates',
       detail: date ? 'Try another date.' : 'Try another date range.',
     };
   }
@@ -176,24 +176,24 @@ export const getNoDataReason = ({
       return {
         title: 'No ferry trips recorded',
         detail:
-          'Some ferry routes and stops run only seasonally or on weekdays. Try another stop pair or date.',
+          'Some ferry routes and stops run only seasonally or on weekdays. Try other stops or another date.',
       };
     case 'Bus':
       return {
         title: 'No bus trips recorded',
         detail:
-          "Bus tracking can miss trips, and some routes don't run every day. Try another stop pair or date.",
+          'Bus tracking can miss trips, and some routes don’t run every day. Try other stops or another date.',
       };
     case 'Commuter Rail':
       return {
         title: 'No trains recorded',
         detail:
-          'Commuter Rail data is in beta and can miss trips, and many trains skip some stations. Try another station pair or date.',
+          'Commuter Rail data is in beta and can miss trips, and many trains skip some stations. Try other stops or another date.',
       };
     default:
       return {
-        title: 'No data available',
-        detail: 'Try another station pair or date range.',
+        title: date ? 'No data for this day' : 'No data for these dates',
+        detail: date ? 'Try other stops or another day.' : 'Try other stops or dates.',
       };
   }
 };

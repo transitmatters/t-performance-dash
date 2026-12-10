@@ -94,7 +94,7 @@ export const BusSpeedRouteLeaderboardSection = ({
       )}
       {metric.setAside && setAside.length > 0 && (
         <section className="mt-2 flex flex-col gap-1 border-t border-border pt-4">
-          <h3 className="text-base font-semibold text-foreground">{metric.setAside.title}</h3>
+          <h3 className="text-base font-medium text-foreground">{metric.setAside.title}</h3>
           <p className="text-sm text-muted-foreground">{metric.setAside.description}</p>
           <BusSpeedRouteLeaderboard
             data={setAside}

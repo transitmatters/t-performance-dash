@@ -34,7 +34,7 @@ const RIDERSHIP = {
 const DELAYS = {
   key: 'delays',
   label: 'Delays',
-  subtitle: 'Time delayed per MBTA alerts, daily average',
+  subtitle: 'MBTA’s estimated delay, daily average',
 } as const;
 const COLOR = LINE_COLORS['line-commuter-rail'];
 
@@ -107,7 +107,7 @@ export const useCrChartCopy = (crRoute: CommuterRailRoute): MetricCopy => {
     ridership: { title: 'Ridership', subtitle: withWindow('Fare validations', ridership.data) },
     delays: {
       title: 'Delays',
-      subtitle: withWindow('Daily time delayed per MBTA alerts', delays.data),
+      subtitle: withWindow('MBTA’s estimated delay per day', delays.data),
     },
   };
 };

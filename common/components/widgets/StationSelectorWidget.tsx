@@ -9,7 +9,6 @@ import {
   optionsStation,
   stopIdsForStations,
   findValidDefaultStations,
-  stopNoun,
 } from '../../utils/stations';
 import type { BusRoute, CommuterRailRoute, Line, FerryRoute } from '../../types/lines';
 import { LINE_OBJECTS } from '../../constants/lines';
@@ -52,7 +51,7 @@ export const StationSelectorWidget = ({
   ferryRoute,
 }: StationSelectorWidgetProps) => {
   const updateQueryParams = useUpdateQuery();
-  const { stations, fromStation, toStation, lineShort } = useTripStations({
+  const { stations, fromStation, toStation } = useTripStations({
     line,
     busRoute,
     crRoute,
@@ -133,10 +132,10 @@ export const StationSelectorWidget = ({
         disabled={!canSwap}
         title={
           canSwap
-            ? `Swap ${stopNoun(lineShort)}s`
+            ? 'Reverse direction'
             : `No trips run from ${toStation.stop_name} to ${fromStation.stop_name}`
         }
-        aria-label={`Swap direction: show ${toStation.stop_name} to ${fromStation.stop_name}`}
+        aria-label={`Reverse direction: show ${toStation.stop_name} to ${fromStation.stop_name}`}
         additionalClasses={'shrink-0 w-fit disabled:cursor-not-allowed disabled:opacity-50'}
       >
         <FontAwesomeIcon icon={faRightLeft} className={'h-4 w-4'} aria-hidden />

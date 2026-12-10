@@ -49,12 +49,12 @@ export function SpeedDetails() {
               })}
             />
             <StatCard
-              label="Peak speed"
+              label="Highest speed"
               value={Number.isFinite(stats.peakSpeed) ? stats.peakSpeed.toFixed(1) : '—'}
               unit="mph"
             />
             <StatCard
-              label="Share of historical max"
+              label="Share of best"
               value={formatShare(stats.percentOfMax)}
               delta={statDelta({
                 delta: stats.percentOfMaxDelta,

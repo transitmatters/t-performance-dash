@@ -21,7 +21,7 @@ describe('formatPercentChange', () => {
 describe('halvesDetail', () => {
   it('names both values and what they compare', () => {
     expect(halvesDetail(0.2, 0.33, formatShare)).toBe(
-      '20% → 33%, first half vs. second half of the selected dates'
+      '20% → 33%, first half vs second half of the selected dates'
     );
   });
 
@@ -32,7 +32,7 @@ describe('halvesDetail', () => {
 
 describe('rangeEndsDetail', () => {
   it('names both values and what they compare', () => {
-    expect(rangeEndsDetail(3, 5, String)).toBe('3 → 5, start vs. end of the selected dates');
+    expect(rangeEndsDetail(3, 5, String)).toBe('3 → 5, start vs end of the selected dates');
   });
 });
 

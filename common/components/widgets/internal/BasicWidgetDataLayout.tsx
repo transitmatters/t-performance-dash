@@ -30,7 +30,7 @@ export const BasicWidgetDataLayout = ({
     <>
       <div className={classNames('relative flex')}>
         {widgetValue.value === undefined && <LoadingSpinner isWidget line={line} />}
-        <div className={classNames('flex flex-col items-start p-2')}>
+        <div className={classNames('flex flex-col items-start p-2 tabular-nums')}>
           <p className={classNames('text-muted-foreground text-base')}>{title}</p>
           <div className="flex flex-row items-baseline gap-x-1">
             {widgetValue.getFormattedValue(true)}
@@ -43,7 +43,10 @@ export const BasicWidgetDataLayout = ({
                 usePercentChange={layoutKind === 'delta-and-percent-change'}
               />
             )}
-            <p className={classNames('text-design-subtitleGrey truncate text-xs sm:text-sm')}>
+            <p
+              className={classNames('text-design-subtitleGrey truncate text-xs sm:text-sm')}
+              title={typeof analysis === 'string' ? analysis : undefined}
+            >
               {analysis}
             </p>
           </div>

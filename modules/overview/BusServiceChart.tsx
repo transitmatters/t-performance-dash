@@ -111,7 +111,7 @@ export const buildBusServiceRow = (
 };
 
 const VALUE_AXIS: ValueAxis = {
-  label: 'Trips dropped',
+  label: 'Dropped trips',
   min: 0,
   // Whole trips only, so a quiet month doesn't get ticks at 0.5
   renderTickLabel: (value) => (Number.isInteger(value) ? value.toLocaleString() : ''),
@@ -125,7 +125,7 @@ const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: s
   const data = useMemo(
     () => [
       {
-        label: 'Trips dropped (est.)',
+        label: 'Dropped trips (est.)',
         data: days.map((day) => ({ date: day.date, value: day.unobserved_trips ?? 0 })),
         style: { bar: true, color },
       },
@@ -156,7 +156,7 @@ const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: s
         },
         rows: [
           { label: 'Service delivered', value: formatPercent(deliveredPct(dayTotals)) },
-          { label: 'With an MBTA waiver', value: dayTotals.waived.toLocaleString() },
+          { label: 'Excused by the MBTA (a waiver)', value: dayTotals.waived.toLocaleString() },
         ],
       };
     },
@@ -177,16 +177,16 @@ const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: s
       )}
       <Notice>
         <p>
-          Estimated. A trip counts as dropped when it was scheduled but the MBTA&apos;s tracking
-          data (LAMP) recorded none of its stops, which also happens when a bus runs with its
-          tracking off. These counts start December 24, 2025.
+          Estimated. A trip counts as dropped when it was scheduled but the MBTA’s LAMP trip data
+          recorded none of its stops, which also happens when a bus runs with its tracking off.
+          These counts start December 24, 2025.
         </p>
       </Notice>
     </ChartStack>
   );
 };
 
-/** Trips dropped per day over the 30 days the Service delivered row pools. */
+/** Dropped trips per day over the 30 days the Service delivered row pools. */
 export const BusServiceChart = ({ daily, color }: { daily: DatedCounts[]; color: string }) => {
   const summary = useMemo(() => summarizeBusService(daily), [daily]);
   if (!summary) return <NoDataNotice isLineMetric message="No trip counts in the last 60 days." />;

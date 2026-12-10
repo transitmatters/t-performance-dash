@@ -2,7 +2,7 @@ import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard
 import type { Line } from '../../common/types/lines';
 import { formatShare } from '../../common/utils/percent';
 import { halvesDetail, statDelta } from '../../common/utils/statDelta';
-import { type DelayAgg, AGG_PERIOD, formatDelay } from './format';
+import { type DelayAgg, formatDelay } from './format';
 import type { StatsRow } from './utils';
 import { getDelayStats } from './utils';
 
@@ -12,6 +12,12 @@ interface DelayStatsProps {
   agg: DelayAgg;
   line?: Line;
 }
+
+const AVERAGE_LABEL = {
+  daily: 'Daily average',
+  weekly: 'Weekly average',
+  monthly: 'Monthly average',
+} satisfies Record<DelayAgg, string>;
 
 const deltaFor = (before: number, after: number) => {
   const delta = after - before;
@@ -33,7 +39,7 @@ export const DelayStats = ({ data, agg, line }: DelayStatsProps) => {
     <StatCardGrid>
       <StatCard label="Total time delayed" value={formatDelay(stats.totalDelay)} />
       <StatCard
-        label={`Avg per ${AGG_PERIOD[agg]}`}
+        label={AVERAGE_LABEL[agg]}
         value={formatDelay(stats.avgDelay)}
         delta={deltaFor(stats.avgDelayBefore, stats.avgDelayAfter)}
       />

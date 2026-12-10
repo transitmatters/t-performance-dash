@@ -27,7 +27,7 @@ const AlertRow = ({
     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
     <div className="flex flex-1 flex-col gap-1">
       <span className="text-sm font-medium">{alert.header}</span>
-      <span className="flex items-center text-xs text-muted-foreground">
+      <span className="flex items-center text-xs text-muted-foreground tabular-nums">
         <UpcomingTime times={alert.relevantTimes} />
       </span>
     </div>
@@ -65,11 +65,11 @@ export const ServiceAlertsCard = ({
       <CardHeader className="flex-row items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <CardTitle>Service alerts</CardTitle>
-          <CardDescription>
+          <CardDescription className="tabular-nums">
             {isLoading
               ? 'Checking for active alerts…'
               : isError
-                ? "Couldn't load service alerts."
+                ? 'Couldn’t load service alerts'
                 : current.length
                   ? `${current.length} affecting service right now`
                   : 'Nothing affecting service right now'}
@@ -84,10 +84,10 @@ export const ServiceAlertsCard = ({
           {isLoading
             ? 'Checking…'
             : isError
-              ? 'Unavailable'
+              ? 'Couldn’t load'
               : current.length
                 ? `${current.length} active`
-                : 'Running normally'}
+                : 'No alerts'}
         </Badge>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
@@ -115,9 +115,7 @@ export const ServiceAlertsCard = ({
             )}
             {shownUpcoming.length > 0 && (
               <>
-                <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  Upcoming · {upcoming.length}
-                </div>
+                <div className="overline-label tabular-nums">Upcoming · {upcoming.length}</div>
                 <div className="flex flex-col divide-y">
                   {shownUpcoming.map((alert) => (
                     <AlertRow key={alert.id} alert={alert} />

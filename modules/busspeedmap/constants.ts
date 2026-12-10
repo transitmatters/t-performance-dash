@@ -30,17 +30,17 @@ export const MIN_TRAVERSALS = 3;
  */
 export const TIME_BANDS: { key: TimeBand; label: string; hours: string }[] = [
   { key: 'all_day', label: 'All day', hours: 'all service hours' },
-  { key: 'early_am', label: 'Early AM', hours: 'before 7am' },
-  { key: 'am_peak', label: 'AM peak', hours: '7-9am' },
-  { key: 'midday', label: 'Midday', hours: '9am-4pm' },
-  { key: 'pm_peak', label: 'PM peak', hours: '4-6:30pm' },
-  { key: 'evening', label: 'Evening', hours: '6:30-10pm' },
-  { key: 'late_night', label: 'Late night', hours: 'after 10pm' },
+  { key: 'early_am', label: 'Early morning', hours: 'before 7 AM' },
+  { key: 'am_peak', label: 'AM peak', hours: '7–9 AM' },
+  { key: 'midday', label: 'Midday', hours: '9 AM–4 PM' },
+  { key: 'pm_peak', label: 'PM peak', hours: '4–6:30 PM' },
+  { key: 'evening', label: 'Evening', hours: '6:30–10 PM' },
+  { key: 'late_night', label: 'Late night', hours: 'after 10 PM' },
 ];
 
 /** What a terminal section's numbers need read alongside them, in its popup. */
 export const TERMINAL_SECTION_NOTES: Record<TerminalSection, string> = {
-  first: "First section of most trips. Waiting to leave isn't counted.",
+  first: 'First section of most trips. Waiting to leave isn’t counted.',
   last: 'Last section of most trips, which tend to run slower than the rest of a route.',
 };
 
@@ -75,12 +75,12 @@ export const DEFAULT_PERIOD: Period = 'monthly';
  * Only meaningful for weekly/monthly periods -- a daily file's features carry no `day_type`
  * at all, since a single day is already wholly one type. Labels match the equivalent split
  * used for multi-day Trips (DAY_FILTER_OPTIONS in common/hooks/useChartToggle.tsx) --
- * "Weekdays" / "Weekends & holidays" -- minus its "All days" option, which has no equivalent
+ * "Weekdays" / "Weekends and holidays" -- minus its "All days" option, which has no equivalent
  * here: a weekly/monthly tile's `day_type` is always one or the other, never combined.
  */
 export const DAY_TYPES: { key: DayType; label: string }[] = [
   { key: 'business_day', label: 'Weekdays' },
-  { key: 'weekend_or_holiday', label: 'Weekends & holidays' },
+  { key: 'weekend_or_holiday', label: 'Weekends and holidays' },
 ];
 
 export const DEFAULT_DAY_TYPE: DayType = 'business_day';
@@ -126,7 +126,7 @@ export const COLOR_BY_OPTIONS: { key: SegmentColorBy; label: string }[] = [
 export const DEFAULT_COLOR_BY: SegmentColorBy = 'speed';
 
 /** When a segment's free-flow running time is taken from: mbta-performance's FREE_FLOW_WINDOWS. */
-export const FREE_FLOW_HOURS = 'before 6am and after 10pm';
+export const FREE_FLOW_HOURS = 'before 6 AM and after 10 PM';
 
 /**
  * Running time over free-flow running time, as in light traffic (1) to three times as long. The
@@ -354,7 +354,7 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     emptyMessage: 'No route has time at stops counted for this period.',
     note:
       'Time around each stop, so slow traffic near a stop counts as well as time with the doors ' +
-      "open. Each trip's first stop is left out, and so are routes serving fewer than " +
+      'open. Each trip’s first stop is left out, and so are routes serving fewer than ' +
       `${MIN_DWELL_STOPS_PER_DAY} stops a day.`,
   },
   {
@@ -375,9 +375,9 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     key: 'reliability',
     label: 'Reliability',
     title: 'Least reliable routes',
-    rankedBy: 'Ranked by share of headways within 75–125% of the scheduled headway',
+    rankedBy: 'Ranked by share of headways on time (within 25% of the scheduled headway)',
     value: (entry) => headwayShare(entry, ON_TIME),
-    format: (pct) => `${formatPercent(pct)} within 75–125%`,
+    format: (pct) => `${formatPercent(pct)} on time`,
     order: 'ascending',
     emptyMessage:
       'No frequent route has headways counted for this period. Counts start Dec 24, 2025.',
@@ -401,16 +401,16 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
     order: 'descending',
     emptyMessage: `No route has ${MIN_SCHEDULED_TRIPS} scheduled trips counted for this period. Counts start Dec 24, 2025.`,
     note:
-      "Estimated. A trip counts as dropped when it was scheduled but the MBTA's tracking data (LAMP) " +
+      'Estimated. A trip counts as dropped when it was scheduled but the MBTA’s LAMP trip data ' +
       'recorded none of its stops, which also happens when a bus runs with its tracking off. Ranked ' +
       'by month, as over a week or a day the order is mostly chance. Routes with fewer than ' +
-      `${MIN_SCHEDULED_TRIPS} scheduled trips aren't ranked.`,
+      `${MIN_SCHEDULED_TRIPS} scheduled trips aren’t ranked.`,
     monthlyOnly: true,
     setAside: {
       test: (entry) => mayIncludeTrackingGaps(sumTrips([entry])),
       title: 'May include tracking gaps',
       description:
-        'Few of these routes’ trips with no recorded stops have an MBTA waiver, so some may be ' +
+        'Few of these routes’ trips with no recorded stops were excused by the MBTA (a waiver), so some may be ' +
         'buses that ran without tracking. They aren’t ranked with the others.',
     },
   },

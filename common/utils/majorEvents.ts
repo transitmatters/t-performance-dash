@@ -4,6 +4,7 @@ import type { AnnotationOptions } from 'chartjs-plugin-annotation';
 import type { MajorEvent } from '../constants/majorEvents';
 import { MAJOR_EVENTS } from '../constants/majorEvents';
 import { CHART_COLORS } from '../constants/colors';
+import { LABEL_FONT_SIZE } from '../constants/typography';
 import type { Line } from '../types/lines';
 import type { Block } from '../components/charts/TimeSeriesChart/types';
 import { useChartOverlay } from '../hooks/useChartOverlays';
@@ -93,7 +94,6 @@ export const hideBlocksExplainedByEvents = (blocks: Block[], events: MajorEvent[
       : block
   );
 
-const LABEL_FONT_SIZE = 12;
 const LABEL_LINE_HEIGHT = 1.2; // Chart.js's default
 const LABEL_PADDING = 4;
 const LABEL_GAP = 3;

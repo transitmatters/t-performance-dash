@@ -7,7 +7,6 @@ import { DONATE_LINK, FOOTER_LINKS } from './footerLinks';
 
 /**
  * Utility links live here rather than in the sidebar, where they pushed lines below the fold.
- * Link colors go on inner spans: the global `a { color: inherit }` beats utilities on the link.
  */
 export const SiteFooter = () => {
   // On phones, dashboard pages pin their controls to the bottom of the screen; clear them.

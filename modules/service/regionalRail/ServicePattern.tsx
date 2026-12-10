@@ -64,7 +64,7 @@ export const ServicePattern = ({
         ))}
         <HourGridLegend>
           <span>
-            Regional Rail runs 2+ trains an hour, at least every 30 minutes, from 5am to 1am
+            Regional Rail runs 2+ trains an hour, at least every 30 minutes, from 5 AM to 1 AM
           </span>
         </HourGridLegend>
       </HourGrid>
@@ -79,7 +79,7 @@ export const ServicePattern = ({
           </StatCell>
           <StatCell
             label="Longest evening wait"
-            description="Longest gap between trains from 7pm to midnight, in the weaker direction"
+            description="Longest gap between trains from 7 PM to midnight, in the weaker direction"
           >
             {formatMinutes(stats.maxGapEvening)}
           </StatCell>

@@ -19,9 +19,9 @@ type Selection = 'total' | ModeKind;
 const DEFAULT_COLOR = '#165c96';
 
 const SELECTION_OPTIONS: [Selection, string][] = [
-  ['total', 'All Lines'],
-  ['rapid-transit', 'Rapid Transit'],
-  ['regional-rail', 'Regional Rail'],
+  ['total', 'All lines'],
+  ['rapid-transit', 'Rapid transit'],
+  ['regional-rail', 'Commuter Rail'],
   ['bus', 'Bus'],
 ];
 

@@ -1,10 +1,10 @@
 import dayjs from 'dayjs';
-import { getRangePresets, SINGLE_PRESETS } from '../../../constants/dates';
+import { getRangePresets, PRETTY_DATE_FORMAT, SINGLE_PRESETS } from '../../../constants/dates';
 import { checkForPreset } from '../../../utils/datePresets';
 import type { QueryTypeOptions } from '../../../types/router';
 import { usePageRoute } from '../../../utils/router';
 
-const format = (date: string | undefined) => (date ? dayjs(date).format('MMM D, YYYY') : '');
+const format = (date: string | undefined) => (date ? dayjs(date).format(PRETTY_DATE_FORMAT) : '');
 
 /** The selected dates in words, for places that show them without the date control. */
 export const useDateSummary = (type: QueryTypeOptions) => {

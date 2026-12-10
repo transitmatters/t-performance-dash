@@ -26,8 +26,8 @@ function Command({ className, ...props }: ComponentProps<typeof CommandPrimitive
 }
 
 function CommandDialog({
-  title = 'Command Palette',
-  description = 'Search for a command to run...',
+  title = 'Command palette',
+  description = 'Search for a command to run…',
   children,
   className,
   showCloseButton = false,

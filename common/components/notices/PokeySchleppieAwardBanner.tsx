@@ -18,7 +18,7 @@ const describePlacement = (
 ) => {
   const { name, description } = AWARDS[award];
   const routeName = route === busRoute ? '' : `${route} · `;
-  const result = rank === 1 ? `${name} "winner"` : `#${rank} ${description}`;
+  const result = rank === 1 ? `${name} Award winner` : `#${rank} ${description}`;
   return `${year} · ${routeName}${result}`;
 };
 
@@ -43,7 +43,7 @@ export const PokeySchleppieAwardBanner = ({ busRoute }: PokeySchleppieAwardBanne
         <p className="text-sm">
           <span className="font-semibold">Pokey/Schleppie Awards</span>{' '}
           <span className="text-muted-foreground">
-            for the MBTA&apos;s slowest and most bunched bus routes
+            for the MBTA’s slowest and most bunched bus routes
           </span>
         </p>
         <ul className="flex flex-wrap gap-2">

@@ -30,7 +30,12 @@ export const Delta = ({
         changingValue ? bgColor : 'bg-gray-100'
       )}
     >
-      <p className={classNames('text-xs sm:text-sm', changingValue ? textColor : 'text-rb-800')}>
+      <p
+        className={classNames(
+          'text-xs tabular-nums sm:text-sm',
+          changingValue ? textColor : 'text-rb-800'
+        )}
+      >
         {formattedChangingValue}
       </p>
     </div>

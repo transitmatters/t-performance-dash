@@ -7,7 +7,7 @@ interface BnrdBannerProps {
   busRoute: BusRoute | undefined;
 }
 
-const BNRD_TEXT = 'This route was upgraded as part of Better Bus Network (Bus Network Redesign).';
+const BNRD_TEXT = 'This route changed as part of the MBTA’s Better Bus Network.';
 
 export const BnrdBanner = ({ busRoute }: BnrdBannerProps) => {
   if (!busRoute) {
@@ -105,14 +105,14 @@ export const BnrdBanner = ({ busRoute }: BnrdBannerProps) => {
           className="mt-0.5 h-4 w-4 shrink-0 self-start text-muted-foreground"
           aria-hidden
         />
-        <p className="min-w-0 flex-1 text-sm">{getText()}</p>
+        <p className="max-w-prose min-w-0 flex-1 text-sm">{getText()}</p>
         <a
           href={getUrl()}
           target="_blank"
           rel="noreferrer"
           className="flex-none rounded-md px-3 py-1 text-sm font-medium ring-1 ring-foreground/15 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          Read more <span aria-hidden="true">&rarr;</span>
+          About the Better Bus Network <span aria-hidden="true">&rarr;</span>
         </a>
       </div>
     );

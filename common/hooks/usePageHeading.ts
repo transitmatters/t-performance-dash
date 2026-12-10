@@ -36,7 +36,7 @@ export const usePageHeading = () => {
     routeName,
     // Commuter Rail service can chart every line together, while the URL still names one.
     allCrLines: line === 'line-commuter-rail' && page === 'service' && crScope === 'all',
-    pageTitle: ALL_PAGES[page]?.title ?? ALL_PAGES[page]?.name,
+    pageTitle: ALL_PAGES[page]?.name,
   };
 };
 

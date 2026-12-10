@@ -61,8 +61,8 @@ export const getShortStationName = (station: Station): string =>
   station.short?.replace(/\s*\([^)]*\)$/, '') ?? station.stop_name;
 
 export const getStationPairName = (from: Station, to: Station, short?: boolean): string => {
-  if (short) return `${getShortStationName(from)}-${getShortStationName(to)}`;
-  return `${from.stop_name}-${to.stop_name}`;
+  if (short) return `${getShortStationName(from)}–${getShortStationName(to)}`;
+  return `${from.stop_name}–${to.stop_name}`;
 };
 
 const groupByLine = (data: SlowZone[]) =>

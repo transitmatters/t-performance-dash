@@ -54,8 +54,9 @@ export const StationRidershipTooltip = ({
       </span>
     ) : (
       <>
-        <span>
-          <b>{Math.round(average).toLocaleString('en-us')}</b> weekday fare validations
+        <span className="tabular-nums">
+          <span className="font-semibold">{Math.round(average).toLocaleString('en-us')}</span>{' '}
+          weekday fare validations
         </span>
         {otherLines.length > 0 && (
           <span className="text-xs text-stone-500 italic dark:text-stone-400">

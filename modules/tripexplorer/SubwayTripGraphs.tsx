@@ -126,8 +126,8 @@ export const SubwayTripGraphs = () => {
           </WidgetDiv>
           <WidgetDiv>
             <WidgetTitle
-              title="Dwells"
-              subtitle="Time spent at station"
+              title="Time at stations"
+              subtitle="How long each train stops (dwell time)"
               location={location}
               line={line}
               action={dwellsDayFilterControl}
@@ -212,8 +212,8 @@ export const SubwayTripGraphs = () => {
           </WidgetDiv>
           <WidgetDiv>
             <WidgetTitle
-              title="Dwells"
-              subtitle="Time spent at station"
+              title="Time at stations"
+              subtitle="How long each train stops (dwell time)"
               location={location}
               line={line}
             />

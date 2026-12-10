@@ -34,7 +34,7 @@ const Legend = () => (
   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
     <span className="flex items-center gap-1.5">
       <span className={cn('h-2.5 w-4 rounded-sm', FREE_FLOW_BAR)} />
-      At free flow
+      In light traffic
     </span>
     <span className="flex items-center gap-1.5">
       <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: DELAY_LOST_COLOR }} />
@@ -103,7 +103,7 @@ const BandRows = ({ rows, longest }: BandRowsProps) => {
                 </>
               ) : (
                 <span className="col-span-2 row-span-2 text-xs text-muted-foreground">
-                  Too few trips with a free-flow time
+                  Too few trips with a light-traffic time
                 </span>
               )}
             </button>
@@ -156,8 +156,8 @@ export const BusRouteDelayCard = ({
     if (content.kind === 'tooFew') {
       return (
         <p className="text-sm text-muted-foreground">
-          Not enough trips with a free-flow time for these days and this direction. A route needs
-          trips before 6am or after 10pm to measure its free flow.
+          Not enough trips with a light-traffic time for these days and this direction. A route
+          needs trips before 6 AM or after 10 PM to measure it.
         </p>
       );
     }
@@ -168,7 +168,7 @@ export const BusRouteDelayCard = ({
         {content.routes.map(({ routeId, rows }) => (
           <section key={routeId} className="flex flex-col gap-1">
             {content.showRouteNames ? (
-              <h3 className="text-sm font-semibold text-foreground">
+              <h3 className="text-base font-medium text-foreground">
                 Route {getBusRouteDisplayName(routeId)}
               </h3>
             ) : null}
@@ -182,17 +182,17 @@ export const BusRouteDelayCard = ({
   return (
     <WidgetDiv>
       <WidgetTitle
-        title="Delay vs. free flow"
+        title="Delay vs light-traffic time"
         subtitle={`Minutes lost per trip · ${directionAndDays}`}
       />
       <div className="flex flex-col gap-3">
         {renderBody()}
         <p className="text-xs text-muted-foreground">
-          Each bar is the median trip&apos;s time moving between stops, for trips setting out at
-          that time of day. The grey part is the same trip at free flow: how long it takes before
-          6am and after 10pm, when traffic is light. Delay counts whatever holds a bus up between
+          Each bar is the median trip’s time moving between stops, for trips setting out at that
+          time of day. The grey part is the same trip in light traffic: how long it takes before 6
+          AM and after 10 PM, when traffic is light. Delay counts whatever holds a bus up between
           stops, traffic and signals alike, but not time at stops. A trip counts when at least 90%
-          of its route has a free-flow time. Pick a time of day to show it on the map.
+          of its route has a light-traffic time. Pick a time of day to show it on the map.
         </p>
       </div>
     </WidgetDiv>

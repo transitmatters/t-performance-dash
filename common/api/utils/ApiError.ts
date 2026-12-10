@@ -50,12 +50,12 @@ export const getErrorCopy = (
   { isRange = false, isOnline = true }: { isRange?: boolean; isOnline?: boolean } = {}
 ): ErrorCopy => {
   if (!isOnline) {
-    return { title: "You're offline", detail: 'Reconnect to the internet to load this chart.' };
+    return { title: 'You’re offline', detail: 'Reconnect to the internet to load this chart.' };
   }
   if (!(error instanceof ApiError)) {
     return {
-      title: "Couldn't load this chart",
-      detail: 'Something went wrong showing this data. This is usually temporary.',
+      title: 'This chart couldn’t be drawn',
+      detail: 'Try again, or pick other dates.',
     };
   }
   if (error.kind === 'timeout' || error.status === 504) {
@@ -67,14 +67,15 @@ export const getErrorCopy = (
   if (error.code === 'RANGE_TOO_LONG') {
     return { title: 'This date range is too long', detail: 'Pick a shorter range.' };
   }
+  // A 4xx means the server turned down the request itself, so the settings are what to change.
   if (error.status && error.status >= 400 && error.status < 500) {
     return {
-      title: "We couldn't load this selection",
-      detail: isRange ? 'Try different stops or dates.' : 'Try different stops or another day.',
+      title: 'Couldn’t load data for these settings',
+      detail: isRange ? 'Try other dates or stops.' : 'Try another day or other stops.',
     };
   }
   return {
-    title: 'The data service hit an error',
-    detail: 'This is usually temporary.',
+    title: 'Our data server had a problem',
+    detail: 'Try again in a minute.',
   };
 };

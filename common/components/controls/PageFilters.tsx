@@ -55,7 +55,7 @@ const CrServiceFilters = ({ hasRoute }: { hasRoute: boolean }) => {
   const day = useServiceDay();
   return (
     <>
-      {hasRoute && <OptionFilter label="Showing" {...scope} />}
+      {hasRoute && <OptionFilter label="Lines" {...scope} />}
       <OptionFilter label="Day" {...day} />
     </>
   );
@@ -63,7 +63,8 @@ const CrServiceFilters = ({ hasRoute }: { hasRoute: boolean }) => {
 
 const FleetScopeFilter = () => {
   const scope = useFleetScope();
-  return <OptionFilter label="Showing" {...scope} />;
+  const { line } = usePageRoute();
+  return <OptionFilter label={line === 'line-commuter-rail' ? 'Lines' : 'Routes'} {...scope} />;
 };
 
 /** The filters that change everything on the current page, shown in the header beside the dates. */

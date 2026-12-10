@@ -29,6 +29,7 @@ export type LinePageKey = keyof typeof LINE_PAGE_LINES;
 
 const OTHER_PATHS = [
   '/',
+  '/glossary/',
   '/opensource/',
   '/rapidtransit/',
   '/slowzones/',

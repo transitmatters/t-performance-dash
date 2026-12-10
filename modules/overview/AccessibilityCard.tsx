@@ -45,16 +45,16 @@ export const AccessibilityCard = ({ lineShort }: AccessibilityCardProps) => {
       <CardHeader className="flex-row items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <CardTitle>Accessibility</CardTitle>
-          <CardDescription>
+          <CardDescription className="tabular-nums">
             {notTracked
               ? 'Elevator status not tracked for this line'
               : isLoading
-                ? 'Checking elevator & escalator status…'
+                ? 'Checking elevator and escalator status…'
                 : isError
-                  ? "Couldn't load accessibility status."
+                  ? 'Couldn’t load accessibility status'
                   : affectedStationCount
                     ? `${affectedStationCount} of ${lineStations.length} stations have equipment out of service`
-                    : 'All stations fully accessible'}
+                    : 'No elevator or escalator outages reported'}
           </CardDescription>
         </div>
         <Badge
@@ -70,11 +70,11 @@ export const AccessibilityCard = ({ lineShort }: AccessibilityCardProps) => {
           className="shrink-0"
         >
           {notTracked
-            ? 'N/A'
+            ? 'Not tracked'
             : isLoading
               ? 'Checking…'
               : isError
-                ? 'Unavailable'
+                ? 'Couldn’t load'
                 : affectedStationCount
                   ? `${affectedStationCount} affected`
                   : 'All clear'}
@@ -116,11 +116,11 @@ export const AccessibilityCard = ({ lineShort }: AccessibilityCardProps) => {
                 <div key={alert.id} className="flex items-start gap-3 py-3 first:pt-0">
                   <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <div className="flex flex-1 flex-col gap-1">
-                    <span className="text-sm font-medium">
+                    <span className="text-sm">
                       {alert.type === AlertEffect.ESCALATOR_CLOSURE ? 'Escalator' : 'Elevator'} out
                       of service · <span className="font-semibold">{stopsText}</span>
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {days !== null ? `${days} day${days === 1 ? '' : 's'} · ` : ''}
                       {start ? `since ${dayjs(start).format('MMM D, YYYY')}` : ''}
                     </span>

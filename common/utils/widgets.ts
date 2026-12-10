@@ -192,13 +192,13 @@ export const getAggDataWidgets = (
       comparison: comp ? makeComparison(median, comp.median, label, 'time') : undefined,
     },
     {
-      text: '10%',
+      text: '10th percentile',
       widgetValue: getWidget(type, p10),
       type: 'data',
       comparison: comp ? makeComparison(p10, comp.p10, label, 'time') : undefined,
     },
     {
-      text: '90%',
+      text: '90th percentile',
       widgetValue: getWidget(type, p90),
       type: 'data',
       comparison: comp ? makeComparison(p90, comp.p90, label, 'time') : undefined,
@@ -241,13 +241,13 @@ export const getAggHeadwayDataWidgets = (
       comparison: comp ? makeComparison(median, comp.median, label, 'time') : undefined,
     },
     {
-      text: '10%',
+      text: '10th percentile',
       widgetValue: getWidget(type, p10),
       type: 'data',
       comparison: comp ? makeComparison(p10, comp.p10, label, 'time') : undefined,
     },
     {
-      text: '90%',
+      text: '90th percentile',
       widgetValue: getWidget(type, p90),
       type: 'data',
       comparison: comp ? makeComparison(p90, comp.p90, label, 'time') : undefined,
@@ -306,8 +306,8 @@ export const getSingleDayWidgets = (
   const widgets: MiniWidgetObject[] = [
     { text: 'Average', widgetValue: getWidget(type, average), type: 'data' },
     { text: 'Median', widgetValue: getWidget(type, median), type: 'data' },
-    { text: '10%', widgetValue: getWidget(type, p10), type: 'data' },
-    { text: '90%', widgetValue: getWidget(type, p90), type: 'data' },
+    { text: '10th percentile', widgetValue: getWidget(type, p10), type: 'data' },
+    { text: '90th percentile', widgetValue: getWidget(type, p90), type: 'data' },
     { text: 'Min', widgetValue: getWidget(type, min), type: 'data' },
     { text: 'Max', widgetValue: getWidget(type, max), type: 'data' },
   ];
@@ -316,7 +316,7 @@ export const getSingleDayWidgets = (
     const onTimeTravel = getOnTimeTravelPercentage(data);
     if (onTimeTravel !== undefined) {
       widgets.push({
-        text: 'On Time',
+        text: 'On time',
         widgetValue: new PercentageWidgetValue(onTimeTravel),
         type: 'data',
       });

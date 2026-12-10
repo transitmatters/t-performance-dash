@@ -30,7 +30,7 @@ export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
         <span key={line} className="flex-1" style={{ backgroundColor: LINE_COLORS[line] }} />
       ))}
     </div>
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-5">
       <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* The charcoal wordmark disappears on the dark background, so swap in the white one. */}
         <img
@@ -50,32 +50,39 @@ export const HomeHero = ({ lede, generatedAt, failed }: HomeHeroProps) => (
           className="hidden h-5 w-auto sm:h-7 dark:block"
         />
         {/* Light caps at the wordmark's letter height, so the two read as one name. */}
-        <span className="text-[1.625rem] leading-none font-light text-muted-foreground uppercase sm:text-4xl">
+        <span className="text-[1.625rem] leading-none font-light tracking-[0.04em] text-muted-foreground uppercase sm:text-4xl">
           Data Dashboard
         </span>
       </h1>
-      <p className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">
-        How is the T doing?
-      </p>
-      <p className="mt-2 max-w-[48ch] text-lg leading-snug tracking-tight text-pretty sm:text-xl">
-        {lede ? (
-          <span className="tm-fade-in">
-            {lede.lead}
-            {lede.rest && <span className="text-muted-foreground"> {lede.rest}</span>}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">
-            Every line and mode, measured against the best it has done and the service riders need.
-          </span>
-        )}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {generatedAt ? (
-          <span className="tm-fade-in">Updated {dayjs(generatedAt).format('MMMM D, YYYY')}.</span>
-        ) : (
-          <Placeholder className="h-3.5 w-36" pulse={!failed} />
-        )}
-      </p>
+      <div className="flex flex-col gap-3">
+        <p className="text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">
+          How is the T doing?
+        </p>
+        <div className="flex flex-col gap-1">
+          <p className="max-w-[48ch] text-lg leading-snug text-pretty sm:text-xl">
+            {lede ? (
+              <span className="tm-fade-in">
+                {lede.lead}
+                {lede.rest && <span className="text-muted-foreground"> {lede.rest}</span>}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">
+                Every line and mode, measured against the best it has done and the service riders
+                need.
+              </span>
+            )}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {generatedAt ? (
+              <span className="tm-fade-in">
+                Updated {dayjs(generatedAt).format('MMMM D, YYYY')}.
+              </span>
+            ) : (
+              <Placeholder className="h-3.5 w-36" pulse={!failed} />
+            )}
+          </p>
+        </div>
+      </div>
     </div>
   </header>
 );

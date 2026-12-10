@@ -36,7 +36,7 @@ export const CommuterRailReliability = ({
           <StatCard label="Trains on time" value={formatPercent(stats.onTime)} />
           <StatCard label="Peak on time" value={formatPercent(stats.peakOnTime)} />
           <StatCard
-            label="Trains cancelled"
+            label="Cancelled trains"
             value={formatPercent(dropped.share)}
             unit={`${formatCount(stats.cancelled)} trains`}
           />
@@ -45,8 +45,8 @@ export const CommuterRailReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="% of trains on time"
-            info="A train is on time if it reaches its last stop no more than 5 minutes after the scheduled time, the standard in the MBTA's Service Delivery Policy. A cancelled train counts as not on time."
+            title="Trains on time"
+            info="A train is on time if it reaches its last stop no more than 5 minutes after the scheduled time, the standard in the MBTA’s Service Delivery Policy. A cancelled train counts as not on time."
           />
         }
         ready={ready}
@@ -80,8 +80,8 @@ export const CommuterRailReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="% of trains cancelled"
-            info="Trains the MBTA reports as cancelled, out of every train scheduled. It's the same measure as the home page's Trips dropped column for Commuter Rail."
+            title="Cancelled trains"
+            info="Trains the MBTA reports as cancelled, out of every train scheduled. It’s the same measure as the home page’s Dropped trips column for Commuter Rail."
           />
         }
         ready={ready}

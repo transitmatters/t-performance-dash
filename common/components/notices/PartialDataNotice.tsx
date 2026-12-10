@@ -19,7 +19,7 @@ export const PartialDataNotice = ({ query }: PartialDataNoticeProps) => {
 
   return (
     <Notice variant="warning">
-      <p>Part of this date range didn't load, so the chart has gaps.</p>
+      <p>Part of this date range didn’t load, so the chart has gaps.</p>
       <Button
         variant="outline"
         size="sm"

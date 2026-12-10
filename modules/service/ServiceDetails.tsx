@@ -83,9 +83,9 @@ export function ServiceDetails() {
         {stats && Number.isFinite(stats.avgRoundTrips) && (
           <StatCardGrid>
             <StatCard
-              label="Round trips / day"
+              label="Round trips"
               value={`${Math.round(stats.avgRoundTrips)}`}
-              unit="/day"
+              unit="a day"
               delta={statDelta({
                 delta: stats.roundTripsDelta,
                 negligible: 1,
@@ -94,7 +94,7 @@ export function ServiceDetails() {
                 detail: halvesDetail(
                   stats.roundTripsBefore,
                   stats.roundTripsAfter,
-                  (value) => `${Math.round(value)}/day`
+                  (value) => `${Math.round(value)} a day`
                 ),
               })}
             />
@@ -114,7 +114,7 @@ export function ServiceDetails() {
               })}
             />
             <StatCard
-              label={`Peak ${PERIOD_NOUNS[config.agg]}`}
+              label={`Busiest ${PERIOD_NOUNS[config.agg]}`}
               value={stats.peakCount != null ? `${Math.round(stats.peakCount)}` : '—'}
               unit="round trips"
             />

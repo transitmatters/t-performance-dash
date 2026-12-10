@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 
@@ -5,15 +6,27 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/common/components/ui/
 
 interface InfoTooltipProps {
   info: string;
+  /** What the info is about, to name the button: "About Travel time". */
+  title?: string;
   className?: string;
 }
 
-export const InfoTooltip = ({ info, className }: InfoTooltipProps) => {
+export const InfoTooltip = ({ info, title, className }: InfoTooltipProps) => {
+  // The tooltip only describes the button while it's open; this copy describes it all the time.
+  const descriptionId = useId();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label={info} className={className}>
-          <FontAwesomeIcon icon={faCircleInfo} size="sm" className="rounded-sm" />
+        <button
+          type="button"
+          aria-label={title ? `About ${title}` : 'More information'}
+          aria-describedby={descriptionId}
+          className={className}
+        >
+          <FontAwesomeIcon icon={faCircleInfo} size="sm" className="rounded-sm" aria-hidden />
+          <span id={descriptionId} hidden>
+            {info}
+          </span>
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">{info}</TooltipContent>
@@ -25,6 +38,6 @@ export const InfoTooltip = ({ info, className }: InfoTooltipProps) => {
 export const TitleWithInfo = ({ title, info }: { title: string; info: string }) => (
   <span className="inline-flex items-center gap-2">
     {title}
-    <InfoTooltip info={info} className="leading-none text-muted-foreground" />
+    <InfoTooltip info={info} title={title} className="leading-none text-muted-foreground" />
   </span>
 );

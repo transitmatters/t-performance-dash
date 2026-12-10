@@ -8,7 +8,7 @@ import { max, min } from 'date-fns';
 
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { CHART_COLORS, COLORS } from '../../../common/constants/colors';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
@@ -67,7 +67,7 @@ export const TotalDelayGraph = ({
             labels,
             datasets: [
               {
-                label: isActual ? `Actual delay (time alerts were active)` : `Total time delayed`,
+                label: isActual ? `Time under a delay alert` : `MBTA’s estimated delay`,
                 borderColor: lineColor,
                 backgroundColor: hexWithAlpha(lineColor, 0.8),
                 pointRadius: 0,
@@ -80,7 +80,7 @@ export const TotalDelayGraph = ({
               ...(isActual
                 ? [
                     {
-                      label: `Delay stated in alerts`,
+                      label: `MBTA’s estimated delay`,
                       borderColor: CHART_COLORS.DARK_LINE,
                       backgroundColor: CHART_COLORS.DARK_LINE,
                       borderDash: [5, 5],
@@ -156,7 +156,7 @@ export const TotalDelayGraph = ({
                 },
                 title: {
                   display: true,
-                  text: isActual ? 'Minutes' : 'Total time delayed (minutes)',
+                  text: isActual ? 'Minutes' : 'MBTA’s estimated delay (minutes)',
                   color: COLORS.design.subtitleGrey,
                 },
               },
@@ -191,21 +191,8 @@ export const TotalDelayGraph = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Speed`, chart);
+                if (!data) drawEmptyChartMessage(chart);
+                if (showTitle) drawSimpleTitle(`Delays`, chart);
               },
             },
           ]}

@@ -17,7 +17,7 @@ const Section = ({ title, packages }: { title: string; packages: OssPackage[] })
   if (!packages.length) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">
+      <h3 className="text-base font-medium">
         {title} <span className="font-normal text-muted-foreground">({packages.length})</span>
       </h3>
       <ul className="overflow-hidden rounded-md bg-card text-sm ring-1 ring-foreground/10">

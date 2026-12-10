@@ -119,7 +119,7 @@ export const HeadwaysHistogram = ({
                         rows: benchmark
                           ? [
                               {
-                                label: 'Benchmark headway',
+                                label: 'Scheduled headway',
                                 value: getFormattedTimeString(benchmark.median),
                                 detail:
                                   benchmark.min !== benchmark.max

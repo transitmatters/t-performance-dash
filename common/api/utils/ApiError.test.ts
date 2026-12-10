@@ -45,15 +45,15 @@ describe('getErrorCopy', () => {
       'This date range is too long'
     );
     expect(getErrorCopy(new ApiError('http', { status: 400 })).title).toBe(
-      "We couldn't load this selection"
+      'Couldn’t load data for these settings'
     );
     expect(getErrorCopy(new ApiError('http', { status: 500 })).title).toBe(
-      'The data service hit an error'
+      'Our data server had a problem'
     );
     expect(getErrorCopy(new ApiError('http', { status: 504 })).title).toBe(
       'The response took too long'
     );
-    expect(getErrorCopy(new Error('render crash')).title).toBe("Couldn't load this chart");
-    expect(getErrorCopy(new ApiError('timeout'), { isOnline: false }).title).toBe("You're offline");
+    expect(getErrorCopy(new Error('render crash')).title).toBe('This chart couldn’t be drawn');
+    expect(getErrorCopy(new ApiError('timeout'), { isOnline: false }).title).toBe('You’re offline');
   });
 });

@@ -175,7 +175,7 @@ export function FleetDetails() {
             {isBus &&
               'Based on the buses seen at one stop per direction on each route, so expect some day-to-day noise. '}
             {isCommuterRail &&
-              "The MBTA's feed identifies only the cab car at one end of each train, not the locomotive or the other coaches, so these figures describe cab cars. Based on one stop per direction on each line. "}
+              'The MBTA’s feed identifies only the cab car at one end of each train, not the locomotive or the other coaches, so these figures describe cab cars. Based on one stop per direction on each line. '}
             {isRail &&
               'Based on a representative sample of trips per day, not a full census of the line, so expect some day-to-day noise.'}
           </p>

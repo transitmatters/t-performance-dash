@@ -28,8 +28,24 @@ describe('getMetaTags', () => {
     expect(tags.canonicalUrl).toBe('https://dashboard.transitmatters.org/red/trips/single/?x=1');
   });
 
-  it('falls back to the site description off a line', () => {
-    expect(getMetaTags('/system/slowzones/').title).toBe('Slow Zones | Data Dashboard');
+  it('names system pages as the header does', () => {
+    expect(getMetaTags('/system/slowzones/').title).toBe('System | Slow zones | Data Dashboard');
+    expect(getMetaTags('/system/ridership/').title).toBe(
+      'System | Service and ridership | Data Dashboard'
+    );
+  });
+
+  it('takes page names from the page registry', () => {
+    expect(getMetaTags('/red/').title).toBe('Red Line | Line overview | Data Dashboard');
+    expect(getMetaTags('/red/').description).toBe(
+      'Red Line performance data on the TransitMatters Data Dashboard.'
+    );
+    expect(getMetaTags('/bus/speedmap/').title).toBe('Buses | Bus speed map | Data Dashboard');
+    expect(getMetaTags('/red/trips/multi/').title).toBe(
+      'Red Line | Multi-day trips | Data Dashboard'
+    );
+    expect(getMetaTags('/opensource/').title).toBe('Attributions | Data Dashboard');
+    expect(getMetaTags('/').title).toBe('TransitMatters Data Dashboard');
   });
 });
 
@@ -67,15 +83,15 @@ describe('og cards', () => {
       lineKey: 'line-red',
       page: 'slowzones',
       heading: 'Red Line',
-      subheading: 'Slow Zones',
+      subheading: 'Slow zones',
       color: '#da291c',
     });
-    expect(getOgCard('/green/')).toMatchObject({ page: '', subheading: 'Overview' });
+    expect(getOgCard('/green/')).toMatchObject({ page: '', subheading: 'Line overview' });
     expect(getOgCard('/system/slowzones/')).toMatchObject({
       lineKey: null,
       page: 'system/slowzones',
-      heading: 'Systemwide',
-      subheading: 'Slow Zones',
+      heading: 'System',
+      subheading: 'Slow zones',
     });
     expect(getOgCard('/')).toMatchObject({
       heading: 'Data Dashboard',

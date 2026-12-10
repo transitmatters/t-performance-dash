@@ -17,7 +17,7 @@ export const MobileHeader = () => {
       )}
     >
       <h1 className="flex min-w-0 flex-row items-center gap-2 text-base">
-        <HeadingSwitchers compact className="font-semibold" pillClassName="h-8" />
+        <HeadingSwitchers compact className="font-bold" pillClassName="h-8" />
         {/* The route name truncates first; the page title always shows in full. */}
         <span className="shrink-0 whitespace-nowrap select-none">
           <span className="pr-2 opacity-70" aria-hidden>

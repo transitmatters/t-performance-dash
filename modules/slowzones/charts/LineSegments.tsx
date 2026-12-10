@@ -190,10 +190,10 @@ export const LineSegments = ({
               label: (context) => {
                 const slowzone = context.raw;
                 if (!isLineSegment(slowzone)) return [];
-                const delays = [` Average Delay: ${slowzone.delay.toFixed(0)} sec.`];
+                const delays = [` Average delay: ${slowzone.delay.toFixed(0)} sec`];
 
                 if (slowzone.latest_delay !== null) {
-                  delays.push(` Latest Delay: ${slowzone.latest_delay.toFixed(0)} sec`);
+                  delays.push(` Latest delay: ${slowzone.latest_delay.toFixed(0)} sec`);
                 }
                 return delays;
               },
@@ -206,7 +206,7 @@ export const LineSegments = ({
                 if (!(start && end)) return 'Unknown dates';
                 const startUTC = dayjs.utc(start);
                 const endUTC = dayjs.utc(end);
-                return `${startUTC.format('MMM D, YYYY')} - ${
+                return `${startUTC.format('MMM D, YYYY')} – ${
                   dayjs.utc(endUTC).isSame(YESTERDAY_MIDNIGHT)
                     ? 'Ongoing'
                     : dayjs(endUTC).format('MMM D, YYYY')

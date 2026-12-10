@@ -20,7 +20,6 @@ import { TotalSlowTime } from './charts/TotalSlowTime';
 import { LineSegments } from './charts/LineSegments';
 import {
   DIRECTION_OPTIONS,
-  DirectionObject,
   SLOW_ZONES_LINE_KEYS,
   SLOW_ZONES_LINE_OPTIONS,
 } from './constants/constants';
@@ -116,7 +115,7 @@ export function SystemSlowZonesDetails({ showTitle = false }: SystemSlowZonesDet
         </Widget>
         <Widget
           title="Slow zone timeline"
-          subtitle={`${DirectionObject[direction]} time over baseline`}
+          subtitle="Time over baseline, by segment"
           action={directionControl}
           ready={[allData]}
         >

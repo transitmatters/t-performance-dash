@@ -39,11 +39,11 @@ export function DelaysDetails() {
       <ChartPageDiv>
         {rangeData && <DelayStats data={rangeData} agg={agg} line={line} />}
         <Widget
-          title="How much delay"
+          title="Delay time"
           subtitle={
             isActual
-              ? `Minutes a delay alert was up, per ${period}`
-              : `Minutes delayed per ${period}, from rider alerts`
+              ? `Time under a delay alert, in minutes per ${period}`
+              : `MBTA’s estimated delay, in minutes per ${period}`
           }
           ready={[alertDelays]}
         >
@@ -56,8 +56,8 @@ export function DelaysDetails() {
           />
         </Widget>
         <Widget
-          title="What caused it"
-          subtitle="Total for these dates. Click a cause to see it in the chart above."
+          title="Causes"
+          subtitle="Total for these dates. Select a cause to highlight it in the chart above."
           ready={rangeQueries}
           action={
             focus && (
@@ -80,7 +80,7 @@ export function DelaysDetails() {
           />
         </Widget>
         <Widget
-          title="How the causes changed"
+          title="Causes over time"
           subtitle={
             stackMode === 'share'
               ? `Detail: each ${period} as a share of all delay time. Periods with very little delay are left blank.`
@@ -101,12 +101,12 @@ export function DelaysDetails() {
         </Widget>
         <DataNotes>
           <p>
-            When there's a delay on the T, the MBTA sends out an alert to riders. These alerts
+            When there’s a delay on the T, the MBTA sends out an alert to riders. These alerts
             almost always include a reason for the delay, and an estimate of how long trains may be
-            delayed: "delays of about 15 minutes" on the subway, or "operating 10-20 minutes behind
+            delayed: "delays of about 15 minutes" on the subway, or "operating 10–20 minutes behind
             schedule" for a Commuter Rail train. We collect these alerts, group them by general
             matching categories, and add up the delay time for each day or week. Over more than two
-            years, each bar is a month instead: each week's delay is split evenly across its seven
+            years, each bar is a month instead: each week’s delay is split evenly across its seven
             days, and only months with a full set of data are shown.
           </p>
           {line === 'line-bus' && (
@@ -115,7 +115,7 @@ export function DelaysDetails() {
               up the alerts for each route in it, so an alert covering two of them counts twice.
             </p>
           )}
-          <div>
+          <div className="space-y-2">
             <h4 className="font-semibold">How we measure delay time</h4>
             <p>
               On subway lines and bus routes, delay time is how long the delay alerts were actually
@@ -124,18 +124,18 @@ export function DelaysDetails() {
               longer ones were almost always left up by mistake. Alerts usually stay up longer than
               the delay they state, because they cover the time it takes service to recover: a "15
               minute" subway alert is typically up for about 35 minutes. Hover over a bar to compare
-              the two: "MBTA's estimate" is the delay the alerts stated.
+              the two: “MBTA’s estimated delay” is the delay the alerts stated.
             </p>
-            <p className="mt-2">
+            <p>
               Commuter Rail alerts are about individual trains and stay up until that train finishes
               its trip, so for Commuter Rail we use the stated delay, which is how far behind
               schedule the train ran.
             </p>
           </div>
-          <div>
+          <div className="space-y-2">
             <h4 className="font-semibold">Where this data comes from</h4>
             <p>
-              Alerts come from the MBTA's{' '}
+              Alerts come from the MBTA’s{' '}
               <Link
                 href="https://performancedata.mbta.com/"
                 rel="noopener noreferrer"
@@ -144,7 +144,8 @@ export function DelaysDetails() {
                 LAMP
               </Link>{' '}
               archive, which keeps every version of every alert since September 2019. The most
-              recent day uses alerts we collect live, and is filled in from LAMP the next morning.
+              recent day uses alerts we collect live, and is filled in from that archive the next
+              morning.
             </p>
           </div>
           <div>

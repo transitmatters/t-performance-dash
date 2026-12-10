@@ -23,7 +23,7 @@ describe('getDateString', () => {
 
   it('shows both months when the alert crosses into the next one', () => {
     expect(getDateString([period('2026-11-15T05:00:00-05:00', '2026-12-15T23:00:00-05:00')])).toBe(
-      'Nov 15 - Dec 15'
+      'Nov 15 – Dec 15'
     );
   });
 
@@ -33,12 +33,12 @@ describe('getDateString', () => {
         period('2026-11-15T05:00:00-05:00', '2026-11-15T23:00:00-05:00'),
         period('2026-11-20T05:00:00-05:00', '2026-11-20T23:00:00-05:00'),
       ])
-    ).toBe('Nov 15 - 20');
+    ).toBe('Nov 15–20');
   });
 
   it('shows years when the alert crosses into the next year', () => {
     expect(getDateString([period('2026-01-05T05:00:00-05:00', '2027-01-20T23:00:00-05:00')])).toBe(
-      'Jan 5, 2026 - Jan 20, 2027'
+      'Jan 5, 2026 – Jan 20, 2027'
     );
   });
 });

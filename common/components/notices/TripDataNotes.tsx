@@ -11,21 +11,21 @@ const LATEST_AWARDS_YEAR = Math.max(...Object.keys(POKEY_SCHLEPPIE_AWARDS).map(N
 /** How the headway chart's Bunched and On time figures are counted. */
 const HeadwayNotes = ({ isBus }: { isBus: boolean }) => (
   <>
-    <p className="font-medium text-foreground">Bunched and On time headways</p>
+    <p className="font-medium text-foreground">“Bunched” and “On time” headways</p>
     <p>
       A headway is the time between back-to-back departures at the selected stop, so these figures
-      are for that stop, not the whole route. It&apos;s bunched when it&apos;s half the scheduled
-      headway or less, and on time when it&apos;s within 25% of the scheduled headway. Both are
-      shares of the headways at that stop, added up across days rather than averaging each day.
+      are for that stop, not the whole route. It’s bunched when it’s half the scheduled headway or
+      less, and on time when it’s within 25% of the scheduled headway. Both are shares of the
+      headways at that stop, added up across days rather than averaging each day.
     </p>
     <p>
       Headways with no scheduled headway are left out. The subway has none before 2021, so these
-      figures don&apos;t show for earlier dates. Headways over 2 hours are left out too, except on
+      figures don’t show for earlier dates. Headways over 2 hours are left out too, except on
       Commuter Rail.
     </p>
     {isBus && (
       <p>
-        TransitMatters&apos;{' '}
+        TransitMatters’{' '}
         <Link
           href={POKEY_SCHLEPPIE_AWARDS[LATEST_AWARDS_YEAR].url}
           rel="noopener noreferrer"
@@ -34,9 +34,9 @@ const HeadwayNotes = ({ isBus }: { isBus: boolean }) => (
           Pokey/Schleppie Awards
         </Link>{' '}
         measure bunching differently. A bus counts as bunched when its headway is under 25% of the
-        scheduled headway rather than 50%, and a route&apos;s rate covers every timepoint in both
+        scheduled headway rather than 50%, and a route’s rate covers every timepoint in both
         directions on October weekdays, 7 AM to 7 PM. With the stricter cut-off, the same buses give
-        a lower rate than the Bunched figure here.
+        a lower rate than the “Bunched” figure here.
       </p>
     )}
   </>

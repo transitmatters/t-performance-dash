@@ -19,13 +19,13 @@ export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => 
       <h1 id="opensource-title" className="text-2xl font-bold">
         Built in the open
       </h1>
-      <p className="text-sm text-muted-foreground sm:text-base">
+      <p className="max-w-[65ch] text-sm text-muted-foreground sm:text-base">
         The Data Dashboard is open source under the MIT license. Volunteers build it in public, so
         anyone can read the code, check how a number is calculated, or suggest a fix.
       </p>
-      <p className="text-sm text-muted-foreground sm:text-base">
-        Its data comes from the MBTA and MassDOT, and it's built on the{' '}
-        {packageCount.toLocaleString()} open source projects listed below. We're grateful to
+      <p className="max-w-[65ch] text-sm text-muted-foreground sm:text-base">
+        Its data comes from the MBTA and MassDOT, and it’s built on the{' '}
+        {packageCount.toLocaleString()} open source projects listed below. We’re grateful to
         everyone behind them.
       </p>
     </div>
@@ -36,7 +36,6 @@ export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => 
         rel="noopener noreferrer"
         className={`${linkClass} bg-foreground hover:bg-foreground/85`}
       >
-        {/* Colored on the span: the global `a { color: inherit }` beats utility classes on links. */}
         <span className="inline-flex items-center gap-2 text-background">
           <Code className="size-4" aria-hidden />
           View the source
@@ -52,7 +51,7 @@ export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => 
         Volunteer with us
       </a>
     </div>
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       More from TransitMatters Labs:{' '}
       {OTHER_REPOS.map((repo) => (
         <span key={repo.name}>

@@ -194,7 +194,7 @@ const SINGLE_RAPID_PRESETS: {
   },
   year: {
     key: 'year',
-    name: `One year ago`,
+    name: '1 year ago',
     input: {
       date: ONE_YEAR_AGO_STRING,
     },

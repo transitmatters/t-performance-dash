@@ -73,7 +73,7 @@ export const BusStopRidershipMap = ({
               <text
                 x={horizontal ? width / 2 : 4.5}
                 y={horizontal ? 4.5 : height / 2 + 1.25}
-                fontSize={3}
+                fontSize={3.5}
                 textAnchor={horizontal ? 'middle' : 'start'}
                 className="fill-stone-700 dark:fill-stone-300"
               >
@@ -99,9 +99,11 @@ export const BusStopRidershipMap = ({
     return (
       <RidershipMapTooltip stationName={stationName} side={side} color={color}>
         {stop && (
-          <span>
-            <b>{Math.round(stop.boardings).toLocaleString('en-us')}</b> boardings ·{' '}
-            {Math.round(stop.alightings).toLocaleString('en-us')} alightings
+          <span className="tabular-nums">
+            <span className="font-semibold">
+              {Math.round(stop.boardings).toLocaleString('en-us')}
+            </span>{' '}
+            boardings · {Math.round(stop.alightings).toLocaleString('en-us')} alightings
           </span>
         )}
         {getStopDetails?.(stationId)}

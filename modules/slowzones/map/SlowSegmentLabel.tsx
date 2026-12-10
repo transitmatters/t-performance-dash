@@ -55,7 +55,11 @@ const SlowZoneLabel = ({
     </tspan>
   );
 
-  const delayText = <tspan fontWeight={isBold ? 'bold' : undefined}>{delayString}</tspan>;
+  const delayText = (
+    <tspan className="tabular-nums" fontWeight={isBold ? 'bold' : undefined}>
+      {delayString}
+    </tspan>
+  );
 
   return (
     // currentColor is the card's text color, like the map's station names; SVG text with no fill

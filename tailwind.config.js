@@ -10,9 +10,6 @@ export default {
   },
   theme: {
     screens: BREAKPOINTS,
-    fontFamily: {
-      display: ['Helvetica Neue', 'sans-serif'],
-    },
     extend: {
       animation: {
         'star-movement-bottom': 'star-movement-bottom linear infinite alternate',

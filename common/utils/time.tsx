@@ -6,15 +6,17 @@ import { UnitText } from '../components/widgets/internal/UnitText';
 
 dayjs.extend(durationPlugin);
 
+// Under a minute reads as seconds ("45s"); from a minute on, as minutes and seconds ("1m 21s"),
+// so a stat strip never sets "81s" beside "1m 54s".
 export const getTimeUnit = (value: number) => {
   const secondsAbs = Math.abs(value);
   switch (true) {
-    case secondsAbs < 100:
+    case secondsAbs < 60:
       return 'sec';
     case secondsAbs < 3600:
       return 'min';
     default:
-      return 'hrs';
+      return 'hr';
   }
 };
 
@@ -22,7 +24,7 @@ export const getFormattedTimeValue = (value: number, isLarge?: boolean) => {
   const absValue = Math.round(Math.abs(value));
   const duration = dayjs.duration(absValue, 'seconds');
   switch (true) {
-    case absValue < 100:
+    case absValue < 60:
       return (
         <p className="text-sm">
           <WidgetText isLarge={isLarge} text={absValue.toFixed(0)} />
@@ -56,7 +58,7 @@ export const getFormattedTimeString = (value: number, unit: 'minutes' | 'seconds
   const duration = dayjs.duration(absValue, 'seconds');
   const hoursDuration = duration.asHours();
   switch (true) {
-    case absValue < 100:
+    case absValue < 60:
       return `${absValue}s`;
     case absValue < 3600:
       return `${duration.format('m')}m ${duration.format('s').padStart(2, '0')}s`;
