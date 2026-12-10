@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useShutdownsForLines } from '../../common/api/hooks/shutdowns';
-import { useDisplayStore } from '../../common/state/displayStore';
+import { useChartOverlay } from '../../common/hooks/useChartOverlays';
 import type { LineShort } from '../../common/types/lines';
 import {
   blocksToBandAnnotations,
@@ -18,7 +18,7 @@ export const useOtherLineShutdowns = (
   startDate?: string,
   endDate?: string
 ) => {
-  const show = useDisplayStore((state) => state.showOtherShutdowns);
+  const show = useChartOverlay('otherShutdowns');
   const lines = useMemo(() => (show ? otherShutdownLines(lineShort) : []), [show, lineShort]);
   const data = useShutdownsForLines(lines, startDate, endDate, show);
 

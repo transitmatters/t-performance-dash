@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSlowzoneAllData } from '../../common/api/hooks/slowzones';
-import { useDisplayStore } from '../../common/state/displayStore';
+import { useChartOverlay } from '../../common/hooks/useChartOverlays';
 import type { SlowZonesTrip } from '../../common/types/charts';
 import { getTripSlowZoneRuns } from '../../common/utils/slowZoneUtils';
 import type { TripSlowZoneRun } from '../../common/utils/slowZoneUtils';
@@ -21,7 +21,7 @@ export const useTripSlowZones = (
   startDate: string,
   endDate: string
 ): TripSlowZones | undefined => {
-  const show = useDisplayStore((state) => state.showSlowZones);
+  const show = useChartOverlay('slowZones');
   const enabled = Boolean(show && trip && isSlowZonesLine(trip.lineShort));
   const { data, isLoading } = useSlowzoneAllData(enabled);
   const runs = useMemo(
