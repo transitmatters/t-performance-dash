@@ -54,7 +54,7 @@ export const Notice = ({ variant = 'info', title, icon, className, children }: N
         className={classNames('mt-0.5 h-4 w-4 shrink-0', styles.icon)}
         aria-hidden
       />
-      <div className="flex max-w-prose min-w-0 flex-col gap-1 [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2">
+      <div className="flex max-w-prose min-w-0 flex-col gap-1 text-pretty [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2">
         {title && <p className="font-semibold">{title}</p>}
         {children}
       </div>
