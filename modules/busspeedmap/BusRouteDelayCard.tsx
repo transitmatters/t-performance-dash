@@ -1,13 +1,17 @@
 'use client';
 
 import { useBusRouteDelays, useLatestBusSpeedDate } from '../../common/api/hooks/busSpeedSegments';
+import { EmbedButton } from '../../common/components/buttons/EmbedButton';
+import { ChartActions } from '../../common/components/charts/ChartActions';
 import { ChartPlaceHolder } from '../../common/components/graphics/ChartPlaceHolder';
 import { WidgetDiv } from '../../common/components/widgets/WidgetDiv';
 import { WidgetTitle } from '../../common/components/widgets/WidgetTitle';
 import { getBusRouteDisplayName } from '../../common/constants/lines';
+import type { QueryParams } from '../../common/types/router';
 import { FOCUS_RING_ON_SURFACE } from '../../common/styles/general';
 import { cn } from '../../common/utils/cn';
 import { DELAY_LOST_COLOR, DIRECTION_IDS, TIME_BANDS } from './constants';
+import { getBusSpeedMapEmbedSnippet } from './embed';
 import type { RouteDelayRow } from './routeDelays';
 import { routeDelayCardContent, tripMinutes } from './routeDelays';
 import type { DayType, DirectionFilter, Period } from './types';
@@ -47,66 +51,76 @@ interface BandRowsProps {
   rows: RouteDelayRow[];
   /** The longest running time on the card, in minutes, which the bars are drawn against. */
   longest: number;
+  /** Rows pick the map's time band. An embed has no map beside it, so its rows are plain. */
+  interactive: boolean;
 }
 
+const ROW =
+  'grid w-full grid-cols-[5.5rem_1fr_auto] items-center gap-x-3 rounded-md px-2 py-1.5 text-left text-sm sm:grid-cols-[7.5rem_1fr_auto]';
+
 /** A bar per band: the median trip's time between stops, the part it lost to delay in colour. */
-const BandRows = ({ rows, longest }: BandRowsProps) => {
+const BandRows = ({ rows, longest, interactive }: BandRowsProps) => {
   const timeBand = useTimeBand();
 
   return (
     <ol className="flex flex-col">
       {rows.map(({ band, entry }) => {
         const { label, hours } = TIME_BANDS.find(({ key }) => key === band) ?? {};
-        const selected = band === timeBand.value;
+        const selected = interactive && band === timeBand.value;
         const minutes = entry && tripMinutes(entry);
+        const content = (
+          <>
+            <span className="row-span-2 flex flex-col leading-tight">
+              <span className={cn('text-foreground', selected && 'font-semibold')}>{label}</span>
+              <span className="text-xs text-muted-foreground">{hours}</span>
+            </span>
+            {minutes ? (
+              <>
+                <span className="flex h-3 overflow-hidden rounded-sm" aria-hidden>
+                  <span
+                    className={FREE_FLOW_BAR}
+                    style={{
+                      width: `${(Math.min(minutes.freeFlow, minutes.running) / longest) * 100}%`,
+                    }}
+                  />
+                  <span
+                    style={{
+                      width: `${(minutes.lost / longest) * 100}%`,
+                      backgroundColor: DELAY_LOST_COLOR,
+                    }}
+                  />
+                </span>
+                <span className="text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
+                  {minutes.lost} min lost
+                </span>
+                <span className="col-span-2 text-xs text-muted-foreground tabular-nums">
+                  {minutes.running} min between stops, against {minutes.freeFlow} at free flow ·{' '}
+                  {entry.n_trips.toLocaleString()} trips
+                </span>
+              </>
+            ) : (
+              <span className="col-span-2 row-span-2 text-xs text-muted-foreground">
+                Too few trips with a light-traffic time
+              </span>
+            )}
+          </>
+        );
         return (
           <li key={band}>
-            {/* Picks the band for the map too, so the slow stretches behind a long bar are a
-                click away. */}
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={() => timeBand.setValue(band)}
-              className={cn(
-                'grid w-full grid-cols-[5.5rem_1fr_auto] items-center gap-x-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted sm:grid-cols-[7.5rem_1fr_auto]',
-                selected && 'bg-muted',
-                FOCUS_RING_ON_SURFACE
-              )}
-            >
-              <span className="row-span-2 flex flex-col leading-tight">
-                <span className={cn('text-foreground', selected && 'font-semibold')}>{label}</span>
-                <span className="text-xs text-muted-foreground">{hours}</span>
-              </span>
-              {minutes ? (
-                <>
-                  <span className="flex h-3 overflow-hidden rounded-sm" aria-hidden>
-                    <span
-                      className={FREE_FLOW_BAR}
-                      style={{
-                        width: `${(Math.min(minutes.freeFlow, minutes.running) / longest) * 100}%`,
-                      }}
-                    />
-                    <span
-                      style={{
-                        width: `${(minutes.lost / longest) * 100}%`,
-                        backgroundColor: DELAY_LOST_COLOR,
-                      }}
-                    />
-                  </span>
-                  <span className="text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
-                    {minutes.lost} min lost
-                  </span>
-                  <span className="col-span-2 text-xs text-muted-foreground tabular-nums">
-                    {minutes.running} min between stops, against {minutes.freeFlow} at free flow ·{' '}
-                    {entry.n_trips.toLocaleString()} trips
-                  </span>
-                </>
-              ) : (
-                <span className="col-span-2 row-span-2 text-xs text-muted-foreground">
-                  Too few trips with a light-traffic time
-                </span>
-              )}
-            </button>
+            {interactive ? (
+              // Picks the band for the map too, so the slow stretches behind a long bar are a
+              // click away.
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => timeBand.setValue(band)}
+                className={cn(ROW, 'hover:bg-muted', selected && 'bg-muted', FOCUS_RING_ON_SURFACE)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className={ROW}>{content}</div>
+            )}
           </li>
         );
       })}
@@ -114,25 +128,31 @@ const BandRows = ({ rows, longest }: BandRowsProps) => {
   );
 };
 
-/**
- * How many minutes the median trip loses to delay between stops, in each time band, for the route
- * and direction on the speed map. Shows nothing for an archive published before the pipeline wrote
- * route delays.
- */
-export const BusRouteDelayCard = ({
+interface BusRouteDelayBodyProps extends BusRouteDelayCardProps {
+  /** False in an embed, where there's no map for a row to pick the time band of. */
+  interactive?: boolean;
+}
+
+/** The card's bars, legend and note, without its frame, so an embed can frame them its own way. */
+export const BusRouteDelayBody = ({
   date,
   period,
   dayType,
   direction,
   routeIds,
-}: BusRouteDelayCardProps) => {
+  interactive = true,
+}: BusRouteDelayBodyProps) => {
   const delays = useBusRouteDelays({ date, period }, Boolean(date));
   const { data: latestDate } = useLatestBusSpeedDate();
-  const directionAndDays = useDirectionAndDays();
-
-  if (delays.isLoading || delays.data === null) return null;
 
   const renderBody = () => {
+    if (delays.data === null) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          No light-traffic times were published for these dates.
+        </p>
+      );
+    }
     if (delays.isError || !delays.data) return <ChartPlaceHolder query={delays} />;
 
     const content = routeDelayCardContent(
@@ -172,7 +192,7 @@ export const BusRouteDelayCard = ({
                 Route {getBusRouteDisplayName(routeId)}
               </h3>
             ) : null}
-            <BandRows rows={rows} longest={content.longest} />
+            <BandRows rows={rows} longest={content.longest} interactive={interactive} />
           </section>
         ))}
       </>
@@ -180,21 +200,49 @@ export const BusRouteDelayCard = ({
   };
 
   return (
+    <div className="flex flex-col gap-3">
+      {renderBody()}
+      <p className="text-xs text-muted-foreground">
+        Each bar is the median trip’s time moving between stops, for trips setting out at that time
+        of day. The grey part is the same trip in light traffic: how long it takes before 6 AM and
+        after 10 PM, when traffic is light. Delay counts whatever holds a bus up between stops,
+        traffic and signals alike, but not time at stops. A trip counts when at least 90% of its
+        route has a light-traffic time.{interactive && ' Pick a time of day to show it on the map.'}
+      </p>
+    </div>
+  );
+};
+
+/**
+ * How many minutes the median trip loses to delay between stops, in each time band, for the route
+ * and direction on the speed map. Shows nothing for an archive published before the pipeline wrote
+ * route delays.
+ */
+export const BusRouteDelayCard = ({
+  embedQuery,
+  ...props
+}: BusRouteDelayCardProps & {
+  /** The speed map's filters, for the card's embed code. */
+  embedQuery: QueryParams;
+}) => {
+  const { date, period } = props;
+  const delays = useBusRouteDelays({ date, period }, Boolean(date));
+  const directionAndDays = useDirectionAndDays();
+
+  if (delays.isLoading || delays.data === null) return null;
+
+  return (
     <WidgetDiv>
       <WidgetTitle
         title="Delay vs light-traffic time"
         subtitle={`Minutes lost per trip · ${directionAndDays}`}
       />
-      <div className="flex flex-col gap-3">
-        {renderBody()}
-        <p className="text-xs text-muted-foreground">
-          Each bar is the median trip’s time moving between stops, for trips setting out at that
-          time of day. The grey part is the same trip in light traffic: how long it takes before 6
-          AM and after 10 PM, when traffic is light. Delay counts whatever holds a bus up between
-          stops, traffic and signals alike, but not time at stops. A trip counts when at least 90%
-          of its route has a light-traffic time. Pick a time of day to show it on the map.
-        </p>
-      </div>
+      <BusRouteDelayBody {...props} />
+      <ChartActions
+        datasetName="bus-route-delay"
+        className="mt-2"
+        embed={<EmbedButton getSnippet={() => getBusSpeedMapEmbedSnippet('delay', embedQuery)} />}
+      />
     </WidgetDiv>
   );
 };

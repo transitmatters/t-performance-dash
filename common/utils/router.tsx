@@ -368,7 +368,17 @@ export const getBusSpeedMapRouteHref = (
   period: string | undefined
 ): string => {
   const { query } = route;
-  const queryParams = queryWithout(query, ['from', 'to', 'busRoute', 'period', 'rank', 'rankView']);
+  const queryParams = queryWithout(query, [
+    'from',
+    'to',
+    'busRoute',
+    'period',
+    'rank',
+    'rankView',
+    'frequent',
+    'top',
+    'theme',
+  ]);
   queryParams.append('busRoute', newRoute);
   if (period) queryParams.append('period', period);
   return `/bus/speedmap?${queryParams.toString()}`;

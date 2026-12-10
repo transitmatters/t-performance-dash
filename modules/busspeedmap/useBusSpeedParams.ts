@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { getBusRouteDisplayName } from '../../common/constants/lines';
 import { useOption } from '../../common/hooks/useChartToggle';
-import { getBusSpeedMapRouteHref, usePageRoute } from '../../common/utils/router';
+import { getBusSpeedMapRouteHref, usePageRoute, useSetQueryParam } from '../../common/utils/router';
 import {
   ALL_ROUTES,
   COLOR_BY_OPTIONS,
@@ -126,6 +126,18 @@ export const useRankings = () => {
   const hasSegmentView = metric.key === 'speed';
   const viewMode: LeaderboardViewMode = hasSegmentView ? view.value : 'route';
   return { rankBy, view, metric, hasSegmentView, viewMode };
+};
+
+/** Rankings' "Frequent bus routes only" toggle, kept in the URL so links and embeds carry it. */
+export const useFrequentRoutesOnly = () => {
+  const { query } = usePageRoute();
+  const setQueryParam = useSetQueryParam();
+  const enabled = query.frequent === '1';
+  const setEnabled = useCallback(
+    (next: boolean) => setQueryParam('frequent', next ? '1' : undefined),
+    [setQueryParam]
+  );
+  return { enabled, setEnabled };
 };
 
 /**

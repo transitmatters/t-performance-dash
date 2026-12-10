@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { EmbedButton } from '../../../common/components/buttons/EmbedButton';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartPageDiv } from '../../../common/components/charts/ChartPageDiv';
 import { ToggleSwitch } from '../../../common/components/inputs/ToggleSwitch';
 import { WidgetDiv } from '../../../common/components/widgets/WidgetDiv';
@@ -9,12 +10,19 @@ import { SelectedBusRouteScope } from '../../../common/hooks/useChartBusRoute';
 import { ToggleControl } from '../../../common/hooks/useChartToggle';
 import { useLinePage, useSingleDate } from '../../../common/hooks/usePageParams';
 import { BusSpeedDataNotes } from '../BusSpeedDataNotes';
-import { DAY_TYPES, TIME_BANDS } from '../constants';
+import { getRankingsEmbedSnippet } from '../embed';
 import { InProgressBadge } from '../InProgressBadge';
-import { useDayType, useRankings, useShownPeriod, useTimeBand } from '../useBusSpeedParams';
+import {
+  useDayType,
+  useFrequentRoutesOnly,
+  useRankings,
+  useShownPeriod,
+  useTimeBand,
+} from '../useBusSpeedParams';
 import { BusSpeedRouteLeaderboardSection } from './BusSpeedRouteLeaderboardSection';
 import { BusSpeedSegmentLeaderboardSection } from './BusSpeedSegmentLeaderboardSection';
 import { RankByTabs } from './RankByTabs';
+import { useRankingsHeading } from './useRankingsHeading';
 
 export function BusSpeedLeaderboardDetails() {
   const { date } = useSingleDate();
@@ -24,21 +32,32 @@ export function BusSpeedLeaderboardDetails() {
   const { shown: period } = useShownPeriod();
   const { value: dayType } = useDayType();
   const { value: timeBand } = useTimeBand();
-  const [frequentRoutesOnly, setFrequentRoutesOnly] = useState(false);
-
-  const bandLabel = TIME_BANDS.find((band) => band.key === timeBand);
-  const dayTypeLabel =
-    viewMode === 'segment' && period !== 'daily'
-      ? DAY_TYPES.find((dt) => dt.key === dayType)
-      : undefined;
-  const subtitle = [
-    viewMode === 'route' ? metric.rankedBy : undefined,
-    metric.frequentOnly ? 'Frequent bus routes only' : undefined,
-    dayTypeLabel?.label,
-    viewMode === 'segment' && bandLabel ? `${bandLabel.label} · ${bandLabel.hours}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const { enabled: frequentRoutesOnly, setEnabled: setFrequentRoutesOnly } =
+    useFrequentRoutesOnly();
+  const { title, subtitle } = useRankingsHeading();
+  const actions = (
+    <ChartActions
+      datasetName="bus-rankings"
+      embed={
+        <EmbedButton
+          getSnippet={() =>
+            getRankingsEmbedSnippet(
+              {
+                date,
+                period,
+                rank: metric.key,
+                viewMode,
+                dayType,
+                band: timeBand,
+                frequent: frequentRoutesOnly && !metric.frequentOnly,
+              },
+              `MBTA bus rankings: ${title}`
+            )
+          }
+        />
+      }
+    />
+  );
 
   return (
     <>
@@ -49,7 +68,7 @@ export function BusSpeedLeaderboardDetails() {
             <WidgetTitle
               title={
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {viewMode === 'route' ? metric.title : 'Slowest segments'}
+                  {title}
                   <InProgressBadge date={date} period={period} />
                 </span>
               }
@@ -89,6 +108,7 @@ export function BusSpeedLeaderboardDetails() {
                   period={period}
                   metric={metric}
                   frequentRoutesOnly={frequentRoutesOnly || Boolean(metric.frequentOnly)}
+                  actions={actions}
                 />
               ) : (
                 <BusSpeedSegmentLeaderboardSection
@@ -97,6 +117,7 @@ export function BusSpeedLeaderboardDetails() {
                   dayType={dayType}
                   timeBand={timeBand}
                   frequentRoutesOnly={frequentRoutesOnly}
+                  actions={actions}
                 />
               )}
             </div>

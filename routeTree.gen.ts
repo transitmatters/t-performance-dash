@@ -28,11 +28,13 @@ import { Route as LineSpeedmapRouteImport } from './routes/$line/speedmap'
 import { Route as SystemIndexRouteImport } from './routes/system/index'
 import { Route as SystemRidershipRouteImport } from './routes/system/ridership'
 import { Route as SystemSlowzonesRouteImport } from './routes/system/slowzones'
+import { Route as EmbedLineLeaderboardRouteImport } from './routes/embed/$line/leaderboard'
 import { Route as EmbedLineSlowzonesRouteImport } from './routes/embed/$line/slowzones'
 import { Route as LineTripsMultiIndexRouteImport } from './routes/$line/trips/multi/index'
 import { Route as LineTripsSingleIndexRouteImport } from './routes/$line/trips/single/index'
 import { Route as EmbedLineDelaysChartRouteImport } from './routes/embed/$line/delays/$chart'
 import { Route as EmbedLineServiceChartRouteImport } from './routes/embed/$line/service/$chart'
+import { Route as EmbedLineSpeedmapChartRouteImport } from './routes/embed/$line/speedmap/$chart'
 import { Route as EmbedLineTripsMultiChartRouteImport } from './routes/embed/$line/trips/multi/$chart'
 import { Route as EmbedLineTripsSingleChartRouteImport } from './routes/embed/$line/trips/single/$chart'
 
@@ -131,6 +133,11 @@ const SystemSlowzonesRoute = SystemSlowzonesRouteImport.update({
   path: '/system/slowzones',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedLineLeaderboardRoute = EmbedLineLeaderboardRouteImport.update({
+  id: '/embed/$line/leaderboard',
+  path: '/embed/$line/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedLineSlowzonesRoute = EmbedLineSlowzonesRouteImport.update({
   id: '/embed/$line/slowzones',
   path: '/embed/$line/slowzones',
@@ -154,6 +161,11 @@ const EmbedLineDelaysChartRoute = EmbedLineDelaysChartRouteImport.update({
 const EmbedLineServiceChartRoute = EmbedLineServiceChartRouteImport.update({
   id: '/embed/$line/service/$chart',
   path: '/embed/$line/service/$chart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedLineSpeedmapChartRoute = EmbedLineSpeedmapChartRouteImport.update({
+  id: '/embed/$line/speedmap/$chart',
+  path: '/embed/$line/speedmap/$chart',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmbedLineTripsMultiChartRoute =
@@ -189,9 +201,11 @@ export interface FileRoutesByFullPath {
   '/system/slowzones': typeof SystemSlowzonesRoute
   '/$line/': typeof LineIndexRoute
   '/system/': typeof SystemIndexRoute
+  '/embed/$line/leaderboard': typeof EmbedLineLeaderboardRoute
   '/embed/$line/slowzones': typeof EmbedLineSlowzonesRoute
   '/embed/$line/delays/$chart': typeof EmbedLineDelaysChartRoute
   '/embed/$line/service/$chart': typeof EmbedLineServiceChartRoute
+  '/embed/$line/speedmap/$chart': typeof EmbedLineSpeedmapChartRoute
   '/$line/trips/multi/': typeof LineTripsMultiIndexRoute
   '/$line/trips/single/': typeof LineTripsSingleIndexRoute
   '/embed/$line/trips/multi/$chart': typeof EmbedLineTripsMultiChartRoute
@@ -217,9 +231,11 @@ export interface FileRoutesByTo {
   '/system/slowzones': typeof SystemSlowzonesRoute
   '/$line': typeof LineIndexRoute
   '/system': typeof SystemIndexRoute
+  '/embed/$line/leaderboard': typeof EmbedLineLeaderboardRoute
   '/embed/$line/slowzones': typeof EmbedLineSlowzonesRoute
   '/embed/$line/delays/$chart': typeof EmbedLineDelaysChartRoute
   '/embed/$line/service/$chart': typeof EmbedLineServiceChartRoute
+  '/embed/$line/speedmap/$chart': typeof EmbedLineSpeedmapChartRoute
   '/$line/trips/multi': typeof LineTripsMultiIndexRoute
   '/$line/trips/single': typeof LineTripsSingleIndexRoute
   '/embed/$line/trips/multi/$chart': typeof EmbedLineTripsMultiChartRoute
@@ -246,9 +262,11 @@ export interface FileRoutesById {
   '/system/slowzones': typeof SystemSlowzonesRoute
   '/$line/': typeof LineIndexRoute
   '/system/': typeof SystemIndexRoute
+  '/embed/$line/leaderboard': typeof EmbedLineLeaderboardRoute
   '/embed/$line/slowzones': typeof EmbedLineSlowzonesRoute
   '/embed/$line/delays/$chart': typeof EmbedLineDelaysChartRoute
   '/embed/$line/service/$chart': typeof EmbedLineServiceChartRoute
+  '/embed/$line/speedmap/$chart': typeof EmbedLineSpeedmapChartRoute
   '/$line/trips/multi/': typeof LineTripsMultiIndexRoute
   '/$line/trips/single/': typeof LineTripsSingleIndexRoute
   '/embed/$line/trips/multi/$chart': typeof EmbedLineTripsMultiChartRoute
@@ -276,9 +294,11 @@ export interface FileRouteTypes {
     | '/system/slowzones'
     | '/$line/'
     | '/system/'
+    | '/embed/$line/leaderboard'
     | '/embed/$line/slowzones'
     | '/embed/$line/delays/$chart'
     | '/embed/$line/service/$chart'
+    | '/embed/$line/speedmap/$chart'
     | '/$line/trips/multi/'
     | '/$line/trips/single/'
     | '/embed/$line/trips/multi/$chart'
@@ -304,9 +324,11 @@ export interface FileRouteTypes {
     | '/system/slowzones'
     | '/$line'
     | '/system'
+    | '/embed/$line/leaderboard'
     | '/embed/$line/slowzones'
     | '/embed/$line/delays/$chart'
     | '/embed/$line/service/$chart'
+    | '/embed/$line/speedmap/$chart'
     | '/$line/trips/multi'
     | '/$line/trips/single'
     | '/embed/$line/trips/multi/$chart'
@@ -332,9 +354,11 @@ export interface FileRouteTypes {
     | '/system/slowzones'
     | '/$line/'
     | '/system/'
+    | '/embed/$line/leaderboard'
     | '/embed/$line/slowzones'
     | '/embed/$line/delays/$chart'
     | '/embed/$line/service/$chart'
+    | '/embed/$line/speedmap/$chart'
     | '/$line/trips/multi/'
     | '/$line/trips/single/'
     | '/embed/$line/trips/multi/$chart'
@@ -361,9 +385,11 @@ export interface RootRouteChildren {
   SystemSlowzonesRoute: typeof SystemSlowzonesRoute
   LineIndexRoute: typeof LineIndexRoute
   SystemIndexRoute: typeof SystemIndexRoute
+  EmbedLineLeaderboardRoute: typeof EmbedLineLeaderboardRoute
   EmbedLineSlowzonesRoute: typeof EmbedLineSlowzonesRoute
   EmbedLineDelaysChartRoute: typeof EmbedLineDelaysChartRoute
   EmbedLineServiceChartRoute: typeof EmbedLineServiceChartRoute
+  EmbedLineSpeedmapChartRoute: typeof EmbedLineSpeedmapChartRoute
   LineTripsMultiIndexRoute: typeof LineTripsMultiIndexRoute
   LineTripsSingleIndexRoute: typeof LineTripsSingleIndexRoute
   EmbedLineTripsMultiChartRoute: typeof EmbedLineTripsMultiChartRoute
@@ -505,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SystemSlowzonesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/$line/leaderboard': {
+      id: '/embed/$line/leaderboard'
+      path: '/embed/$line/leaderboard'
+      fullPath: '/embed/$line/leaderboard'
+      preLoaderRoute: typeof EmbedLineLeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/$line/slowzones': {
       id: '/embed/$line/slowzones'
       path: '/embed/$line/slowzones'
@@ -538,6 +571,13 @@ declare module '@tanstack/react-router' {
       path: '/embed/$line/service/$chart'
       fullPath: '/embed/$line/service/$chart'
       preLoaderRoute: typeof EmbedLineServiceChartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed/$line/speedmap/$chart': {
+      id: '/embed/$line/speedmap/$chart'
+      path: '/embed/$line/speedmap/$chart'
+      fullPath: '/embed/$line/speedmap/$chart'
+      preLoaderRoute: typeof EmbedLineSpeedmapChartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/embed/$line/trips/multi/$chart': {
@@ -577,9 +617,11 @@ const rootRouteChildren: RootRouteChildren = {
   SystemSlowzonesRoute: SystemSlowzonesRoute,
   LineIndexRoute: LineIndexRoute,
   SystemIndexRoute: SystemIndexRoute,
+  EmbedLineLeaderboardRoute: EmbedLineLeaderboardRoute,
   EmbedLineSlowzonesRoute: EmbedLineSlowzonesRoute,
   EmbedLineDelaysChartRoute: EmbedLineDelaysChartRoute,
   EmbedLineServiceChartRoute: EmbedLineServiceChartRoute,
+  EmbedLineSpeedmapChartRoute: EmbedLineSpeedmapChartRoute,
   LineTripsMultiIndexRoute: LineTripsMultiIndexRoute,
   LineTripsSingleIndexRoute: LineTripsSingleIndexRoute,
   EmbedLineTripsMultiChartRoute: EmbedLineTripsMultiChartRoute,

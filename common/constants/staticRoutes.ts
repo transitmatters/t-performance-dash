@@ -71,6 +71,14 @@ export type DelaysEmbedChart = (typeof EMBED_DELAYS_CHARTS)[number];
 export const isDelaysEmbed = (line: string, chart: string): chart is DelaysEmbedChart =>
   isOneOf(EMBED_DELAYS_CHARTS, chart) && LINE_PAGE_LINES.delays.includes(line);
 
+/** Bus speed map cards that can be iframed: the map, and its delay against light traffic. */
+export const EMBED_BUS_SPEED_MAP_CHARTS = ['map', 'delay'] as const;
+
+export type BusSpeedMapEmbedChart = (typeof EMBED_BUS_SPEED_MAP_CHARTS)[number];
+
+export const isBusSpeedMapEmbed = (line: string, chart: string): chart is BusSpeedMapEmbedChart =>
+  isOneOf(EMBED_BUS_SPEED_MAP_CHARTS, chart) && LINE_PAGE_LINES.speedmap.includes(line);
+
 /** Trip charts that can be iframed, by trip page, and the modes whose trip page shows each one. */
 export const EMBED_TRIP_CHART_LINES = {
   single: {
@@ -117,4 +125,8 @@ export const EMBED_PATHS: string[] = [
   ...EMBED_DELAYS_CHARTS.flatMap((chart) =>
     LINE_PAGE_LINES.delays.map((line) => `/embed/${line}/delays/${chart}/`)
   ),
+  ...EMBED_BUS_SPEED_MAP_CHARTS.flatMap((chart) =>
+    LINE_PAGE_LINES.speedmap.map((line) => `/embed/${line}/speedmap/${chart}/`)
+  ),
+  ...LINE_PAGE_LINES.leaderboard.map((line) => `/embed/${line}/leaderboard/`),
 ];

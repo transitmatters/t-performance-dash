@@ -115,6 +115,8 @@ const busSpeedSearch = (search: RawSearch) => ({
   speed: str(search.speed),
   /** What the speed map colors segments by: speed, or `delay` against light traffic. */
   colorBy: str(search.colorBy),
+  /** Rankings' "Frequent bus routes only" toggle, as `1`. */
+  frequent: oneOf(['1'])(search.frequent),
 });
 
 export const validateLineSearch = (search: RawSearch) => ({
@@ -189,6 +191,15 @@ export const validateDelaysEmbedSearch = (search: RawSearch) => ({
   ...delaysSearch(search),
 });
 
+/** A bus speed map or Rankings embed carries the page's filters. */
+export const validateBusSpeedEmbedSearch = (search: RawSearch) => ({
+  ...validateEmbedSearch(search),
+  ...routeSearch(search),
+  ...busSpeedSearch(search),
+  /** How many Rankings rows an embed lists; 10 unless set. */
+  top: str(search.top),
+});
+
 /** A trip chart embed carries the trip it shows, but not the page's view toggles. */
 export const validateTripEmbedSearch = (search: RawSearch) => ({
   ...validateEmbedSearch(search),
@@ -225,6 +236,7 @@ export const validateAnySearch = (search: RawSearch) => ({
   ...systemSlowZonesSearch(search),
   ...validateEmbedSearch(search),
   ...trendSearch(search),
+  top: str(search.top),
 });
 
 export type QueryParams = Partial<ReturnType<typeof validateAnySearch>>;
