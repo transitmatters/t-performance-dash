@@ -2,8 +2,7 @@ import type { DateStoreSection } from '../constants/pages';
 import { ALL_PAGES } from '../constants/pages';
 import type { Line } from '../types/lines';
 import { usePageRoute } from '../utils/router';
-import { otherShutdownLines } from '../../modules/shutdowns';
-import { isSlowZonesLine } from '../../modules/slowzones/types';
+import { usePageChartOverlays } from './useChartOverlays';
 
 /** The modes whose pages are per route, so they get a route picker. */
 const ROUTED_LINES: Line[] = ['line-bus', 'line-commuter-rail', 'line-ferry'];
@@ -20,7 +19,6 @@ const SECTIONS_WITH_CONTROLS: DateStoreSection[] = [
 export const usePageControls = () => {
   const {
     line,
-    lineShort,
     colorKey,
     page,
     tab,
@@ -29,12 +27,7 @@ export const usePageControls = () => {
   const config = page ? ALL_PAGES[page] : undefined;
   const section = config?.dateStoreSection;
   const isTrips = section === 'singleTrips' || section === 'multiTrips';
-  // Other lines' shutdowns need a subway to compare against; slow zones need a subway trip.
-  const chartOverlays = (config?.chartOverlays ?? []).filter(
-    (overlay) =>
-      (overlay !== 'otherShutdowns' || otherShutdownLines(lineShort).length > 0) &&
-      (overlay !== 'slowZones' || isSlowZonesLine(lineShort))
-  );
+  const chartOverlays = usePageChartOverlays();
 
   return {
     visible:

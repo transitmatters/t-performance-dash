@@ -6,7 +6,7 @@ import { MAJOR_EVENTS } from '../constants/majorEvents';
 import { CHART_COLORS } from '../constants/colors';
 import type { Line } from '../types/lines';
 import type { Block } from '../components/charts/TimeSeriesChart/types';
-import { useDisplayStore } from '../state/displayStore';
+import { useChartOverlay } from '../hooks/useChartOverlays';
 import { hexWithAlpha } from './general';
 
 const EVENT_COLOR = CHART_COLORS.GREY;
@@ -43,7 +43,7 @@ export const getMajorEvents = (
 };
 
 /**
- * getMajorEvents, or none when the reader has turned event markers off in the page controls.
+ * getMajorEvents, or none when event markers are off or the page doesn't offer them.
  * `lines` should be a stable reference (a constant or memoized array), since it's a memo dependency.
  */
 export const useMajorEvents = (
@@ -51,7 +51,7 @@ export const useMajorEvents = (
   startDate?: string,
   endDate?: string
 ): MajorEvent[] => {
-  const showEvents = useDisplayStore((state) => state.showEvents);
+  const showEvents = useChartOverlay('events');
   return useMemo(
     () => (showEvents ? getMajorEvents(lines, startDate, endDate) : []),
     [showEvents, lines, startDate, endDate]

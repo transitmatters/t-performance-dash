@@ -17,7 +17,7 @@ import type { WeatherHourly } from '../../../types/weather';
 import type { AlertsScope, HistoricalAlert } from '../../../types/alerts';
 import { ONE_HOUR } from '../../../constants/time';
 import { useOtherLineShutdowns } from '../../../../modules/shutdowns';
-import { useDisplayStore } from '../../../state/displayStore';
+import { useChartOverlay } from '../../../hooks/useChartOverlays';
 import { isLongRange } from '../../../utils/dateChunks';
 import { useTripSlowZones } from '../../../../modules/slowzones/useTripSlowZones';
 import type { SlowZonesTrip } from '../../../types/charts';
@@ -74,11 +74,11 @@ export const useChartLayers = ({
   slowZonesTrip,
 }: UseChartLayersOptions) => {
   const withAlerts = Boolean(alertsScope);
-  const showTemperature = useDisplayStore((store) => store.showTemperature);
+  const showTemperature = useChartOverlay('temperature');
   const hourly = granularity === 'hourly';
   // Past a year the days' weather runs together into a solid bar, so only temperature shows
   const longRange = !hourly && isLongRange(startDate, endDate);
-  const showWeather = useDisplayStore((store) => store.showWeather) && !longRange;
+  const showWeather = useChartOverlay('weather') && !longRange;
   const serviceWindow = hourly ? serviceDay(startDate) : undefined;
   const { data, isLoading: isWeatherLoading } = useWeatherData(
     {

@@ -4,7 +4,7 @@ interface LayerStore {
   // Context track segments shaded onto the charts, by segment key
   pinned: Record<string, true>;
   // Whether the temperature and slow zone rows are pinned onto the plot. Whether those rows show
-  // at all is the reader's display setting (displayStore.showTemperature/showSlowZones).
+  // at all is the reader's Chart overlays setting (useChartOverlay).
   temperaturePinned: boolean;
   slowZonesPinned: boolean;
   toggle: (key: string) => void;
