@@ -76,6 +76,14 @@ describe('EMBED_PATHS', () => {
     expect(delays).not.toContain('/embed/ferry/delays/total/');
   });
 
+  it('covers the bus speed map, its delay card and Rankings', () => {
+    expect(EMBED_PATHS.filter((path) => path.startsWith('/embed/bus/speedmap/'))).toEqual([
+      '/embed/bus/speedmap/map/',
+      '/embed/bus/speedmap/delay/',
+    ]);
+    expect(EMBED_PATHS).toContain('/embed/bus/leaderboard/');
+  });
+
   it('covers each multi-day trip chart only for the modes whose trip page shows it', () => {
     const trips = EMBED_PATHS.filter((path) => path.includes('/trips/multi/'));
     expect(trips).toHaveLength(35);

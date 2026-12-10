@@ -1,10 +1,10 @@
 'use client';
+import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { BusSpeedDataUnavailableError } from '../../../common/api/busSpeedSegments';
 import { useBusSpeedSegmentLeaderboard } from '../../../common/api/hooks/busSpeedSegments';
 import { ChartPlaceHolder } from '../../../common/components/graphics/ChartPlaceHolder';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
-import { Button } from '../../../common/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -19,7 +19,9 @@ import type { BusSpeedSegmentLeaderboardEntry, DayType, Period, TimeBand } from 
 import { isKeyedByBand, isKeyedByDayType, selectSegmentLeaderboardEntries } from '../utils';
 import { BusSpeedSegmentLeaderboard } from './BusSpeedSegmentLeaderboard';
 import { BusSpeedSegmentMapDialog } from './BusSpeedSegmentMapDialog';
+import { LeaderboardFooter } from './LeaderboardFooter';
 import { LeaderboardSkeleton } from './LeaderboardSkeleton';
+import { useSegmentRoute } from '../useBusSpeedParams';
 
 const FREQUENT_BUS_ROUTES = new Set(FREQUENT_BUS_ROUTE_IDS);
 const LEADERBOARD_PREVIEW_SIZE = 50;
@@ -31,6 +33,13 @@ interface BusSpeedSegmentLeaderboardSectionProps {
   dayType: DayType;
   timeBand: TimeBand;
   frequentRoutesOnly: boolean;
+  /**
+   * Lists this many segments and no more, for an embed: every route, no "Show all", and rows that
+   * don't open a map.
+   */
+  limit?: number;
+  /** The card's link and embed buttons, for the row under the list. */
+  actions?: ReactNode;
 }
 
 export const BusSpeedSegmentLeaderboardSection = ({
@@ -39,9 +48,11 @@ export const BusSpeedSegmentLeaderboardSection = ({
   dayType,
   timeBand,
   frequentRoutesOnly,
+  limit,
+  actions,
 }: BusSpeedSegmentLeaderboardSectionProps) => {
   const [showAll, setShowAll] = useState(false);
-  const [routeFilter, setRouteFilter] = useState(ALL_ROUTES);
+  const segmentRoute = useSegmentRoute();
   const [selectedSegment, setSelectedSegment] = useState<
     BusSpeedSegmentLeaderboardEntry | undefined
   >();
@@ -66,6 +77,12 @@ export const BusSpeedSegmentLeaderboardSection = ({
     const routes = new Set(allEntries.map((entry) => getBusRouteGroup(entry.route_id, date)));
     return [...routes].toSorted((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   }, [leaderboard.data, period, date]);
+  // Kept in the URL so links and embeds carry it. A route with no segments in this file, as in a
+  // stale link, lists every route instead.
+  const routeFilter =
+    segmentRoute.value && availableRoutes.includes(segmentRoute.value)
+      ? segmentRoute.value
+      : ALL_ROUTES;
 
   const renderList = () => {
     if (!date) return <p>Select a date to load the rankings.</p>;
@@ -79,7 +96,7 @@ export const BusSpeedSegmentLeaderboardSection = ({
             <Skeleton className="h-2.5 w-full sm:w-2/3" />
             <Skeleton className="h-2.5 w-1/2 sm:hidden" />
           </div>
-          <LeaderboardSkeleton variant="segment" rows={LEADERBOARD_PREVIEW_SIZE} />
+          <LeaderboardSkeleton variant="segment" rows={limit ?? LEADERBOARD_PREVIEW_SIZE} />
         </>
       );
     // A date with no published file isn't a failure, it's just outside coverage.
@@ -108,33 +125,38 @@ export const BusSpeedSegmentLeaderboardSection = ({
           );
     if (entries.length < 1) return <NoDataNotice isLineMetric />;
 
-    const hasMore = entries.length > LEADERBOARD_PREVIEW_SIZE;
-    const visible = showAll ? entries : entries.slice(0, LEADERBOARD_PREVIEW_SIZE);
+    const hasMore = limit === undefined && entries.length > LEADERBOARD_PREVIEW_SIZE;
+    const visible = entries.slice(
+      0,
+      limit ?? (showAll ? entries.length : LEADERBOARD_PREVIEW_SIZE)
+    );
     // Files from before the running-speed change rank arrival to arrival, every section included.
     const isRunningSpeed = entries.some((entry) => entry.p50_running_speed_mph != null);
 
     return (
       <>
         {isRunningSpeed && (
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-muted-foreground">
             Ranked by running speed, from pulling away to pulling in, so time at stops isn’t
             counted. Sections too short to time aren’t ranked, and nor are the first and last
             sections of most trips, whose running speeds are the least certain.
           </p>
         )}
-        <BusSpeedSegmentLeaderboard data={visible} onSelectSegment={setSelectedSegment} />
-        {hasMore && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3 self-center"
-            onClick={() => setShowAll(!showAll)}
-          >
-            {showAll
-              ? `Show top ${LEADERBOARD_PREVIEW_SIZE}`
-              : `Show all ${entries.length} segments`}
-          </Button>
-        )}
+        <BusSpeedSegmentLeaderboard
+          data={visible}
+          onSelectSegment={limit === undefined ? setSelectedSegment : undefined}
+        />
+        <LeaderboardFooter
+          showAllLabel={
+            hasMore
+              ? showAll
+                ? `Show top ${LEADERBOARD_PREVIEW_SIZE}`
+                : `Show all ${entries.length} segments`
+              : undefined
+          }
+          onToggleShowAll={() => setShowAll(!showAll)}
+          actions={actions}
+        />
       </>
     );
   };
@@ -142,11 +164,14 @@ export const BusSpeedSegmentLeaderboardSection = ({
   return (
     <>
       {/* Holds the route filter's place while it loads, so the list doesn't shift down under it. */}
-      {leaderboard.isLoading && <Skeleton className="h-7 w-36 self-start" />}
-      {availableRoutes.length > 0 && (
+      {limit === undefined && leaderboard.isLoading && <Skeleton className="h-7 w-36 self-start" />}
+      {limit === undefined && availableRoutes.length > 0 && (
         <div className="flex items-center gap-2 self-start text-sm">
-          <span className="text-stone-600">Route</span>
-          <Select value={routeFilter} onValueChange={setRouteFilter}>
+          <span className="text-muted-foreground">Route</span>
+          <Select
+            value={routeFilter}
+            onValueChange={(next) => segmentRoute.setValue(next === ALL_ROUTES ? undefined : next)}
+          >
             <SelectTrigger size="sm" aria-label="Route">
               <SelectValue />
             </SelectTrigger>

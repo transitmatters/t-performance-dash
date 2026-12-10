@@ -49,6 +49,9 @@ const CHART_TITLES = {
   'cr-service-pattern': 'When trains run',
   'cr-lines-service-pattern': 'Lines against Regional Rail standards',
   'traveltimes-by-vehicle': 'By vehicle',
+  'bus-speed-map': 'Bus speed map',
+  'bus-route-delay': 'Delay vs light-traffic time',
+  'bus-rankings': 'Bus rankings',
 } as const;
 
 export type ChartDatasetName = keyof typeof CHART_TITLES;

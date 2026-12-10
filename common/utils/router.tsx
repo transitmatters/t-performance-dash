@@ -171,9 +171,15 @@ const isKnownRoute = (line: Line, page: Page, route: string) => {
  * Pages that rank every route at once, like the leaderboard, are left without one.
  */
 export const withDefaultRouteParam = (pathname: string, search: SearchObject): SearchObject => {
-  const { line, page } = parseRoutePath(withoutEmbedPrefix(pathname));
+  const path = withoutEmbedPrefix(pathname);
+  const parsed = parseRoutePath(path);
+  const { line } = parsed;
+  // Embed paths carry a chart name after the page, like `/embed/bus/speedmap/map/`, so read the
+  // page without it: the speed map's embeds take the same routes the speed map does.
+  const page: Page | undefined =
+    parsed.page ??
+    (path === pathname ? undefined : parseRoutePath(path.replace(/[^/]+\/?$/, '')).page);
   const param = line ? ROUTE_PARAM_FOR_LINE[line] : undefined;
-  // Embed paths carry a chart name after the page, so their page may not resolve; they still need a route.
   if (!line || !param || ALL_PAGES[page]?.hasRouteSelector === false) return search;
   const route = search[param];
   if (route && isKnownRoute(line, page, String(route))) return search;
@@ -368,7 +374,18 @@ export const getBusSpeedMapRouteHref = (
   period: string | undefined
 ): string => {
   const { query } = route;
-  const queryParams = queryWithout(query, ['from', 'to', 'busRoute', 'period', 'rank', 'rankView']);
+  const queryParams = queryWithout(query, [
+    'from',
+    'to',
+    'busRoute',
+    'period',
+    'rank',
+    'rankView',
+    'frequent',
+    'segRoute',
+    'top',
+    'theme',
+  ]);
   queryParams.append('busRoute', newRoute);
   if (period) queryParams.append('period', period);
   return `/bus/speedmap?${queryParams.toString()}`;

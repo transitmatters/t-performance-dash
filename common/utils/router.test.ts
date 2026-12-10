@@ -191,6 +191,16 @@ describe('withDefaultRouteParam', () => {
     });
   });
 
+  it("leaves the speed map embeds' route alone too", () => {
+    expect(withDefaultRouteParam('/embed/bus/speedmap/map/', { busRoute: '9999' })).toEqual({
+      busRoute: '9999',
+    });
+    expect(withDefaultRouteParam('/embed/bus/speedmap/delay/', {})).toEqual({ busRoute: '1' });
+    expect(withDefaultRouteParam('/embed/bus/delays/total/', { busRoute: '9999' })).toEqual({
+      busRoute: '1',
+    });
+  });
+
   it('leaves the leaderboard and subway pages without one', () => {
     expect(withDefaultRouteParam('/bus/leaderboard/', {})).toEqual({});
     expect(withDefaultRouteParam('/red/ridership/', {})).toEqual({});
