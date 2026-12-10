@@ -16,8 +16,11 @@ import type { DelayRow } from '../reasonSeries';
 import {
   type DelayAgg,
   AGG_PERIOD,
+  DELAY_BAR,
+  alignDelayYAxis,
   barAxisBounds,
   delayAxisTicks,
+  delayMeasure,
   delayPeriodTitle,
   delayTimeAxis,
   formatDelay,
@@ -55,24 +58,25 @@ export const DelayTotalBars = ({
   const labels = data.map((point) => point.date);
   const totals = data.map((point) => point.total_delay_time);
   const reason = focus ? REASON_BY_KEY[focus] : null;
+  // Subway and bus rows say how long alerts were up; Commuter Rail rows only the announced delay
+  const measure = delayMeasure(data.some((point) => point.delay_alert_minutes != null));
 
-  const bar = { barPercentage: 0.9, categoryPercentage: 1, borderRadius: 2 };
   const datasets = reason
     ? [
         {
-          ...bar,
+          ...DELAY_BAR,
           label: reasonLabel(reason, line),
           backgroundColor: reasonFill(reason.key),
           data: data.map((point) => point[reason.key]),
         },
         {
-          ...bar,
+          ...DELAY_BAR,
           label: 'Everything else',
           backgroundColor: hexWithAlpha(lineColor, 0.3),
           data: data.map((point, index) => Math.max(0, totals[index] - point[reason.key])),
         },
       ]
-    : [{ ...bar, label: 'Time delayed', backgroundColor: lineColor, data: totals }];
+    : [{ ...DELAY_BAR, label: measure, backgroundColor: lineColor, data: totals }];
 
   return (
     <ChartStack className={fill ? 'h-full' : undefined}>
@@ -80,7 +84,7 @@ export const DelayTotalBars = ({
         <Bar
           id={`delayTotals-${linePath}`}
           role="img"
-          aria-label={`Time delayed per ${period}`}
+          aria-label={`${measure} per ${period}`}
           height={isMobile ? 240 : 200}
           ref={ref}
           data={{ labels, datasets }}
@@ -132,7 +136,7 @@ export const DelayTotalBars = ({
                     return {
                       hero: {
                         value: formatDelay(total),
-                        caption: isActual ? 'Alerts were up' : 'Time delayed',
+                        caption: delayMeasure(isActual),
                         color: lineColor,
                       },
                       rows,
@@ -145,12 +149,13 @@ export const DelayTotalBars = ({
               y: {
                 stacked: true,
                 min: 0,
+                afterFit: alignDelayYAxis,
                 border: { display: false },
                 grid: { color: chartTheme.grid },
                 ticks: { color: chartTheme.tick, ...delayAxisTicks(Math.max(0, ...totals)) },
                 title: {
                   display: true,
-                  text: 'Time delayed',
+                  text: measure,
                   color: chartTheme.tick,
                 },
               },
