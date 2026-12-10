@@ -1,5 +1,6 @@
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import {
+  faBook,
   faCircleInfo,
   faCode,
   faComment,
@@ -42,6 +43,12 @@ export const FOOTER_LINKS: FooterLink[] = [
     href: 'https://github.com/transitmatters/t-performance-dash',
     icon: faCode,
     terms: ['github', 'code'],
+  },
+  {
+    name: 'Glossary',
+    href: '/glossary',
+    icon: faBook,
+    terms: ['definitions', 'methodology', 'how', 'measure', 'terms', 'headway', 'dropped'],
   },
   {
     name: 'Attributions',

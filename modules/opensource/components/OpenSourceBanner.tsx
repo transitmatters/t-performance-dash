@@ -36,7 +36,6 @@ export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => 
         rel="noopener noreferrer"
         className={`${linkClass} bg-foreground hover:bg-foreground/85`}
       >
-        {/* Colored on the span: the global `a { color: inherit }` beats utility classes on links. */}
         <span className="inline-flex items-center gap-2 text-background">
           <Code className="size-4" aria-hidden />
           View the source

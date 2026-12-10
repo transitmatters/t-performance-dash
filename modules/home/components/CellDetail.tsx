@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from '../../../common/components/general/Link';
+import { glossaryHref } from '../../../common/constants/glossary';
 import { METRICS, UNSCORED_METRICS, definitionFor } from '../config';
 import { STATUS_LABELS } from '../copy';
 import {
@@ -129,7 +130,17 @@ export const CellDetail = ({ row, cell }: CellDetailProps) => {
           {note}
         </p>
       ))}
-      {definition && <p className="border-t pt-2 text-sm text-muted-foreground">{definition}</p>}
+      {definition && (
+        <p className="border-t pt-2 text-sm text-muted-foreground">
+          {definition}{' '}
+          <Link
+            href={glossaryHref(method.glossary)}
+            className="font-medium whitespace-nowrap text-foreground underline-offset-4 hover:underline"
+          >
+            How it’s measured
+          </Link>
+        </p>
+      )}
       {cell.status !== 'na' && !cell.parts?.length && thresholds && (
         <p className="text-xs text-muted-foreground tabular-nums">{thresholds}</p>
       )}

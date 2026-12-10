@@ -1,107 +1,99 @@
 import type { Line } from '../../common/types/lines';
+import type { GlossaryId } from '../../common/constants/glossary';
 import type { MetricId } from './types';
 
 /** What a row measures against; each measure explains itself per mode. */
 export type RowMode = 'subway' | 'commuterRail' | 'frequentBus' | 'bus' | 'ferry';
 
-const SCHEDULED_SERVICE =
-  'Scheduled trips per day (the 12-week median), compared with the most scheduled in any 12-week stretch at least 3 years ago.';
-const SUBWAY_DROPPED =
-  'Share of scheduled trips that didn’t run over the last 4 complete weeks, judged at a typical station on each line so a gap in one station’s data can’t skew it. Extra trains the MBTA adds count toward the trips they replace. Each Green Line branch is counted separately.';
-const BUS_DROPPED =
-  'Share of scheduled trips with no bus location data at all over the last 4 complete weeks, the same estimate as the bus leaderboard’s dropped trips. A bus whose tracker is off counts as dropped, so this can run a little high.';
-const RIDERSHIP_DEFINITION =
-  'Median riders a day over the latest 4 weeks of counts, against the same weeks a year earlier. Each mode publishes on its own schedule, so the weeks compared differ by mode.';
-const NOT_SCORED = 'Not scored: the T doesn’t control ridership directly.';
-const reliabilityDefinition = (where: string) =>
-  `Share of headways (the wait between one vehicle and the next) on time, within 25% of the scheduled headway, at ${where}, over the last 4 complete weeks.`;
-const DELAYS_DEFINITION =
-  'Share of the service day, first trip to last, with an MBTA delay alert up, over the last 4 complete weeks. Overlapping alerts count once, and each alert counts for at most 3 hours.';
-
 // How each measure is judged (direction, thresholds, staleness) lives with the computation in
-// data-ingestion (chalicelib/overview), which publishes it on every cell.
+// data-ingestion (chalicelib/overview), which publishes it on every cell. The full method for each
+// measure is in the glossary; these lines only say what it is.
 export interface MetricMethod {
   id: MetricId;
   label: string;
-  /** For every mode, in the info pill on the column header. */
+  /** For every mode, in the info pill on the column header. One short line. */
   summary: string;
-  /** Shown in a cell's detail; a mode with none isn't measured on this. */
+  /** Shown in a cell's detail, one short line per mode; a mode with none isn't measured on this. */
   definitions: Partial<Record<RowMode, string>>;
+  /** Where the full method is explained. */
+  glossary: GlossaryId;
 }
+
+const SERVICE = 'Trips scheduled a day, against the line’s best.';
+const HEADWAYS_ON_TIME = 'Waits between vehicles within 25% of schedule.';
+const DELAYS = 'Share of the service day under an MBTA delay alert.';
+const RIDERSHIP = 'Riders a day against the same weeks a year earlier. Not scored.';
 
 export const METRICS: Record<MetricId, MetricMethod> = {
   service: {
     id: 'service',
     label: 'Scheduled service',
-    summary:
-      'Scheduled trips per day compared with the most the line had scheduled at least 3 years ago.',
+    summary: SERVICE,
     definitions: {
-      subway: SCHEDULED_SERVICE,
-      commuterRail: SCHEDULED_SERVICE,
-      frequentBus: SCHEDULED_SERVICE,
-      bus: SCHEDULED_SERVICE,
-      ferry: SCHEDULED_SERVICE,
+      subway: SERVICE,
+      commuterRail: SERVICE,
+      frequentBus: SERVICE,
+      bus: SERVICE,
+      ferry: SERVICE,
     },
+    glossary: 'scheduled-service',
   },
   dropped: {
     id: 'dropped',
     label: 'Dropped trips',
-    summary:
-      'Share of scheduled trips that didn’t run, over the last 4 complete weeks. The subway counts trips scheduled through a stop that no train stopped for; buses count trips no bus was seen on; Commuter Rail counts the MBTA’s cancellations.',
+    summary: 'Scheduled trips that didn’t run.',
     definitions: {
-      subway: SUBWAY_DROPPED,
-      commuterRail:
-        'Share of scheduled trains the MBTA reports as cancelled over the last 4 complete weeks of its published counts. The MBTA publishes these in batches, so they’re often weeks behind.',
-      frequentBus: BUS_DROPPED,
-      bus: BUS_DROPPED,
+      subway: 'Scheduled trips no train stopped for.',
+      commuterRail: 'Trains the MBTA reports as cancelled.',
+      frequentBus: 'Scheduled trips no bus was seen running.',
+      bus: 'Scheduled trips no bus was seen running.',
     },
+    glossary: 'dropped-trips',
   },
   reliability: {
     id: 'reliability',
     label: 'Reliability',
-    summary:
-      'Share of gaps between vehicles on time, within 25% of the scheduled gap. Commuter Rail uses the MBTA’s on-time rate instead.',
+    summary: `${HEADWAYS_ON_TIME} Commuter Rail uses the MBTA’s on-time rate.`,
     definitions: {
-      subway: reliabilityDefinition('every station except the terminals'),
-      commuterRail:
-        'Share of trains on time over the last 4 complete weeks, by the MBTA’s measure. Commuter Rail runs to a timetable rather than headways, so this uses the MBTA’s published on-time counts.',
-      frequentBus: reliabilityDefinition('mid-route timepoints'),
-      bus: reliabilityDefinition('mid-route timepoints'),
+      subway: HEADWAYS_ON_TIME,
+      commuterRail: 'Trains on time, by the MBTA’s measure.',
+      frequentBus: HEADWAYS_ON_TIME,
+      bus: HEADWAYS_ON_TIME,
     },
+    glossary: 'reliability',
   },
   delays: {
     id: 'delays',
     label: 'Delays',
-    summary: 'Share of the service day with an MBTA delay alert up.',
+    summary: DELAYS,
     definitions: {
-      subway: DELAYS_DEFINITION,
-      frequentBus: `${DELAYS_DEFINITION} Routes pool together by their service hours.`,
-      bus: `${DELAYS_DEFINITION} Routes pool together by their service hours.`,
+      subway: DELAYS,
+      frequentBus: DELAYS,
+      bus: DELAYS,
     },
+    glossary: 'delays',
   },
   speed: {
     id: 'speed',
     label: 'Speed',
-    summary:
-      'The worse of average speed against the line’s best, and time lost to slow zones. Subway only for now.',
+    summary: 'Speed against the line’s best, or slow zones, whichever is worse.',
     definitions: {
-      subway:
-        'The worse of two measures. Speed: median weekly average speed over 12 weeks, end to end including stops, compared with the fastest 4-week stretch at least 3 years ago. Slow zones: average extra time per day that slow zones add to a trip, over the last 12 weeks.',
+      subway: 'Speed against the line’s best, or slow zones, whichever is worse.',
     },
+    glossary: 'speed',
   },
-
   ridership: {
     id: 'ridership',
     label: 'Ridership',
-    summary:
-      'Change in riders from the same weeks a year earlier. Not scored: the T doesn’t control ridership directly, though better service tends to bring riders back.',
+    summary: RIDERSHIP,
     definitions: {
-      subway: `${RIDERSHIP_DEFINITION} ${NOT_SCORED}`,
-      commuterRail: `${RIDERSHIP_DEFINITION} ${NOT_SCORED}`,
-      frequentBus: `${RIDERSHIP_DEFINITION} Routes add up. ${NOT_SCORED}`,
-      bus: `${RIDERSHIP_DEFINITION} ${NOT_SCORED}`,
-      ferry: `${RIDERSHIP_DEFINITION} ${NOT_SCORED}`,
+      subway: RIDERSHIP,
+      commuterRail: RIDERSHIP,
+      frequentBus: RIDERSHIP,
+      bus: RIDERSHIP,
+      ferry: RIDERSHIP,
     },
+    glossary: 'ridership',
   },
 };
 
