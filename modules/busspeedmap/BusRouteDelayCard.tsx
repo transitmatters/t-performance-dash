@@ -225,11 +225,17 @@ export const BusRouteDelayCard = ({
   /** The speed map's filters, for the card's embed code. */
   embedQuery: QueryParams;
 }) => {
-  const { date, period } = props;
+  const { date, period, dayType, direction, routeIds } = props;
   const delays = useBusRouteDelays({ date, period }, Boolean(date));
   const directionAndDays = useDirectionAndDays();
 
   if (delays.isLoading || delays.data === null) return null;
+
+  // Only bars are worth embedding, not why there aren't any.
+  const hasBars =
+    delays.data !== undefined &&
+    routeDelayCardContent(delays.data, period, dayType, routeIds, DIRECTION_IDS[direction]).kind ===
+      'routes';
 
   return (
     <WidgetDiv>
@@ -241,7 +247,11 @@ export const BusRouteDelayCard = ({
       <ChartActions
         datasetName="bus-route-delay"
         className="mt-2"
-        embed={<EmbedButton getSnippet={() => getBusSpeedMapEmbedSnippet('delay', embedQuery)} />}
+        embed={
+          hasBars && (
+            <EmbedButton getSnippet={() => getBusSpeedMapEmbedSnippet('delay', embedQuery)} />
+          )
+        }
       />
     </WidgetDiv>
   );

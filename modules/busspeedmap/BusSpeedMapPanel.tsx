@@ -52,6 +52,17 @@ export const useShownColorBy = ({ date, period, timeBand }: MapArchive) => {
   return { colorBy, hasFreeFlow, shown: hasFreeFlow ? colorBy.value : ('speed' as const) };
 };
 
+/** Whether the panel draws a map, rather than why there isn't one. Only then is there one to embed. */
+export const useHasMap = ({
+  busRoute,
+  date,
+  period,
+  timeBand,
+}: MapArchive & { busRoute: BusRoute | undefined; date: string }) => {
+  const segments = useBusSpeedSegmentsUrl({ date, period, timeBand });
+  return !serviceEndBefore(busRoute, date, period) && !segments.isError && Boolean(segments.data);
+};
+
 /** The speed map and its legend, or why there's no map for these dates. */
 export const BusSpeedMapPanel = ({
   busRoute,

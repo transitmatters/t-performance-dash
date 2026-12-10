@@ -10,7 +10,7 @@ import { WidgetTitle } from '../../common/components/widgets/WidgetTitle';
 import { useLinePage, useSingleDate } from '../../common/hooks/usePageParams';
 import { BusRouteDelayCard } from './BusRouteDelayCard';
 import { BusSpeedDataNotes } from './BusSpeedDataNotes';
-import { BusSpeedMapPanel, useShownColorBy } from './BusSpeedMapPanel';
+import { BusSpeedMapPanel, useHasMap, useShownColorBy } from './BusSpeedMapPanel';
 import { ALL_ROUTES, TIME_BANDS } from './constants';
 import { getBusSpeedMapEmbedSnippet } from './embed';
 import { InProgressBadge } from './InProgressBadge';
@@ -36,6 +36,7 @@ export function BusSpeedMapDetails() {
   const { value: routeId } = useRouteId(busRoute ? getBusRouteDataIds(busRoute) : []);
   const { value: speed } = useSpeedMeasure();
   const { shown: colorBy } = useShownColorBy({ date, period, timeBand });
+  const hasMap = useHasMap({ busRoute, date, period, timeBand });
   // Every filter on screen, defaults included, so an embed keeps showing what was copied. Its color
   // is the one the map shows, which is speed where the archive has no free-flow times.
   const shown = {
@@ -86,7 +87,11 @@ export function BusSpeedMapDetails() {
             />
             <ChartActions
               datasetName="bus-speed-map"
-              embed={<EmbedButton getSnippet={() => getBusSpeedMapEmbedSnippet('map', shown)} />}
+              embed={
+                hasMap && (
+                  <EmbedButton getSnippet={() => getBusSpeedMapEmbedSnippet('map', shown)} />
+                )
+              }
             />
           </div>
         </WidgetDiv>
