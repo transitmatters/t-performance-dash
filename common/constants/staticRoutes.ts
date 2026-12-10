@@ -71,6 +71,32 @@ export type DelaysEmbedChart = (typeof EMBED_DELAYS_CHARTS)[number];
 export const isDelaysEmbed = (line: string, chart: string): chart is DelaysEmbedChart =>
   isOneOf(EMBED_DELAYS_CHARTS, chart) && LINE_PAGE_LINES.delays.includes(line);
 
+/** Lines the MBTA publishes excess trip time for. */
+const EXCESS_TRIP_TIME_LINES = ['red', 'orange', 'blue'];
+
+/**
+ * Reliability page charts that can be iframed, and the lines whose Reliability page shows each one.
+ * `on-time` and `dropped` are each mode's own measure: headways on time for the subway and buses,
+ * trains on time for Commuter Rail, pickups on time for The RIDE.
+ */
+export const EMBED_RELIABILITY_CHART_LINES = {
+  'on-time': LINE_PAGE_LINES.reliability,
+  bunching: [...RAIL_LINES, 'bus'],
+  dropped: ['bus', 'commuter-rail'],
+  trips: ['the-ride'],
+  missed: ['the-ride'],
+  'excess-riders': EXCESS_TRIP_TIME_LINES,
+  'excess-peak': EXCESS_TRIP_TIME_LINES,
+  'excess-time': EXCESS_TRIP_TIME_LINES,
+} satisfies Record<string, string[]>;
+
+export type ReliabilityEmbedChart = keyof typeof EMBED_RELIABILITY_CHART_LINES;
+
+export const isReliabilityEmbed = (line: string, chart: string): chart is ReliabilityEmbedChart => {
+  const charts: Record<string, string[]> = EMBED_RELIABILITY_CHART_LINES;
+  return Object.hasOwn(charts, chart) && charts[chart].includes(line);
+};
+
 /** Trip charts that can be iframed, by trip page, and the modes whose trip page shows each one. */
 export const EMBED_TRIP_CHART_LINES = {
   single: {
@@ -116,5 +142,8 @@ export const EMBED_PATHS: string[] = [
   ),
   ...EMBED_DELAYS_CHARTS.flatMap((chart) =>
     LINE_PAGE_LINES.delays.map((line) => `/embed/${line}/delays/${chart}/`)
+  ),
+  ...Object.entries(EMBED_RELIABILITY_CHART_LINES).flatMap(([chart, lines]) =>
+    lines.map((line) => `/embed/${line}/reliability/${chart}/`)
   ),
 ];

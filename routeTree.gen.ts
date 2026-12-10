@@ -32,6 +32,7 @@ import { Route as EmbedLineSlowzonesRouteImport } from './routes/embed/$line/slo
 import { Route as LineTripsMultiIndexRouteImport } from './routes/$line/trips/multi/index'
 import { Route as LineTripsSingleIndexRouteImport } from './routes/$line/trips/single/index'
 import { Route as EmbedLineDelaysChartRouteImport } from './routes/embed/$line/delays/$chart'
+import { Route as EmbedLineReliabilityChartRouteImport } from './routes/embed/$line/reliability/$chart'
 import { Route as EmbedLineServiceChartRouteImport } from './routes/embed/$line/service/$chart'
 import { Route as EmbedLineTripsMultiChartRouteImport } from './routes/embed/$line/trips/multi/$chart'
 import { Route as EmbedLineTripsSingleChartRouteImport } from './routes/embed/$line/trips/single/$chart'
@@ -151,6 +152,12 @@ const EmbedLineDelaysChartRoute = EmbedLineDelaysChartRouteImport.update({
   path: '/embed/$line/delays/$chart',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedLineReliabilityChartRoute =
+  EmbedLineReliabilityChartRouteImport.update({
+    id: '/embed/$line/reliability/$chart',
+    path: '/embed/$line/reliability/$chart',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const EmbedLineServiceChartRoute = EmbedLineServiceChartRouteImport.update({
   id: '/embed/$line/service/$chart',
   path: '/embed/$line/service/$chart',
@@ -191,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/system/': typeof SystemIndexRoute
   '/embed/$line/slowzones': typeof EmbedLineSlowzonesRoute
   '/embed/$line/delays/$chart': typeof EmbedLineDelaysChartRoute
+  '/embed/$line/reliability/$chart': typeof EmbedLineReliabilityChartRoute
   '/embed/$line/service/$chart': typeof EmbedLineServiceChartRoute
   '/$line/trips/multi/': typeof LineTripsMultiIndexRoute
   '/$line/trips/single/': typeof LineTripsSingleIndexRoute
@@ -219,6 +227,7 @@ export interface FileRoutesByTo {
   '/system': typeof SystemIndexRoute
   '/embed/$line/slowzones': typeof EmbedLineSlowzonesRoute
   '/embed/$line/delays/$chart': typeof EmbedLineDelaysChartRoute
+  '/embed/$line/reliability/$chart': typeof EmbedLineReliabilityChartRoute
   '/embed/$line/service/$chart': typeof EmbedLineServiceChartRoute
   '/$line/trips/multi': typeof LineTripsMultiIndexRoute
   '/$line/trips/single': typeof LineTripsSingleIndexRoute
@@ -248,6 +257,7 @@ export interface FileRoutesById {
   '/system/': typeof SystemIndexRoute
   '/embed/$line/slowzones': typeof EmbedLineSlowzonesRoute
   '/embed/$line/delays/$chart': typeof EmbedLineDelaysChartRoute
+  '/embed/$line/reliability/$chart': typeof EmbedLineReliabilityChartRoute
   '/embed/$line/service/$chart': typeof EmbedLineServiceChartRoute
   '/$line/trips/multi/': typeof LineTripsMultiIndexRoute
   '/$line/trips/single/': typeof LineTripsSingleIndexRoute
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/system/'
     | '/embed/$line/slowzones'
     | '/embed/$line/delays/$chart'
+    | '/embed/$line/reliability/$chart'
     | '/embed/$line/service/$chart'
     | '/$line/trips/multi/'
     | '/$line/trips/single/'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/system'
     | '/embed/$line/slowzones'
     | '/embed/$line/delays/$chart'
+    | '/embed/$line/reliability/$chart'
     | '/embed/$line/service/$chart'
     | '/$line/trips/multi'
     | '/$line/trips/single'
@@ -334,6 +346,7 @@ export interface FileRouteTypes {
     | '/system/'
     | '/embed/$line/slowzones'
     | '/embed/$line/delays/$chart'
+    | '/embed/$line/reliability/$chart'
     | '/embed/$line/service/$chart'
     | '/$line/trips/multi/'
     | '/$line/trips/single/'
@@ -363,6 +376,7 @@ export interface RootRouteChildren {
   SystemIndexRoute: typeof SystemIndexRoute
   EmbedLineSlowzonesRoute: typeof EmbedLineSlowzonesRoute
   EmbedLineDelaysChartRoute: typeof EmbedLineDelaysChartRoute
+  EmbedLineReliabilityChartRoute: typeof EmbedLineReliabilityChartRoute
   EmbedLineServiceChartRoute: typeof EmbedLineServiceChartRoute
   LineTripsMultiIndexRoute: typeof LineTripsMultiIndexRoute
   LineTripsSingleIndexRoute: typeof LineTripsSingleIndexRoute
@@ -533,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedLineDelaysChartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/$line/reliability/$chart': {
+      id: '/embed/$line/reliability/$chart'
+      path: '/embed/$line/reliability/$chart'
+      fullPath: '/embed/$line/reliability/$chart'
+      preLoaderRoute: typeof EmbedLineReliabilityChartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/$line/service/$chart': {
       id: '/embed/$line/service/$chart'
       path: '/embed/$line/service/$chart'
@@ -579,6 +600,7 @@ const rootRouteChildren: RootRouteChildren = {
   SystemIndexRoute: SystemIndexRoute,
   EmbedLineSlowzonesRoute: EmbedLineSlowzonesRoute,
   EmbedLineDelaysChartRoute: EmbedLineDelaysChartRoute,
+  EmbedLineReliabilityChartRoute: EmbedLineReliabilityChartRoute,
   EmbedLineServiceChartRoute: EmbedLineServiceChartRoute,
   LineTripsMultiIndexRoute: LineTripsMultiIndexRoute,
   LineTripsSingleIndexRoute: LineTripsSingleIndexRoute,

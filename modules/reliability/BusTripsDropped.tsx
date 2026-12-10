@@ -8,7 +8,9 @@ import { mayIncludeTrackingGaps } from '../../common/utils/busTripCounts';
 import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
+import type { TripPeriod } from './tripsDropped';
 import { busTripPeriods, totalTrips } from './tripsDropped';
+import type { ReliabilityChartProps } from './utils';
 import { formatCount } from './utils';
 
 interface BusTripsDroppedProps {
@@ -19,13 +21,34 @@ interface BusTripsDroppedProps {
   endDate?: string;
 }
 
-/** A bus route's dropped trips: scheduled trips LAMP never saw a bus on. */
-export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDroppedProps) => {
+/** A bus route's scheduled and dropped trips per period. */
+export const useBusTripPeriods = (
+  route: string,
+  agg: AggType,
+  startDate?: string,
+  endDate?: string
+) => {
   const tripMetrics = useBusTripMetrics(
     { route, agg, start_date: startDate, end_date: endDate },
     Boolean(route && startDate && endDate)
   );
   const periods = useMemo(() => busTripPeriods(tripMetrics.data ?? []), [tripMetrics.data]);
+  return { tripMetrics, periods };
+};
+
+export const BusTripsDroppedGraph = (props: ReliabilityChartProps & { periods: TripPeriod[] }) => (
+  <TripsDroppedGraph
+    line="line-bus"
+    noun="trips"
+    verb="dropped"
+    datasetName="bus-trips-dropped"
+    {...props}
+  />
+);
+
+/** A bus route's dropped trips: scheduled trips LAMP never saw a bus on. */
+export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDroppedProps) => {
+  const { tripMetrics, periods } = useBusTripPeriods(route, agg, startDate, endDate);
   const totals = totalTrips(periods);
 
   if (!startDate || !endDate) return null;
@@ -51,15 +74,11 @@ export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDrop
         ready={[tripMetrics]}
       >
         <div className="flex flex-col gap-y-4">
-          <TripsDroppedGraph
+          <BusTripsDroppedGraph
             periods={periods}
-            line="line-bus"
             agg={agg}
             startDate={startDate}
             endDate={endDate}
-            noun="trips"
-            verb="dropped"
-            datasetName="bus-trips-dropped"
           />
           {mayIncludeTrackingGaps(totals) && (
             <TrackingGapNotice dropped={totals.dropped} waived={totals.waived} />
