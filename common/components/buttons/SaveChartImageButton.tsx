@@ -31,14 +31,25 @@ interface SaveChartImageButtonProps {
   chartSubtitle?: string;
 }
 
+/**
+ * An element's text as it shows on screen. A title's info button carries its description as hidden
+ * text for screen readers, which `textContent` would run into the title.
+ */
+const visibleText = (element: Element | null) => {
+  if (!element) return undefined;
+  const copy = element.cloneNode(true);
+  if (!(copy instanceof Element)) return undefined;
+  copy.querySelectorAll('[hidden], .sr-only').forEach((node) => node.remove());
+  return copy.textContent?.trim() || undefined;
+};
+
 /** Reads the title and subtitle the enclosing widget card shows on screen. */
 const readCardHeading = (element: Element): CardHeading | undefined => {
   const header = element
     .closest('[data-slot="card"]')
     ?.querySelector(':scope > [data-slot="card-header"]');
   if (!header) return undefined;
-  const text = (slot: string) =>
-    header.querySelector(`[data-slot="${slot}"]`)?.textContent?.trim() || undefined;
+  const text = (slot: string) => visibleText(header.querySelector(`[data-slot="${slot}"]`));
   return { title: text('card-title'), subtitle: text('card-description') };
 };
 
