@@ -13,86 +13,46 @@ export interface MetricMethod {
   label: string;
   /** For every mode, in the info pill on the column header. One short line. */
   summary: string;
-  /** Shown in a cell's detail, one short line per mode; a mode with none isn't measured on this. */
-  definitions: Partial<Record<RowMode, string>>;
   /** Where the full method is explained. */
   glossary: GlossaryId;
 }
-
-const SERVICE = 'Trips scheduled a day, against the line’s best.';
-const HEADWAYS_ON_TIME = 'Waits between vehicles within 25% of schedule.';
-const DELAYS = 'Share of the service day under an MBTA delay alert.';
-const RIDERSHIP = 'Riders a day against the same weeks a year earlier. Not scored.';
 
 export const METRICS: Record<MetricId, MetricMethod> = {
   service: {
     id: 'service',
     label: 'Scheduled service',
-    summary: SERVICE,
-    definitions: {
-      subway: SERVICE,
-      commuterRail: SERVICE,
-      frequentBus: SERVICE,
-      bus: SERVICE,
-      ferry: SERVICE,
-    },
+    summary: 'Trips scheduled a day, against the line’s best.',
     glossary: 'scheduled-service',
   },
   dropped: {
     id: 'dropped',
     label: 'Dropped trips',
     summary: 'Scheduled trips that didn’t run.',
-    definitions: {
-      subway: 'Scheduled trips no train stopped for.',
-      commuterRail: 'Trains the MBTA reports as cancelled.',
-      frequentBus: 'Scheduled trips no bus was seen running.',
-      bus: 'Scheduled trips no bus was seen running.',
-    },
     glossary: 'dropped-trips',
   },
   reliability: {
     id: 'reliability',
     label: 'Reliability',
-    summary: `${HEADWAYS_ON_TIME} Commuter Rail uses the MBTA’s on-time rate.`,
-    definitions: {
-      subway: HEADWAYS_ON_TIME,
-      commuterRail: 'Trains on time, by the MBTA’s measure.',
-      frequentBus: HEADWAYS_ON_TIME,
-      bus: HEADWAYS_ON_TIME,
-    },
+    summary:
+      'Waits between vehicles within 25% of schedule. Commuter Rail uses the MBTA’s on-time rate.',
     glossary: 'reliability',
   },
   delays: {
     id: 'delays',
     label: 'Delays',
-    summary: DELAYS,
-    definitions: {
-      subway: DELAYS,
-      frequentBus: DELAYS,
-      bus: DELAYS,
-    },
+    summary: 'Share of the service day under an MBTA delay alert.',
     glossary: 'delays',
   },
   speed: {
     id: 'speed',
     label: 'Speed',
     summary: 'Speed against the line’s best, or slow zones, whichever is worse.',
-    definitions: {
-      subway: 'Speed against the line’s best, or slow zones, whichever is worse.',
-    },
     glossary: 'speed',
   },
   ridership: {
     id: 'ridership',
     label: 'Ridership',
-    summary: RIDERSHIP,
-    definitions: {
-      subway: RIDERSHIP,
-      commuterRail: RIDERSHIP,
-      frequentBus: RIDERSHIP,
-      bus: RIDERSHIP,
-      ferry: RIDERSHIP,
-    },
+    summary: 'Riders a day against the same weeks a year earlier. Not scored.',
     glossary: 'ridership',
   },
 };
@@ -175,12 +135,6 @@ export const ROWS: RowConfig[] = [
     href: '/ferry/ridership',
   },
 ];
-
-/** The definition of `metric` for a row's mode, or undefined when that mode isn't measured on it. */
-export const definitionFor = (metric: MetricId, rowId: string) => {
-  const mode = ROWS.find((row) => row.id === rowId)?.mode;
-  return mode ? METRICS[metric].definitions[mode] : undefined;
-};
 
 /** A trend smaller than this reads as flat. */
 export const NEGLIGIBLE_TREND = 0.02;
