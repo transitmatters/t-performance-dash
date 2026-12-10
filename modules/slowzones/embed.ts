@@ -11,20 +11,21 @@ export type SlowZonesEmbedLine = LinePath | 'system';
 export const isSlowZonesEmbedLine = (line: string): line is SlowZonesEmbedLine =>
   line === 'system' || hasKey(linePathToKeyMap, line);
 
-interface DateRange {
+interface SlowZonesSearch {
   startDate?: string;
   endDate?: string;
+  overlays?: string;
 }
 
 export const getSlowZonesEmbedTitle = (line: SlowZonesEmbedLine) =>
   `${line === 'system' ? 'MBTA subway' : LINE_OBJECTS[linePathToKeyMap[line]].name} total slow time`;
 
 /** The dashboard page the embed comes from, for its "view on the dashboard" link. */
-export const getSlowZonesPageUrl = (line: SlowZonesEmbedLine, dates: DateRange) =>
-  `${window.location.origin}/${line}/slowzones/${stringifySearch({ ...dates })}`;
+export const getSlowZonesPageUrl = (line: SlowZonesEmbedLine, search: SlowZonesSearch) =>
+  `${window.location.origin}/${line}/slowzones/${stringifySearch({ ...search })}`;
 
-export const getSlowZonesEmbedSnippet = (line: SlowZonesEmbedLine, dates: DateRange) =>
+export const getSlowZonesEmbedSnippet = (line: SlowZonesEmbedLine, search: SlowZonesSearch) =>
   getEmbedSnippet(
-    `/embed/${line}/slowzones/${stringifySearch({ ...dates })}`,
+    `/embed/${line}/slowzones/${stringifySearch({ ...search })}`,
     getSlowZonesEmbedTitle(line)
   );

@@ -40,7 +40,7 @@ export const SlowZonesEmbed = ({ line }: SlowZonesEmbedProps) => {
     <EmbedFrame
       title={getSlowZonesEmbedTitle(line)}
       subtitle={`Time over baseline · ${startDateUTC.format(PRETTY_DATE_FORMAT)} – ${endDateUTC.format(PRETTY_DATE_FORMAT)}`}
-      href={getSlowZonesPageUrl(line, { startDate, endDate })}
+      href={getSlowZonesPageUrl(line, { startDate, endDate, overlays: search.overlays })}
     >
       {delayTotals.data ? (
         <TotalSlowTime

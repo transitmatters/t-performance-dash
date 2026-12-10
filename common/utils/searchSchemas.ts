@@ -117,10 +117,19 @@ const busSpeedSearch = (search: RawSearch) => ({
   colorBy: str(search.colorBy),
 });
 
+/**
+ * The Chart overlays a link turns on, comma-separated, or `none`. Overrides the reader's saved
+ * settings for that view, so a shared chart shows what the sender saw (see useChartOverlays).
+ */
+const overlaySearch = (search: RawSearch) => ({
+  overlays: str(search.overlays),
+});
+
 export const validateLineSearch = (search: RawSearch) => ({
   ...dateSearch(search),
   ...stationSearch(search),
   ...routeSearch(search),
+  ...overlaySearch(search),
 });
 
 export const validateTripSearch = (search: RawSearch) => ({
@@ -168,10 +177,12 @@ export const validateSystemSearch = dateSearch;
 export const validateSystemSlowZonesSearch = (search: RawSearch) => ({
   ...dateSearch(search),
   ...systemSlowZonesSearch(search),
+  ...overlaySearch(search),
 });
 
 export const validateEmbedSearch = (search: RawSearch) => ({
   ...dateSearch(search),
+  ...overlaySearch(search),
   /** The host page picks the theme; light unless `?theme=dark`. */
   theme: oneOf(['dark', 'light'])(search.theme),
 });

@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import type { Chart } from 'chart.js';
 import { EmbedButton } from '../../common/components/buttons/EmbedButton';
 import { ChartActions } from '../../common/components/charts/ChartActions';
+import { useOverlaysSearch } from '../../common/hooks/useChartOverlays';
 import type { SlowZonesEmbedLine } from './embed';
 import { getSlowZonesEmbedSnippet, getSlowZonesEmbedTitle } from './embed';
 
@@ -20,9 +21,10 @@ export const TotalSlowTimeActions = ({
   startDate,
   endDate,
 }: TotalSlowTimeActionsProps) => {
+  const { overlays } = useOverlaysSearch();
   const getEmbedSnippet = useCallback(
-    () => getSlowZonesEmbedSnippet(line, { startDate, endDate }),
-    [line, startDate, endDate]
+    () => getSlowZonesEmbedSnippet(line, { startDate, endDate, overlays }),
+    [line, startDate, endDate, overlays]
   );
   return (
     <ChartActions

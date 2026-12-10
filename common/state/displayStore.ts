@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { ChartOverlay } from '../constants/pages';
 
-/** What the reader has chosen to show on charts. Remembered per browser. */
+/**
+ * The reader's saved Chart overlays, remembered per browser. Charts read them through
+ * useChartOverlay, which lets a link's `?overlays=` override them.
+ */
 interface DisplayStore {
   /** Major event markers on date-range charts. */
   showEvents: boolean;
@@ -39,54 +41,3 @@ export const useDisplayStore = create<DisplayStore>()(
     { name: 'display-options', storage: createJSONStorage(() => localStorage) }
   )
 );
-
-interface DisplayOption {
-  key: ChartOverlay;
-  label: string;
-  description: string;
-  checked: boolean;
-  setChecked: (checked: boolean) => void;
-}
-
-/** The display store as a list of toggles, in menu order, for just the overlays a page can draw. */
-export const useDisplayOptions = (overlays: ChartOverlay[]): DisplayOption[] => {
-  const store = useDisplayStore();
-  const options: DisplayOption[] = [
-    {
-      key: 'events',
-      label: 'Major events',
-      description: 'Shutdowns, diversions and other big service changes',
-      checked: store.showEvents,
-      setChecked: store.setShowEvents,
-    },
-    {
-      key: 'otherShutdowns',
-      label: 'Shutdowns on other lines',
-      description: 'Subway shuttles and suspensions that can shift riders onto this line',
-      checked: store.showOtherShutdowns,
-      setChecked: store.setShowOtherShutdowns,
-    },
-    {
-      key: 'slowZones',
-      label: 'Slow zones',
-      description: 'Time slow zones added to this trip',
-      checked: store.showSlowZones,
-      setChecked: store.setShowSlowZones,
-    },
-    {
-      key: 'weather',
-      label: 'Weather',
-      description: 'Rain, snow, fog and storms',
-      checked: store.showWeather,
-      setChecked: store.setShowWeather,
-    },
-    {
-      key: 'temperature',
-      label: 'Temperature',
-      description: 'Outdoor temperature in Boston',
-      checked: store.showTemperature,
-      setChecked: store.setShowTemperature,
-    },
-  ];
-  return options.filter(({ key }) => overlays.includes(key));
-};
