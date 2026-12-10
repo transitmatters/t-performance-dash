@@ -19,7 +19,7 @@ SERVICE_DAY_START = timedelta(hours=3)
 
 # The most recent date for which we have monthly data
 MAX_MONTH_DATA_DATE = "2026-09-30"
-MAX_FERRY_MONTH_DATA_DATE = "2026-05-31"
+MAX_FERRY_MONTH_DATA_DATE = "2026-09-30"
 
 # The earliest date for which LAMP bus data is published
 LAMP_BUS_START_DATE = "2025-07-30"
