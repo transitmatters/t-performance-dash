@@ -83,17 +83,23 @@ const formatThreshold = (value: number, unit: Unit, metric?: Cell['metric']) =>
       ? `${value} s`
       : `${value} yr`;
 
-/** "Win ≥100% · Good ≥92%", or undefined for a cell that isn't judged. */
-export const formatThresholds = ({
-  thresholds,
-  direction,
-  scoreUnit,
-  metric,
-}: Pick<Cell, 'thresholds' | 'direction' | 'scoreUnit'> & { metric?: Cell['metric'] }) => {
+type JudgedBy = Pick<Cell, 'thresholds' | 'direction' | 'scoreUnit'> & { metric?: Cell['metric'] };
+
+/** `{ win: "Win ≥100%", good: "Good ≥92%" }`, or undefined for a cell that isn't judged. */
+export const thresholdLabels = ({ thresholds, direction, scoreUnit, metric }: JudgedBy) => {
   if (!thresholds || !direction || !scoreUnit) return undefined;
   const op = direction === 'higher' ? '≥' : '≤';
-  const [win, good] = thresholds.map((t) => formatThreshold(t, scoreUnit, metric));
-  return `Win ${op}${win} · Good ${op}${good}`;
+  const [win, good] = thresholds;
+  return {
+    win: `Win ${op}${formatThreshold(win, scoreUnit, metric)}`,
+    good: `Good ${op}${formatThreshold(good, scoreUnit, metric)}`,
+  };
+};
+
+/** "Win ≥100% · Good ≥92%", or undefined for a cell that isn't judged. */
+export const formatThresholds = (cell: JudgedBy) => {
+  const labels = thresholdLabels(cell);
+  return labels && `${labels.win} · ${labels.good}`;
 };
 
 /** The top delay cause as the Delays page names it, or undefined without one it knows. */
