@@ -16,6 +16,7 @@ import {
   useDayType,
   useFrequentRoutesOnly,
   useRankings,
+  useSegmentRoute,
   useShownPeriod,
   useTimeBand,
 } from '../useBusSpeedParams';
@@ -35,6 +36,7 @@ export function BusSpeedLeaderboardDetails() {
   const { enabled: frequentRoutesOnly, setEnabled: setFrequentRoutesOnly } =
     useFrequentRoutesOnly();
   const { title, subtitle } = useRankingsHeading();
+  const { value: segRoute } = useSegmentRoute();
   const actions = (
     <ChartActions
       datasetName="bus-rankings"
@@ -50,6 +52,7 @@ export function BusSpeedLeaderboardDetails() {
                 dayType,
                 band: timeBand,
                 frequent: frequentRoutesOnly && !metric.frequentOnly,
+                segRoute,
               },
               `MBTA bus rankings: ${title}`
             )

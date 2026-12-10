@@ -31,6 +31,27 @@ interface BusSpeedMapPanelProps {
   embed?: boolean;
 }
 
+interface MapArchive {
+  date: string | undefined;
+  period: Period;
+  timeBand: TimeBand;
+}
+
+/**
+ * What the map colors segments by. Delay needs free-flow times, which archives from before
+ * mbta-performance#166 don't have. For those the toggle is hidden and the map stays on speed,
+ * keeping the choice for the next date that has them.
+ */
+export const useShownColorBy = ({ date, period, timeBand }: MapArchive) => {
+  const { data: pmtilesUrl } = useBusSpeedSegmentsUrl(
+    { date: date ?? '', period, timeBand },
+    Boolean(date)
+  );
+  const colorBy = useColorBy();
+  const { data: hasFreeFlow } = useBusSpeedSegmentsHasFreeFlow(pmtilesUrl);
+  return { colorBy, hasFreeFlow, shown: hasFreeFlow ? colorBy.value : ('speed' as const) };
+};
+
 /** The speed map and its legend, or why there's no map for these dates. */
 export const BusSpeedMapPanel = ({
   busRoute,
@@ -47,12 +68,7 @@ export const BusSpeedMapPanel = ({
   // Null for an archive from before dwell had a layer of its own. Read as running speeds until
   // that's known, as every archive from here on is.
   const { data: dwellsUrl } = useBusDwellsUrl({ date, period, timeBand });
-  // Delay needs free-flow times, which archives from before mbta-performance#166 don't have. For
-  // those the toggle is hidden and the map stays on speed, keeping the choice for the next date
-  // that has them.
-  const colorBy = useColorBy();
-  const { data: hasFreeFlow } = useBusSpeedSegmentsHasFreeFlow(pmtilesUrl);
-  const shownColorBy = hasFreeFlow ? colorBy.value : 'speed';
+  const { colorBy, hasFreeFlow, shown: shownColorBy } = useShownColorBy({ date, period, timeBand });
   const { measure, choice: speedChoice, onArchiveFields } = useSpeedMeasureChoice(pmtilesUrl);
   // Delay is running time against light traffic, so while it's shown the map and its popups read
   // running speed, and the choice of speed is put away until the map is back on speed.

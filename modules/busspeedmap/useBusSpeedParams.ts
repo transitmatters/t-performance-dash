@@ -140,6 +140,17 @@ export const useFrequentRoutesOnly = () => {
   return { enabled, setEnabled };
 };
 
+/** The route Rankings' segment list is narrowed to, or undefined for every route. */
+export const useSegmentRoute = () => {
+  const { query } = usePageRoute();
+  const setQueryParam = useSetQueryParam();
+  const setValue = useCallback(
+    (next: string | undefined) => setQueryParam('segRoute', next),
+    [setQueryParam]
+  );
+  return { value: query.segRoute, setValue };
+};
+
 /**
  * The period on screen. A Rankings metric that ranks whole months shows the month the date is
  * in, keeping the chosen period for when another metric is picked.

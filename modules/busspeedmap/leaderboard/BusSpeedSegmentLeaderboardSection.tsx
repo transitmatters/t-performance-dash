@@ -21,6 +21,7 @@ import { BusSpeedSegmentLeaderboard } from './BusSpeedSegmentLeaderboard';
 import { BusSpeedSegmentMapDialog } from './BusSpeedSegmentMapDialog';
 import { LeaderboardFooter } from './LeaderboardFooter';
 import { LeaderboardSkeleton } from './LeaderboardSkeleton';
+import { useSegmentRoute } from '../useBusSpeedParams';
 
 const FREQUENT_BUS_ROUTES = new Set(FREQUENT_BUS_ROUTE_IDS);
 const LEADERBOARD_PREVIEW_SIZE = 50;
@@ -51,7 +52,7 @@ export const BusSpeedSegmentLeaderboardSection = ({
   actions,
 }: BusSpeedSegmentLeaderboardSectionProps) => {
   const [showAll, setShowAll] = useState(false);
-  const [routeFilter, setRouteFilter] = useState(ALL_ROUTES);
+  const segmentRoute = useSegmentRoute();
   const [selectedSegment, setSelectedSegment] = useState<
     BusSpeedSegmentLeaderboardEntry | undefined
   >();
@@ -76,6 +77,12 @@ export const BusSpeedSegmentLeaderboardSection = ({
     const routes = new Set(allEntries.map((entry) => getBusRouteGroup(entry.route_id, date)));
     return [...routes].toSorted((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   }, [leaderboard.data, period, date]);
+  // Kept in the URL so links and embeds carry it. A route with no segments in this file, as in a
+  // stale link, lists every route instead.
+  const routeFilter =
+    segmentRoute.value && availableRoutes.includes(segmentRoute.value)
+      ? segmentRoute.value
+      : ALL_ROUTES;
 
   const renderList = () => {
     if (!date) return <p>Select a date to load the rankings.</p>;
@@ -161,7 +168,10 @@ export const BusSpeedSegmentLeaderboardSection = ({
       {limit === undefined && availableRoutes.length > 0 && (
         <div className="flex items-center gap-2 self-start text-sm">
           <span className="text-muted-foreground">Route</span>
-          <Select value={routeFilter} onValueChange={setRouteFilter}>
+          <Select
+            value={routeFilter}
+            onValueChange={(next) => segmentRoute.setValue(next === ALL_ROUTES ? undefined : next)}
+          >
             <SelectTrigger size="sm" aria-label="Route">
               <SelectValue />
             </SelectTrigger>

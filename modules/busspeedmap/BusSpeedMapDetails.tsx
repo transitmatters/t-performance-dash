@@ -10,13 +10,12 @@ import { WidgetTitle } from '../../common/components/widgets/WidgetTitle';
 import { useLinePage, useSingleDate } from '../../common/hooks/usePageParams';
 import { BusRouteDelayCard } from './BusRouteDelayCard';
 import { BusSpeedDataNotes } from './BusSpeedDataNotes';
-import { BusSpeedMapPanel } from './BusSpeedMapPanel';
+import { BusSpeedMapPanel, useShownColorBy } from './BusSpeedMapPanel';
 import { ALL_ROUTES, TIME_BANDS } from './constants';
 import { getBusSpeedMapEmbedSnippet } from './embed';
 import { InProgressBadge } from './InProgressBadge';
 import { serviceEndBefore } from './RetiredRouteNotice';
 import {
-  useColorBy,
   useDayType,
   useDirection,
   useDirectionAndDays,
@@ -36,8 +35,9 @@ export function BusSpeedMapDetails() {
   const { value: direction } = useDirection();
   const { value: routeId } = useRouteId(busRoute ? getBusRouteDataIds(busRoute) : []);
   const { value: speed } = useSpeedMeasure();
-  const { value: colorBy } = useColorBy();
-  // Every filter on screen, defaults included, so an embed keeps showing what was copied.
+  const { shown: colorBy } = useShownColorBy({ date, period, timeBand });
+  // Every filter on screen, defaults included, so an embed keeps showing what was copied. Its color
+  // is the one the map shows, which is speed where the archive has no free-flow times.
   const shown = {
     ...query,
     date,

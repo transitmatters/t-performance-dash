@@ -5,7 +5,7 @@ import { getBusRouteDataIds } from '../../common/constants/lines';
 import type { BusSpeedMapEmbedChart } from '../../common/constants/staticRoutes';
 import { useLinePage } from '../../common/hooks/usePageParams';
 import { BusRouteDelayBody } from './BusRouteDelayCard';
-import { BusSpeedMapPanel } from './BusSpeedMapPanel';
+import { BusSpeedMapPanel, useShownColorBy } from './BusSpeedMapPanel';
 import { ALL_ROUTES, TIME_BANDS } from './constants';
 import { getBusSpeedMapEmbedTitle, getBusSpeedMapPageUrl } from './embed';
 import {
@@ -16,6 +16,7 @@ import {
   useTimeBand,
 } from './useBusSpeedParams';
 import { InProgressBadge } from './InProgressBadge';
+import { RetiredRouteNotice, serviceEndBefore } from './RetiredRouteNotice';
 import { useEmbedDate } from './useEmbedDate';
 import { directionAndDaysLabel, periodLabel } from './utils';
 
@@ -29,6 +30,8 @@ export const BusSpeedMapEmbed = ({ chart }: { chart: BusSpeedMapEmbedChart }) =>
   const { value: timeBand } = useTimeBand();
   const { value: direction } = useDirection();
   const { value: routeId } = useRouteId(busRoute ? getBusRouteDataIds(busRoute) : []);
+  const { shown: colorBy } = useShownColorBy({ date, period, timeBand });
+  const serviceEnd = date ? serviceEndBefore(busRoute, date, period) : undefined;
   const routeIds =
     routeId === ALL_ROUTES ? (busRoute ? getBusRouteDataIds(busRoute) : []) : [routeId];
 
@@ -46,6 +49,11 @@ export const BusSpeedMapEmbed = ({ chart }: { chart: BusSpeedMapEmbedChart }) =>
 
   const renderBody = () => {
     if (!date) return <ChartPlaceHolder query={latest} />;
+    // Past a retired route's last day its route_ids belong to the routes that replaced it, so the
+    // delay card would show theirs. The map panel says so itself.
+    if (chart === 'delay' && serviceEnd) {
+      return <RetiredRouteNotice serviceEnd={serviceEnd} period={period} />;
+    }
     if (chart === 'delay') {
       return (
         <div className="h-full overflow-y-auto">
@@ -78,7 +86,7 @@ export const BusSpeedMapEmbed = ({ chart }: { chart: BusSpeedMapEmbedChart }) =>
 
   return (
     <EmbedFrame
-      title={getBusSpeedMapEmbedTitle(chart, query)}
+      title={getBusSpeedMapEmbedTitle(chart, { ...query, colorBy })}
       subtitle={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {subtitle}

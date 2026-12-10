@@ -6,6 +6,7 @@ import {
   useDayType,
   useFrequentRoutesOnly,
   useRankings,
+  useSegmentRoute,
   useShownPeriod,
   useTimeBand,
 } from '../useBusSpeedParams';
@@ -26,6 +27,7 @@ export const RankingsEmbed = () => {
   const { value: timeBand } = useTimeBand();
   const { enabled: frequent } = useFrequentRoutesOnly();
   const { title, subtitle } = useRankingsHeading();
+  const { value: segRoute } = useSegmentRoute();
   const limit = parseRankingsEmbedRows(query.top);
   const frequentRoutesOnly = frequent || Boolean(metric.frequentOnly);
 
@@ -36,6 +38,7 @@ export const RankingsEmbed = () => {
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {[
             periodLabel(date, period),
+            viewMode === 'segment' && segRoute && `Route ${segRoute}`,
             subtitle,
             frequent && !metric.frequentOnly && 'Frequent bus routes only',
           ]

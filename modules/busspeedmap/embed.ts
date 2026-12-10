@@ -1,5 +1,5 @@
 import { pickBy } from '@lodash-utils';
-import { getBusRouteDisplayName } from '../../common/constants/lines';
+import { getBusRouteDisplayName, stripLegacySuffix } from '../../common/constants/lines';
 import type { BusSpeedMapEmbedChart } from '../../common/constants/staticRoutes';
 import type { QueryParams } from '../../common/types/router';
 import { getEmbedSnippet } from '../../common/utils/embed';
@@ -34,7 +34,7 @@ const routeName = (query: QueryParams) => {
   const route =
     query.routeId && query.routeId !== ALL_ROUTES
       ? getBusRouteDisplayName(query.routeId)
-      : query.busRoute;
+      : query.busRoute && stripLegacySuffix(query.busRoute);
   return route ? `Route ${route}` : 'MBTA bus';
 };
 
@@ -54,7 +54,16 @@ export const getBusSpeedMapEmbedSnippet = (chart: BusSpeedMapEmbedChart, query: 
     SPEED_MAP_HEIGHTS[chart]
   );
 
-const RANKINGS_PARAMS = ['date', 'period', 'rank', 'rankView', 'dayType', 'band', 'frequent'];
+const RANKINGS_PARAMS = [
+  'date',
+  'period',
+  'rank',
+  'rankView',
+  'dayType',
+  'band',
+  'frequent',
+  'segRoute',
+];
 
 export const DEFAULT_RANKINGS_EMBED_ROWS = 10;
 /** The most rows the route view fetches; segments run deeper, but a list this long is plenty. */
@@ -80,6 +89,8 @@ interface RankingsEmbedList {
   dayType: DayType;
   band: TimeBand;
   frequent: boolean;
+  /** The route a segment list is narrowed to. */
+  segRoute?: string;
 }
 
 /**
@@ -97,6 +108,7 @@ export const getRankingsEmbedSnippet = (list: RankingsEmbedList, title: string) 
     dayType: isSegment ? list.dayType : undefined,
     band: isSegment ? list.band : undefined,
     frequent: list.frequent ? '1' : undefined,
+    segRoute: isSegment ? list.segRoute : undefined,
     top: DEFAULT_RANKINGS_EMBED_ROWS,
   };
   const height = isSegment ? 200 + 74 * search.top : 160 + 37 * search.top;

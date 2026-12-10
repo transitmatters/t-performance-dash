@@ -61,6 +61,12 @@ describe('bus speed map and Rankings embeds', () => {
     );
   });
 
+  it("names a retired route without the '-legacy' it's filed under", () => {
+    expect(getBusSpeedMapEmbedSnippet('map', { ...speedMap, busRoute: '60/65-legacy' })).toContain(
+      'title="Route 60/65 delay between stops'
+    );
+  });
+
   it('links back to the speed map', () => {
     expect(getBusSpeedMapPageUrl('delay', speedMap)).toBe(
       'https://dashboard.transitmatters.org/bus/speedmap/?busRoute=28&date=2026-12-09&period=monthly&dayType=business_day&direction=outbound'
@@ -80,6 +86,16 @@ describe('bus speed map and Rankings embeds', () => {
       'https://dashboard.transitmatters.org/embed/bus/leaderboard/?date=2026-12-09&period=monthly&rank=speed&rankView=segment&dayType=business_day&band=am_peak&frequent=1&top=10'
     );
     expect(heightOf(segments)).toBeGreaterThan(heightOf(snippet));
+  });
+
+  it("keeps a segment list's route, but not on a route list", () => {
+    const segRoute = 'SL4/SL5';
+    expect(
+      srcOf(getRankingsEmbedSnippet({ ...rankings, viewMode: 'segment', segRoute }, 'Slowest'))
+    ).toContain('&segRoute=SL4%2FSL5&');
+    expect(srcOf(getRankingsEmbedSnippet({ ...rankings, segRoute }, 'Slowest'))).not.toContain(
+      'segRoute'
+    );
   });
 
   it('reads top as a whole number of rows, or 10', () => {

@@ -117,6 +117,8 @@ const busSpeedSearch = (search: RawSearch) => ({
   colorBy: str(search.colorBy),
   /** Rankings' "Frequent bus routes only" toggle, as `1`. */
   frequent: oneOf(['1'])(search.frequent),
+  /** The route Rankings' segment list is narrowed to, as its label (SL4/SL5). */
+  segRoute: str(search.segRoute),
 });
 
 export const validateLineSearch = (search: RawSearch) => ({
