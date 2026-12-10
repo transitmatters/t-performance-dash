@@ -283,7 +283,7 @@ export const RidershipGraph = ({
           />
         </ChartDiv>
         {showFlatPeak && seasonalFailed && (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             The best for each time of year didn’t load, so the chart shows the all-time best.
           </p>
         )}

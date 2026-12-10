@@ -187,7 +187,7 @@ export const BusRouteDelayCard = ({
       />
       <div className="flex flex-col gap-3">
         {renderBody()}
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Each bar is the median trip’s time moving between stops, for trips setting out at that
           time of day. The grey part is the same trip in light traffic: how long it takes before 6
           AM and after 10 PM, when traffic is light. Delay counts whatever holds a bus up between

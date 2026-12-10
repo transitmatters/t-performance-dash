@@ -104,7 +104,7 @@ export const BusSpeedRouteLeaderboardSection = ({
           />
         </section>
       )}
-      {metric.note && <p className="text-[13px] text-muted-foreground">{metric.note}</p>}
+      {metric.note && <p className="text-xs text-muted-foreground">{metric.note}</p>}
     </>
   );
 };

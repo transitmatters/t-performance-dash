@@ -54,7 +54,7 @@ export const PackageRow = ({ pkg }: { pkg: OssPackage }) => (
             {pkg.licenseText}
           </pre>
         ) : (
-          <p className="mx-4 mb-3 rounded-sm bg-muted p-3 text-[13px] text-muted-foreground">
+          <p className="mx-4 mb-3 rounded-sm bg-muted p-3 text-sm text-muted-foreground">
             No license file shipped with this package. See the project page for its terms.
           </p>
         )}

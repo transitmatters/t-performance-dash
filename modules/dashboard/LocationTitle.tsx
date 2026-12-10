@@ -23,7 +23,7 @@ export const LocationTitle = ({ location, both, line }: LocationTitleProps) => {
 
   return (
     <p
-      className="flex w-full gap-1 overflow-hidden text-[13px] font-semibold md:justify-end"
+      className="flex w-full gap-1 overflow-hidden text-sm font-semibold md:justify-end"
       style={style}
     >
       <span className={stationClass} title={location['from']}>

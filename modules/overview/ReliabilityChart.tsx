@@ -83,7 +83,7 @@ export const ReliabilityChart = ({
         kind="percent"
         valueAxisLabel="Headways"
       />
-      <p className="text-[13px] text-muted-foreground">{note}</p>
+      <p className="text-xs text-muted-foreground">{note}</p>
     </div>
   );
 };

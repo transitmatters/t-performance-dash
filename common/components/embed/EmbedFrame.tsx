@@ -16,7 +16,7 @@ export const EmbedFrame = ({ title, subtitle, href, children }: EmbedFrameProps)
     <meta name="robots" content="noindex" />
     <div className="flex flex-col gap-1">
       <h1 className="text-base leading-snug font-medium">{title}</h1>
-      <p className="text-[13px] leading-snug text-muted-foreground">{subtitle}</p>
+      <p className="text-sm text-muted-foreground">{subtitle}</p>
     </div>
     <div className="min-h-0 flex-1">{children}</div>
     <Link

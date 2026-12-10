@@ -70,11 +70,6 @@ typography:
     fontSize: '1.5rem'
     fontWeight: 600
     fontFeature: "'tnum'"
-  subtitle:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif"
-    fontSize: '13px'
-    fontWeight: 400
-    lineHeight: 1.25
 rounded:
   sm: '6px'
   md: '8px'
@@ -203,8 +198,7 @@ Status text tones come from Tailwind's own scale: green-700 for Good and Win, am
 - **Headline** (`headline`): `text-2xl` bold. Section headings and the lead finding on overview surfaces (the homepage, the open-source page), and the donation callout.
 - **Page Title** (`page-title`): The header band's `<h1>`. The line name is bold and the page name is regular weight, separated by a route bullet ("**Red Line** • Travel Times"). The same `text-xl` bold also sets the homepage's other findings and the 404 heading.
 - **Title** (`title`): Card titles. When a card title links to a page, it takes the line's text color and a trailing chevron.
-- **Body** (`body`): The default size for card content, table cells, alert text, and menu items. Emphasis inside body text is semibold, never bold.
-- **Subtitle** (`subtitle`): Card and embed subtitles, and the station names in the header band: 13px in Ink Muted.
+- **Body** (`body`): The default size for card content, table cells, alert text, and menu items, and, in Ink Muted, for card and embed subtitles and the station names in a card header. Emphasis inside body text is semibold, never bold. Muted color, not a smaller size, is what sets a subtitle apart; short chart footnotes drop to the label size.
 - **Figure** (`figure`): Every metric value. Semibold with `tabular-nums`, so columns of numbers align and can be quoted. Figures come in three sizes and no others: 14px inline, **Stat** (`stat`, `text-xl`) for compact stats in cards, strips, scorecards, popovers, and hover cards, and **Hero Stat** (`hero-stat`, `text-2xl`) for the headline numbers of a card or overview.
 - **Label** (`label`): Badges, legends, keyboard hints, chart ticks and annotations, and axis labels. 12px is the smallest text anywhere in the product.
 - **Overline** (`overline-label` utility): The small uppercase label over a stat or a control group ("Average", "Direction"): 12px medium, 0.06em tracking, Ink Muted. Spell words out; don't abbreviate to fit.
@@ -273,7 +267,7 @@ Quiet and compact, built for a dense tool.
 - **Background:** Card White on Stone Ground.
 - **Shadow Strategy:** None. A 1px ring of 10% ink (see Elevation & Depth).
 - **Internal Padding:** 16px (12px in the `sm` size). The chart card (`Widget`) adds the same value horizontally, so children line up without their own padding.
-- **Header:** Title, an optional 13px muted subtitle, and an optional action slot. Actions wrap below the title on phones and sit at the right on desktop.
+- **Header:** Title, an optional muted subtitle at body size, and an optional action slot. Actions wrap below the title on phones and sit at the right on desktop.
 - **Loading and error:** A card waits behind a chart placeholder. A chart that throws shows an error notice with retry, and resets when the route or filters change.
 
 ### Inputs / Fields

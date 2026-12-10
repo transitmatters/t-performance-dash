@@ -52,7 +52,7 @@ export const OpenSourceBanner = ({ packageCount }: { packageCount: number }) => 
         Volunteer with us
       </a>
     </div>
-    <p className="text-[13px] text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       More from TransitMatters Labs:{' '}
       {OTHER_REPOS.map((repo) => (
         <span key={repo.name}>

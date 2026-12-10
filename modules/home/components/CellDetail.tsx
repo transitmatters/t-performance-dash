@@ -94,7 +94,7 @@ export const CellDetail = ({ row, cell }: CellDetailProps) => {
           )}
         </div>
       )}
-      <div className="flex flex-col gap-0.5 text-[13px] text-muted-foreground tabular-nums">
+      <div className="flex flex-col gap-0.5 text-xs text-muted-foreground tabular-nums">
         {cell.secondary && <p>{cell.secondary}</p>}
         {cell.baselineLabel && <p>{cell.baselineLabel}</p>}
         {trend && (
@@ -125,15 +125,13 @@ export const CellDetail = ({ row, cell }: CellDetailProps) => {
         </p>
       )}
       {cell.notes?.map((note) => (
-        <p key={note} className="text-[13px]">
+        <p key={note} className="text-xs">
           {note}
         </p>
       ))}
-      {definition && (
-        <p className="border-t pt-2 text-[13px] text-muted-foreground">{definition}</p>
-      )}
+      {definition && <p className="border-t pt-2 text-sm text-muted-foreground">{definition}</p>}
       {cell.status !== 'na' && !cell.parts?.length && thresholds && (
-        <p className="text-[13px] text-muted-foreground tabular-nums">{thresholds}</p>
+        <p className="text-xs text-muted-foreground tabular-nums">{thresholds}</p>
       )}
       {cell.href && (
         <Link
