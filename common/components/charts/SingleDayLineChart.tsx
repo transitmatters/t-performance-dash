@@ -34,6 +34,9 @@ import { ContextTrack } from './contextTrack/ContextTrack';
 import { useChartLayers } from './contextTrack/useChartLayers';
 import { singleDayAxisBounds } from './contextTrack/segments';
 
+const MBTA_BENCHMARK_LABEL = 'MBTA benchmark';
+const TM_BENCHMARK_LABEL = 'TransitMatters benchmark';
+
 /** Each point's severity against its benchmark, or undefined with no benchmark to judge it by. */
 const pointTones = (
   data: SingleDayDataPoint[],
@@ -152,7 +155,7 @@ export const SingleDayLineChart = ({
       // Dataset label switches based on whether any point on this
       // chart uses the TM value. The tooltip overrides this per
       // point to get the exact name right for each hover.
-      label: usingTmBenchmark ? `TransitMatters Benchmark` : `MBTA Benchmark`,
+      label: usingTmBenchmark ? TM_BENCHMARK_LABEL : MBTA_BENCHMARK_LABEL,
       backgroundColor: chartTheme.benchmarkFill,
       data: effectiveBenchmarkFormatted,
       pointRadius: 0,
@@ -203,8 +206,8 @@ export const SingleDayLineChart = ({
                     const actual = items.find((item) => item.dataset.label === 'Actual');
                     const benchmark = items.find(
                       (item) =>
-                        item.dataset.label === 'MBTA Benchmark' ||
-                        item.dataset.label === 'TransitMatters Benchmark'
+                        item.dataset.label === MBTA_BENCHMARK_LABEL ||
+                        item.dataset.label === TM_BENCHMARK_LABEL
                     );
                     const format = (value: number) =>
                       units === 'Minutes'
@@ -232,8 +235,8 @@ export const SingleDayLineChart = ({
                       content.rows?.push({
                         label:
                           tmBenchmarkData[benchmark.dataIndex] != null
-                            ? 'TransitMatters Benchmark'
-                            : 'MBTA Benchmark',
+                            ? TM_BENCHMARK_LABEL
+                            : MBTA_BENCHMARK_LABEL,
                         value: format(benchmarkValue),
                         color: CHART_COLORS.ANNOTATIONS,
                       });
@@ -260,7 +263,7 @@ export const SingleDayLineChart = ({
                       }
                     } else if (showUnderRatio && actualValue) {
                       content.notes = [
-                        'No scheduled headway, but still counted in the Bunched and On time totals',
+                        'No scheduled headway, but still counted in the “Bunched” and “On time” totals',
                       ];
                     }
                     // Read by time, as the hourly readings don't line up with the trips

@@ -11,9 +11,9 @@ export const DwellsTerminusNotice = () => (
       className="mb-1 text-muted-foreground/50"
       aria-hidden
     />
-    <p className="font-medium text-card-foreground">Dwells aren't shown at terminus stations.</p>
-    <p className="text-sm text-muted-foreground">
-      Trains wait here between trips, so time at the platform is layover, not dwell.
+    <p className="font-medium text-card-foreground">
+      Stop times aren’t shown at the end of the line.
     </p>
+    <p className="text-sm text-muted-foreground">Trains wait there between trips.</p>
   </div>
 );

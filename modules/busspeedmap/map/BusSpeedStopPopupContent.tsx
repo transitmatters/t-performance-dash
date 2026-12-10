@@ -51,7 +51,7 @@ export const BusStopPopupContent = ({ busStop, dwells = [], period }: BusStopPop
     <div className="text-xs text-stone-900">
       <p className="text-sm leading-snug font-semibold">{busStop.stop_name}</p>
       {/* The pole's GTFS stop_id is the number printed on the stop's own sign. */}
-      <p className="text-stone-500">Stop {busStop.stop_id}</p>
+      <p className="text-stone-500 tabular-nums">Stop {busStop.stop_id}</p>
       <p className="mt-1.5">
         <RouteChips names={routes} />
       </p>

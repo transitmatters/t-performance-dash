@@ -34,14 +34,14 @@ const TripStops = (props: StationSelectorWidgetProps) => {
   const { fromStation, toStation } = useTripStations(props);
   if (!fromStation || !toStation) return null;
   return (
-    <span className={DETAIL_TEXT}>
+    <span className={DETAIL_TEXT} title={`${fromStation.stop_name} → ${toStation.stop_name}`}>
       {fromStation.stop_name} → {toStation.stop_name}
     </span>
   );
 };
 
 /**
- * On phones the controls collapse to a one-line summary at the bottom of the screen; Edit opens
+ * On phones the controls collapse to a one-line summary at the bottom of the screen; Change view opens
  * them all in a sheet.
  */
 export const MobileControlPanel = () => {
@@ -78,18 +78,24 @@ export const MobileControlPanel = () => {
     <Sheet open={open} onOpenChange={setOpen}>
       <div className="fixed bottom-0 z-20 flex w-full flex-row items-center gap-3 border-t border-stone-200 bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-stone-900 shadow-[0_-2px_8px_rgba(0,0,0,0.06)] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
         <div className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold">{headline}</span>
+          <span className="truncate text-sm font-semibold" title={headline}>
+            {headline}
+          </span>
           {stationProps ? (
             <TripStops {...stationProps} />
           ) : (
-            detail && <span className={DETAIL_TEXT}>{detail}</span>
+            detail && (
+              <span className={DETAIL_TEXT} title={detail}>
+                {detail}
+              </span>
+            )
           )}
         </div>
         <SheetTrigger
           className={classNames('flex h-10 shrink-0 items-center gap-x-2 px-4', lineButton)}
         >
           <FontAwesomeIcon icon={faSliders} className="size-3.5" aria-hidden />
-          Edit
+          Change view
         </SheetTrigger>
       </div>
       <SheetContent side="bottom" className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-lg">

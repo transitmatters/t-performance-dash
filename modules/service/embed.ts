@@ -8,12 +8,12 @@ import { objectEntries } from '../../common/utils/objects';
 import { linePathToKeyMap } from '../../common/utils/router';
 import { stringifySearch } from '../../common/utils/searchParams';
 
-/** The `compare` param: service delivered as a share of the schedule, or of the historical maximum. */
+/** The `compare` param: service delivered as a share of the schedule, or of the line’s best. */
 export type ServiceComparison = 'scheduled' | 'peak';
 
 export const SERVICE_COMPARISON_LABELS = {
   scheduled: 'Scheduled',
-  peak: 'Historical Maximum',
+  peak: 'Best',
 } as const satisfies Record<ServiceComparison, string>;
 
 /** The `day` param of scheduled service by hour. */

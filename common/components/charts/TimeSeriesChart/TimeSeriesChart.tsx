@@ -28,6 +28,7 @@ import { ChartDiv } from '../ChartDiv';
 import { annotationTooltip } from '../annotationTooltip';
 import type { HoverCardContent } from '../hoverCard/types';
 import { CHART_COLORS, COLORS } from '../../../constants/colors';
+import { LABEL_FONT_SIZE } from '../../../constants/typography';
 
 import type { MajorEvent } from '../../../constants/majorEvents';
 import { getMajorEventAnnotations } from '../../../utils/majorEvents';
@@ -247,7 +248,7 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
           position: 'start' as const,
           backgroundColor: 'transparent',
           color,
-          font: { size: 12, weight: 600 },
+          font: { size: LABEL_FONT_SIZE, weight: 600 },
           // Just under the line, so it stays inside the plot when the target is the axis max
           yAdjust: 10,
         },

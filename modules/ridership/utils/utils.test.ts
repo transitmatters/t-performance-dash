@@ -83,24 +83,24 @@ describe('seasonalPeakWhen', () => {
 describe('maximumShareLabel', () => {
   it("names the maximum's year, and the holiday for a holiday week", () => {
     expect(maximumShareLabel(thanksgiving2018, fall2018)).toBe(
-      'Of the maximum for Thanksgiving 2018'
+      'Share of best for Thanksgiving 2018'
     );
-    expect(maximumShareLabel(week47of2019, fall2018)).toBe("Of this week's maximum in 2019");
+    expect(maximumShareLabel(week47of2019, fall2018)).toBe('Share of this week’s best, in 2019');
   });
 
   it("gives the flat maximum's year, when it has one year", () => {
-    expect(maximumShareLabel(undefined, fall2018)).toBe('Of the 2018 maximum');
+    expect(maximumShareLabel(undefined, fall2018)).toBe('Share of best, in 2018');
     expect(maximumShareLabel(undefined, { start: '2019-12-16', end: '2020-01-12' })).toBe(
-      'Of historical maximum'
+      'Share of best'
     );
-    expect(maximumShareLabel(undefined, undefined)).toBe('Of historical maximum');
+    expect(maximumShareLabel(undefined, undefined)).toBe('Share of best');
   });
 });
 
 describe('flatMaximumLegend', () => {
   it('gives the value and its year, short enough for a phone', () => {
-    expect(flatMaximumLegend(211_886, fall2018)).toBe('Historical maximum (211,886 in 2018)');
-    expect(flatMaximumLegend(213_703, undefined)).toBe('Historical maximum (213,703)');
+    expect(flatMaximumLegend(211_886, fall2018)).toBe('Best (211,886 in 2018)');
+    expect(flatMaximumLegend(213_703, undefined)).toBe('Best (213,703)');
   });
 });
 
@@ -118,7 +118,7 @@ describe('maximumRow', () => {
       value: '211,886',
     });
     expect(maximumRow(undefined, 213_703, undefined)).toEqual({
-      label: 'Maximum',
+      label: 'Best',
       value: '213,703',
     });
   });

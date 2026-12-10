@@ -34,7 +34,7 @@ class BaseWidgetValue {
   }
 
   getFormattedPercentChange() {
-    if (typeof this.percentChange === 'undefined') return '...';
+    if (typeof this.percentChange === 'undefined') return '…';
     const rounded = Math.round(this.percentChange);
     return `${rounded > 0 ? '+' : ''}${rounded}%`;
   }
@@ -42,11 +42,11 @@ class BaseWidgetValue {
 
 export class DeltaTimeWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
-    if (this.delta === undefined) return '...';
+    if (this.delta === undefined) return '…';
     return getTimeUnit(this.delta);
   }
   getFormattedValue(isLarge?: boolean) {
-    if (this.delta === undefined) return '...';
+    if (this.delta === undefined) return '…';
     return getFormattedTimeValue(this.delta, isLarge);
   }
   getFormattedDelta() {
@@ -57,22 +57,22 @@ export class DeltaTimeWidgetValue extends BaseWidgetValue implements WidgetValue
 // This will eventually include the logic of the analysis (past week, since last Weds, etc.)
 export class TimeWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
-    if (this.value === undefined) return '...';
+    if (this.value === undefined) return '…';
     return getTimeUnit(this.value);
   }
 
   getFormattedValue(isLarge?: boolean) {
-    if (this.value === undefined) return '...';
+    if (this.value === undefined) return '…';
     return getFormattedTimeValue(this.value, isLarge);
   }
 
   getFormattedDelta() {
-    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '...';
+    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '…';
     const absValue = Math.abs(this.value);
     const absDelta = Math.abs(this.delta);
     const sign = this.delta >= 0 ? '+' : '-';
     switch (true) {
-      case absValue < 100:
+      case absValue < 60:
         return `${sign}${absDelta.toFixed(0)} sec`;
       case absValue < 3600:
         return `${sign}${dayjs.duration(absDelta, 'seconds').format('m:ss')}`;
@@ -88,7 +88,7 @@ export class PercentageWidgetValue extends BaseWidgetValue implements WidgetValu
   }
 
   getFormattedValue(isLarge?: boolean) {
-    if (this.value === undefined) return '...';
+    if (this.value === undefined) return '…';
     return (
       <p className="text-sm">
         <WidgetText isLarge={isLarge} text={percentText(100 * this.value)} />
@@ -98,18 +98,18 @@ export class PercentageWidgetValue extends BaseWidgetValue implements WidgetValu
   }
 
   getFormattedDelta() {
-    if (this.delta === undefined) return '...';
+    if (this.delta === undefined) return '…';
     return `${this.delta >= 0 ? '+' : ''}${Math.round(100 * this.delta).toString()}%`;
   }
 }
 
 export class MPHWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
-    return 'MPH';
+    return 'mph';
   }
 
   getFormattedValue(isLarge?: boolean) {
-    if (typeof this.value === 'undefined') return '...';
+    if (typeof this.value === 'undefined') return '…';
     return (
       <p>
         <WidgetText isLarge={isLarge} text={this.value.toFixed(1)} />{' '}
@@ -118,7 +118,7 @@ export class MPHWidgetValue extends BaseWidgetValue implements WidgetValueInterf
     );
   }
   getFormattedDelta() {
-    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '...';
+    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '…';
     const absDelta = Math.abs(this.delta);
     const sign = this.delta >= 0 ? '+' : '-';
     return `${sign}${absDelta.toFixed(1)}`;

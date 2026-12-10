@@ -70,9 +70,9 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
     <>
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-medium text-foreground">Excess trip time</h2>
-        <p className="text-sm text-muted-foreground">
-          How much longer riders&apos; trips took than the MBTA&apos;s baseline, from its fare and
-          train data. The MBTA publishes it monthly, about five weeks behind.
+        <p className="max-w-prose text-sm text-muted-foreground">
+          How much longer riders’ trips took than the MBTA’s baseline, from its fare and train data.
+          The MBTA publishes it monthly, about five weeks behind.
         </p>
       </div>
       {rows.length > 0 && (
@@ -93,8 +93,8 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         </StatCardGrid>
       )}
       {card(
-        '% of riders within 5 and 20 min',
-        "The MBTA's reliability standard for the subway: the share of riders whose trip, waiting plus riding, took at most 5 minutes longer than the baseline. The baseline is the fastest the trip has run in a typical month since 2021, with the wait the best schedule allows, so it's a stretch rather than the timetable.",
+        'Riders within 5 and 20 min of baseline',
+        'The MBTA’s reliability standard for the subway: the share of riders whose trip, waiting plus riding, took at most 5 minutes longer than the baseline. The baseline is the fastest the trip has run in a typical month since 2021, with the wait the best schedule allows, so it’s a stretch rather than the timetable.',
         <ReliabilityGraph
           {...graphProps}
           data={[
@@ -105,8 +105,8 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
         />
       )}
       {card(
-        '% within 5 min, peak and off-peak',
-        "Peak is weekdays 7–9am and 4–6:30pm, as the MBTA's Service Delivery Policy defines it. Weekends and holidays are off-peak.",
+        'Riders within 5 min, peak and off-peak',
+        'Peak is weekdays 7–9 AM and 4–6:30 PM, as the MBTA’s Service Delivery Policy defines it. Weekends and holidays are off-peak.',
         <ReliabilityGraph
           {...graphProps}
           data={PERIODS.map(({ key, label }) => ({

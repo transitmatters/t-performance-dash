@@ -20,9 +20,15 @@ export const StatCell = ({ label, description, children, valueClassName }: StatC
   // `bg-muted` rather than a fixed light grey: the figures inside inherit the card foreground, so a
   // cell pinned to stone-50 put near-white text on a near-white ground once the theme flipped.
   <div className="flex flex-col gap-y-1 bg-muted px-3.5 py-2.5">
-    <span className="flex items-center gap-1 text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase">
+    <span className="flex items-center gap-1 overline-label">
       {label}
-      {description && <InfoTooltip info={description} className="leading-none normal-case" />}
+      {description && (
+        <InfoTooltip
+          info={description}
+          title={typeof label === 'string' ? label : undefined}
+          className="leading-none normal-case"
+        />
+      )}
     </span>
     <span
       className={classNames(
@@ -82,13 +88,13 @@ export const StatStrip = ({ widgetObjects }: StatStripProps) => {
     const widget = widgetObjects[index];
     const next = widgetObjects[index + 1];
 
-    if (widget.text === '10%' && next?.text === '90%') {
+    if (widget.text === '10th percentile' && next?.text === '90th percentile') {
       cells.push(
         // Long trips don't fit "13m 22s – 17m 41s" on one line in a narrow cell, so the range
         // wraps at the dash. The dash stays with the first figure so no line starts with it.
         <StatCell
           key={widget.text}
-          label="10th – 90th pctl"
+          label="10th–90th percentile"
           valueClassName="flex-wrap whitespace-nowrap"
         >
           <span className="flex items-baseline gap-x-1">

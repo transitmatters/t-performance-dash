@@ -28,7 +28,7 @@ export const DownloadButton = ({
     <CSVLink
       className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'csv-link' })}
       data={data}
-      aria-label="Download this chart's data as CSV"
+      aria-label="Download this chart’s data as CSV"
       filename={getCsvFilename({
         datasetName,
         includeBothStopsForLocation,

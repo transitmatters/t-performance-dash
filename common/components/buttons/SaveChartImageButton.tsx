@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, RefObject } from 'react';
 import type { Chart } from 'chart.js';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -56,14 +56,28 @@ export const SaveChartImageButton = ({
 }: SaveChartImageButtonProps) => {
   const { line, colorKey } = usePageRoute();
   const busRoute = useChartBusRoute();
+  const [failed, setFailed] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const showFailure = useCallback(() => {
+    setFailed(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setFailed(false), 2000);
+  }, []);
 
   const handleClick = useCallback(
     async (event: MouseEvent<HTMLButtonElement>) => {
       // Read the card before awaiting: React clears currentTarget once the handler yields
       const card = readCardHeading(event.currentTarget);
       const canvas =
-        chartRef?.current?.canvas ?? (svgRef?.current ? await svgToCanvas(svgRef.current) : null);
-      if (!canvas) return;
+        chartRef?.current?.canvas ??
+        (svgRef?.current ? await svgToCanvas(svgRef.current).catch(() => null) : null);
+      if (!canvas) {
+        showFailure();
+        return;
+      }
       const filename = getImageFilename({
         datasetName,
         includeBothStopsForLocation,
@@ -78,7 +92,7 @@ export const SaveChartImageButton = ({
         chartSubtitle,
         card,
       });
-      downloadChartAsImage(
+      const saved = downloadChartAsImage(
         canvas,
         {
           title,
@@ -93,8 +107,10 @@ export const SaveChartImageButton = ({
         },
         filename
       );
+      if (!saved) showFailure();
     },
     [
+      showFailure,
       chartRef,
       svgRef,
       period,
@@ -116,10 +132,13 @@ export const SaveChartImageButton = ({
       variant="ghost"
       size="sm"
       onClick={(event) => void handleClick(event)}
-      aria-label="Save chart as an image"
+      aria-label="Save chart as PNG image"
     >
       <FontAwesomeIcon icon={faFileImage} aria-hidden />
-      PNG
+      {failed ? 'Couldn’t save' : 'PNG'}
+      <span aria-live="polite" className="sr-only">
+        {failed ? 'Couldn’t save the chart image' : ''}
+      </span>
     </Button>
   );
 };

@@ -3,6 +3,9 @@ import classNames from 'classnames';
 import type { TooltipSide } from '@transitmatters/stripmap';
 
 import { getParentStationForStopId, getStationById } from '../../../common/utils/stations';
+import { LINE_OBJECTS } from '../../../common/constants/lines';
+import { rtStations } from '../../../common/constants/stations';
+import type { RapidTransitLineShort } from '../../../common/types/stations';
 
 import { BasicWidgetDataLayout } from '../../../common/components/widgets/internal/BasicWidgetDataLayout';
 import { DeltaTimeWidgetValue } from '../../../common/types/basicWidgets';
@@ -22,6 +25,19 @@ interface SlowZonesTooltipProps {
   color: string;
   side: TooltipSide;
 }
+
+const isRapidTransitShort = (short: string): short is RapidTransitLineShort => short in rtStations;
+
+// Slow zone direction '0' runs in station order, which stations.json keys '1' (and '1' is key '0')
+const directionName = (line: Line, direction: SlowZoneDirection) => {
+  const { short } = LINE_OBJECTS[line];
+  const name = isRapidTransitShort(short)
+    ? rtStations[short].direction[direction === '0' ? '1' : '0']
+    : direction === '0'
+      ? 'southbound'
+      : 'northbound';
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+};
 
 const getOrderedStationNames = (
   slowZones: ByDirection<SlowZoneResponse[]>,
@@ -104,8 +120,8 @@ export const SlowZonesTooltip = (props: SlowZonesTooltipProps) => {
       const oldestString = prettyDate(oldest, false);
       return (
         <div className={classNames(styles.speedRestriction, 'stone bg-slate-200 text-xs')}>
-          <b>MBTA speed restrictions</b>
-          <div className={styles.speedRestrictionStats}>
+          <span className="font-semibold">MBTA speed restrictions</span>
+          <div className={classNames(styles.speedRestrictionStats, 'tabular-nums')}>
             <div>
               <i>Total:</i> {totalFeet} feet
             </div>
@@ -147,12 +163,12 @@ export const SlowZonesTooltip = (props: SlowZonesTooltipProps) => {
                   isHorizontal={isHorizontal}
                   direction={direction}
                 />
-                {direction === '0' ? 'Southbound' : 'Northbound'}
+                {directionName(line, direction)}
               </div>
             }
             line={line}
             layoutKind="delta-and-percent-change"
-            analysis="compared to peak"
+            analysis="compared to best"
           />
           {renderSpeedRestrictions(speedRestrictionsForDirection)}
         </div>
@@ -170,11 +186,11 @@ export const SlowZonesTooltip = (props: SlowZonesTooltipProps) => {
               isHorizontal={isHorizontal}
               direction={direction}
             />
-            {direction === '0' ? 'Southbound' : 'Northbound'}
+            {directionName(line, direction)}
           </div>
           <div className={classNames('mb-1 max-w-[200px] text-xs text-stone-500 italic')}>
-            TransitMatters has not detected a slow zone for this segment despite the MBTA having an
-            official speed restriction within it.
+            TransitMatters hasn’t detected a slow zone here, though the MBTA lists a speed
+            restriction on this segment.
           </div>
         </div>
         {renderSpeedRestrictions(speedRestrictionsForDirection)}
@@ -199,7 +215,7 @@ export const SlowZonesTooltip = (props: SlowZonesTooltipProps) => {
       ></div>
       <div className={classNames(styles.content, 'shadow-dataBox')}>
         <div className={classNames(styles.title)}>
-          {fromStationName} — {toStationName}
+          {fromStationName} – {toStationName}
         </div>
         <div className={styles.body} style={{ flexDirection: isHorizontal ? 'row' : 'column' }}>
           {DIRECTIONS.map((direction) => renderSlowZoneForDirection(direction))}

@@ -175,7 +175,7 @@ export interface SingleDayLineProps extends LineProps {
   date: string;
   benchmarkField?: BenchmarkField;
   tmBenchmarkField?: BenchmarkField;
-  units: 'Minutes' | 'MPH';
+  units: 'Minutes' | 'mph';
   /** Fill the parent's height and leave out the toggles and buttons under the chart, as an embed does. */
   fill?: boolean;
   /** Adds an Embed button that copies an `<iframe>` of this trip chart. */

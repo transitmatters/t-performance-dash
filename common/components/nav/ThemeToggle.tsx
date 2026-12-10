@@ -12,7 +12,6 @@ export const ThemeToggle = () => {
       variant="ghost"
       size="sm"
       onClick={toggle}
-      aria-label={`Switch to ${nextIsDark ? 'dark' : 'light'} theme`}
       className="w-full justify-start gap-2 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
     >
       {nextIsDark ? <Moon /> : <Sun />}

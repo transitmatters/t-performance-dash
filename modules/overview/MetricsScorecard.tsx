@@ -118,7 +118,7 @@ const LoadingCells = () => (
 const MissingCells = ({ slot }: { slot: ScorecardSlot }) => (
   <>
     <TableCell className="text-sm whitespace-nowrap text-muted-foreground">
-      {slot.status === 'error' ? "Couldn't load" : 'No recent data'}
+      {slot.status === 'error' ? 'Couldn’t load' : 'No recent data'}
     </TableCell>
     <TableCell>
       {slot.retry ? (
@@ -132,14 +132,7 @@ const MissingCells = ({ slot }: { slot: ScorecardSlot }) => (
             slot.retry?.();
           }}
         >
-          {slot.isRetrying ? (
-            'Retrying…'
-          ) : (
-            <>
-              <span className="md:hidden">Retry</span>
-              <span className="hidden md:inline">Try again</span>
-            </>
-          )}
+          {slot.isRetrying ? 'Retrying…' : 'Try again'}
         </Button>
       ) : (
         <span className="text-sm text-muted-foreground">—</span>
@@ -179,10 +172,10 @@ export const MetricsScorecard = ({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="pl-6">Metric</TableHead>
-              <TableHead>Latest 30 days</TableHead>
+              <TableHead>Last 30 days</TableHead>
               <TableHead>
-                <span className="md:hidden">Vs prev</span>
-                <span className="hidden md:inline">Vs previous 30 days</span>
+                <span className="md:hidden">vs previous</span>
+                <span className="hidden md:inline">vs previous 30 days</span>
               </TableHead>
               <TableHead className="hidden pr-6 md:table-cell">12 months</TableHead>
             </TableRow>
@@ -240,7 +233,7 @@ export const MetricsScorecard = ({
                   colSpan={4}
                   className="px-6 py-8 text-center text-sm text-muted-foreground"
                 >
-                  No data available for this line.
+                  No data published for this line yet.
                 </TableCell>
               </TableRow>
             )}

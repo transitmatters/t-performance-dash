@@ -26,7 +26,7 @@ export const MonthGrid = ({ date, minDate, maxDate, onPick }: MonthGridProps) =>
 
   return (
     <div className="flex w-64 flex-col gap-3 p-2">
-      <div className="flex items-center justify-between text-sm font-medium">
+      <div className="flex items-center justify-between text-sm font-medium tabular-nums">
         <button
           type="button"
           className={NAV_BUTTON}

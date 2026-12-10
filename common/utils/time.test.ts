@@ -8,9 +8,13 @@ import {
 } from './time';
 
 describe('getFormattedTimeString', () => {
-  it('shows seconds under 100 s', () => {
+  it('shows seconds under a minute', () => {
     expect(getFormattedTimeString(42)).toBe('42s');
     expect(getFormattedTimeString(-42)).toBe('42s');
+  });
+
+  it('shows a minute and more as minutes and seconds', () => {
+    expect(getFormattedTimeString(81)).toBe('1m 21s');
   });
 
   it('shows minutes and padded seconds under an hour', () => {
@@ -36,9 +40,9 @@ describe('getFormattedTimeString', () => {
 
 describe('getTimeUnit', () => {
   it('picks the unit by size', () => {
-    expect(getTimeUnit(99)).toBe('sec');
-    expect(getTimeUnit(-100)).toBe('min');
-    expect(getTimeUnit(3600)).toBe('hrs');
+    expect(getTimeUnit(59)).toBe('sec');
+    expect(getTimeUnit(-60)).toBe('min');
+    expect(getTimeUnit(3600)).toBe('hr');
   });
 });
 

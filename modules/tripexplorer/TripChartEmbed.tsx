@@ -71,7 +71,12 @@ export const TripChartEmbed = (embed: TripEmbed) => {
 
   const renderChart = () => {
     if (!fromStation || !toStation)
-      return <EmbedMessage>This embed is missing its stops.</EmbedMessage>;
+      return (
+        <EmbedMessage>
+          This embed link is missing its from and to stops. Copy a new embed code from the
+          dashboard.
+        </EmbedMessage>
+      );
     const props = { routeType: ROUTE_TYPES[tab] ?? 'subway', fromStation, toStation } as const;
     return shown.page === 'single' ? (
       <SingleTripEmbedChart chart={shown.chart} date={shown.date} {...props} />

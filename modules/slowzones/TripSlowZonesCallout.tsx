@@ -97,7 +97,7 @@ export const TripSlowZonesCallout = ({
             </span>
             <span className="text-muted-foreground">
               {cleared
-                ? `added by slow zones at their peak, on ${formatDate(summary.peakDate)}`
+                ? `added by slow zones at their highest, on ${formatDate(summary.peakDate)}`
                 : `added by ${zones} on ${formatDate(summary.endDate)}`}
             </span>
           </p>
@@ -113,8 +113,9 @@ export const TripSlowZonesCallout = ({
               )}
               {showPeak && !cleared && (
                 <span>
-                  Peak <span className={figure}>{getFormattedTimeString(summary.peakTotal)}</span>{' '}
-                  on {formatDate(summary.peakDate)}
+                  Highest{' '}
+                  <span className={figure}>{getFormattedTimeString(summary.peakTotal)}</span> on{' '}
+                  {formatDate(summary.peakDate)}
                 </span>
               )}
             </div>
@@ -129,7 +130,7 @@ export const TripSlowZonesCallout = ({
               checked={showOnCharts}
               onCheckedChange={(on) => setOverlay('slowZones', on)}
             />
-            Show on charts
+            Show slow zones on charts
           </label>
         )}
         <Link

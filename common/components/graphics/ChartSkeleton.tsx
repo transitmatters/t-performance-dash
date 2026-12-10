@@ -11,7 +11,7 @@ export const ChartSkeleton = ({ isMobile = false }: { isMobile?: boolean }) => {
   return (
     <div
       role="status"
-      aria-label="Loading chart"
+      aria-label="Loading chart…"
       className={`flex w-full flex-col justify-end gap-2 ${isMobile ? 'h-48' : 'h-60'}`}
     >
       <div className="flex flex-1 flex-row items-end gap-1.5 pt-2">

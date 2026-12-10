@@ -167,7 +167,7 @@ export const Segment = ({
     ...card,
     notes: [
       ...(card.notes ?? []),
-      pinned ? 'Click to remove the shading' : 'Click to shade it on the chart',
+      pinned ? 'Select to remove the shading' : 'Select to shade it on the chart',
     ],
   };
   return (
@@ -182,7 +182,7 @@ export const Segment = ({
           ...withHint,
           notes: [
             ...(card.notes ?? []),
-            pinned ? 'Click to shade it on the chart' : 'Click to remove the shading',
+            pinned ? 'Select to shade it on the chart' : 'Select to remove the shading',
           ],
         });
       }}

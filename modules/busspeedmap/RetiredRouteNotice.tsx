@@ -36,7 +36,7 @@ export const RetiredRouteNotice = ({ serviceEnd, period }: RetiredRouteNoticePro
   return (
     <Notice title="This route no longer runs">
       {serviceEnd < BUS_SPEED_MAP_MIN_DATE ? (
-        `Its last day of service was ${lastDay}, before our bus speed data starts in ${dayjs(BUS_SPEED_MAP_MIN_DATE).format('MMMM YYYY')}, so there's no speed map for it.`
+        `Its last day of service was ${lastDay}, before our bus speed data starts in ${dayjs(BUS_SPEED_MAP_MIN_DATE).format('MMMM YYYY')}, so there’s no speed map for it.`
       ) : (
         <p>
           Its last day of service was {lastDay}.{' '}

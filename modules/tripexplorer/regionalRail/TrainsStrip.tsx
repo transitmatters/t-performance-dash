@@ -15,7 +15,7 @@ const TICKS = [
   { hour: 15, label: '3 PM', wide: true },
   { hour: 18, label: '6 PM', wide: false },
   { hour: 21, label: '9 PM', wide: true },
-  { hour: 24, label: '12 AM', wide: false },
+  { hour: 24, label: 'Midnight', wide: false },
 ];
 
 const position = (time: number): CSSProperties => {
@@ -80,7 +80,7 @@ export const TrainsStrip = ({ rows, departAt }: TrainsStripProps) => (
     ))}
     <div aria-hidden className="grid grid-cols-[6rem_1fr] gap-3 sm:grid-cols-[7.5rem_1fr]">
       <div />
-      <div className="relative h-4 text-xs text-muted-foreground">
+      <div className="relative h-4 text-xs text-muted-foreground tabular-nums">
         {TICKS.map(({ hour, label, wide }) => (
           <span
             key={hour}

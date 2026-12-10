@@ -44,9 +44,9 @@ export const GobbleDataNotice = () => {
         rel="noopener noreferrer"
         target="_blank"
       >
-        MBTA's V3 API
+        MBTA’s V3 API
       </Link>{' '}
-      and isn't cleaned or filtered — expect reduced accuracy. Official MBTA data is shown once
+      and isn’t cleaned or filtered — expect reduced accuracy. Official MBTA data is shown once
       available.
     </p>
   );

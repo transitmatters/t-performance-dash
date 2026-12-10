@@ -4,6 +4,7 @@ import {
   formatCell,
   formatThresholds,
   formatTrend,
+  thresholdLabels,
   formatValue,
   topCauseLabel,
   trendSentiment,
@@ -174,5 +175,17 @@ describe('formatThresholds', () => {
 
   it('is empty for a cell that is not judged', () => {
     expect(formatThresholds({})).toBeUndefined();
+  });
+});
+
+describe('thresholdLabels', () => {
+  it('labels Win and Good separately, for the cut-off meter', () => {
+    expect(
+      thresholdLabels({ thresholds: [0.8, 0.65, 0.5], direction: 'higher', scoreUnit: 'pct' })
+    ).toEqual({ win: 'Win ≥80%', good: 'Good ≥65%' });
+  });
+
+  it('is empty for a cell that is not judged', () => {
+    expect(thresholdLabels({ direction: 'lower' })).toBeUndefined();
   });
 });

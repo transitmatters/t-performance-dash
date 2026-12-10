@@ -6,6 +6,7 @@ import '@fortawesome/fontawesome-svg-core/styles.css';
 
 import './styles/globals.css';
 import type { Layout } from './common/layouts/layoutTypes';
+import { AppError } from './common/components/AppError';
 import { NotFound } from './common/components/NotFound';
 import { parseSearch, stringifySearch } from './common/utils/searchParams';
 import { routeTree } from './routeTree.gen';
@@ -19,6 +20,7 @@ const router = createRouter({
   parseSearch,
   stringifySearch,
   defaultNotFoundComponent: NotFound,
+  defaultErrorComponent: AppError,
   scrollRestoration: true,
 });
 

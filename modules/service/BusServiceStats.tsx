@@ -51,7 +51,7 @@ export const BusServiceStats = ({ stats, agg }: BusServiceStatsProps) => {
         />
       )}
       <StatCard
-        label={`Peak ${PERIOD_NOUNS[agg]}`}
+        label={`Busiest ${PERIOD_NOUNS[agg]}`}
         value={stats.peakScheduled != null ? `${Math.round(stats.peakScheduled)}` : '—'}
         unit="trips scheduled"
       />

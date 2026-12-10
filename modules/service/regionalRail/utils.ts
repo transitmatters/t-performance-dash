@@ -78,7 +78,9 @@ export const hourLevel = (trains: number | null | undefined): 0 | 1 | 2 | 3 => {
 
 /** "5 AM" for the hour starting at that byHour index. */
 export const formatHour = (hour: number) => {
-  const h = hour % 12 || 12;
+  if (hour % 24 === 0) return 'Midnight';
+  if (hour % 24 === 12) return 'Noon';
+  const h = hour % 12;
   return `${h} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
 };
 

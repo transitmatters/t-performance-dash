@@ -9,7 +9,7 @@ import type { AnnotationOptions, PartialEventContext } from 'chartjs-plugin-anno
 import { useLinePage } from '../../common/hooks/usePageParams';
 import { CHART_COLORS, COLORS } from '../../common/constants/colors';
 import type { RidershipCount } from '../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../common/components/charts/Title';
 import { HERO_LINE_WIDTH } from '../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../common/utils/general';
 import { formatShare } from '../../common/utils/percent';
@@ -112,7 +112,7 @@ export const RidershipGraph = ({
                 ...(seasonalPeaks
                   ? [
                       {
-                        label: 'Historical maximum for the time of year',
+                        label: 'Best for the time of year',
                         borderColor: CHART_COLORS.ANNOTATIONS,
                         backgroundColor: CHART_COLORS.ANNOTATIONS,
                         borderWidth: 2,
@@ -168,13 +168,13 @@ export const RidershipGraph = ({
                         meter: seasonalPeak
                           ? {
                               fraction: count / seasonalPeak.value,
-                              label: `${formatShare(count / seasonalPeak.value)} of the maximum for ${seasonalPeak.season}`,
+                              label: `${formatShare(count / seasonalPeak.value)} of best for ${seasonalPeak.season}`,
                               color: lineColor,
                             }
                           : showFlatPeak
                             ? {
                                 fraction: count / peak,
-                                label: `${formatShare(count / peak)} of historical maximum`,
+                                label: `${formatShare(count / peak)} of best`,
                                 color: lineColor,
                               }
                             : undefined,
@@ -274,21 +274,8 @@ export const RidershipGraph = ({
               {
                 id: 'customTitle',
                 afterDraw: (chartInstance) => {
-                  if (!data) {
-                    // No data is present
-                    const { ctx } = chartInstance;
-                    const { width } = chartInstance;
-                    const { height } = chartInstance;
-                    chartInstance.clear();
-
-                    ctx.save();
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.font = "16px normal 'Helvetica Nueue'";
-                    ctx.fillText('No data to display', width / 2, height / 2);
-                    ctx.restore();
-                  }
-                  if (showTitle) drawSimpleTitle(`Daily round trips`, chartInstance);
+                  if (!data) drawEmptyChartMessage(chartInstance);
+                  if (showTitle) drawSimpleTitle(`Ridership`, chartInstance);
                 },
               },
               Annotation,
@@ -297,7 +284,7 @@ export const RidershipGraph = ({
         </ChartDiv>
         {showFlatPeak && seasonalFailed && (
           <p className="text-xs text-muted-foreground">
-            The maximum for each time of year didn't load, so the chart shows the all-time maximum.
+            The best for each time of year didn’t load, so the chart shows the all-time best.
           </p>
         )}
         <ChartActions

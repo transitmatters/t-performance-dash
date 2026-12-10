@@ -71,16 +71,22 @@ const SubwayOverview = ({ lineShort }: { lineShort: LineShort }) => {
 // Bus uses how long delay alerts were up, not the delay they stated, and counts dropped trips
 // rather than round trips
 const BUS_CHART_COPY: MetricCopy = {
-  service: { title: 'Service delivered', subtitle: 'Trips dropped per day (est.), last 30 days' },
-  delays: { title: 'Delays', subtitle: 'Minutes a delay alert was up per day, last 30 days' },
+  service: { title: 'Service delivered', subtitle: 'Dropped trips per day (est.), last 30 days' },
+  delays: { title: 'Delays', subtitle: 'Time under a delay alert per day, last 30 days' },
 };
 
 // A retired route's charts end on its last day of service, so they don't say "last 30 days"
 const RETIRED_BUS_CHART_COPY: MetricCopy = {
-  speed: { title: 'Speed', subtitle: 'Daily average, final 30 days' },
-  service: { title: 'Service delivered', subtitle: 'Trips dropped per day (est.), final 30 days' },
-  ridership: { title: 'Ridership', subtitle: 'Fare validations, final 30 days' },
-  delays: { title: 'Delays', subtitle: 'Minutes a delay alert was up per day, final 30 days' },
+  speed: { title: 'Speed', subtitle: 'Daily average, last 30 days of service' },
+  service: {
+    title: 'Service delivered',
+    subtitle: 'Dropped trips per day (est.), last 30 days of service',
+  },
+  ridership: { title: 'Ridership', subtitle: 'Fare validations, last 30 days of service' },
+  delays: {
+    title: 'Delays',
+    subtitle: 'Time under a delay alert per day, last 30 days of service',
+  },
 };
 
 const BusOverview = () => {

@@ -139,10 +139,10 @@ export const useChartToggle = <K extends string>(
 export const DAY_FILTER_OPTIONS: ['all' | 'weekday' | 'weekend', string][] = [
   ['all', 'All days'],
   ['weekday', 'Weekdays'],
-  ['weekend', 'Weekends & holidays'],
+  ['weekend', 'Weekends and holidays'],
 ];
 
 export const PEAK_TIME_OPTIONS: ['weekday' | 'weekend', string][] = [
-  ['weekday', 'Weekday'],
-  ['weekend', 'Weekend/holiday'],
+  ['weekday', 'Weekdays'],
+  ['weekend', 'Weekends and holidays'],
 ];

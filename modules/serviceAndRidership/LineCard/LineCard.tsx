@@ -28,8 +28,8 @@ type Props = {
 
 const serviceDayItems: { value: ServiceDay; label: string }[] = [
   { value: 'weekday', label: 'Weekdays' },
-  { value: 'saturday', label: 'Saturday' },
-  { value: 'sunday', label: 'Sunday' },
+  { value: 'saturday', label: 'Saturdays' },
+  { value: 'sunday', label: 'Sundays' },
 ];
 
 const getHighestTphValue = (lineData: LineData) => {
@@ -51,7 +51,7 @@ const regionalRailCaveats = (
         Caveats on Commuter Rail data
       </AccordionTrigger>
       <AccordionContent className="text-stone-500">
-        The MBTA doesn't provide us daily Commuter Rail ridership from before June 2020, so
+        The MBTA doesn’t provide us daily Commuter Rail ridership from before June 2020, so
         ridership starts then.
       </AccordionContent>
     </AccordionItem>

@@ -35,7 +35,7 @@ export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDrop
       {totals.share != null && (
         <StatCardGrid>
           <StatCard
-            label="Trips dropped (est.)"
+            label="Dropped trips (est.)"
             value={formatPercent(totals.share)}
             unit={`${formatCount(totals.dropped)} of ${formatCount(totals.scheduled)} trips`}
           />
@@ -44,8 +44,8 @@ export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDrop
       <Widget
         title={
           <TitleWithInfo
-            title="% of trips dropped"
-            info="A scheduled trip counts as dropped when the MBTA's tracking data (LAMP) recorded none of its stops. A bus that ran with its tracking off looks the same, so this is an estimate and can run a little high. It's the same measure as the home page's Trips dropped column and the Rankings page."
+            title="Dropped trips"
+            info="A scheduled trip counts as dropped when the MBTA’s LAMP trip data recorded none of its stops. A bus that ran with its tracking off looks the same, so this is an estimate and can run a little high. It’s the same measure as the home page’s Dropped trips column and the Rankings page."
           />
         }
         ready={[tripMetrics]}

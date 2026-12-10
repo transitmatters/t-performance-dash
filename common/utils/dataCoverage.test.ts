@@ -46,7 +46,7 @@ describe('getNoDataReason', () => {
 
   it('ignores the trip-data gap for line-wide metrics', () => {
     const reason = ferry({ startDate: '2026-07-01', endDate: '2026-08-01', isLineMetric: true });
-    expect(reason.title).toBe('No data available');
+    expect(reason.title).toBe('No data for these dates');
     expect(reason.jumpTo).toBeUndefined();
     expect(reason.detail).toBe('Try another date range.');
   });
@@ -72,8 +72,8 @@ describe('getNoDataReason', () => {
       'No bus trips recorded'
     );
     expect(getNoDataReason({ tab: 'Subway', date: '2025-07-15', today: TODAY })).toEqual({
-      title: 'No data available',
-      detail: 'Try another station pair or date range.',
+      title: 'No data for this day',
+      detail: 'Try other stops or another day.',
     });
   });
 });

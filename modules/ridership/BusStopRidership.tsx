@@ -43,7 +43,7 @@ const StopComparisons = ({
   const comparisons = getStopComparisons(route, season, directionId, stopId);
   if (comparisons.length === 0) return null;
   return (
-    <span className="text-xs text-stone-500 dark:text-stone-400">
+    <span className="text-xs text-stone-500 tabular-nums dark:text-stone-400">
       {comparisons.map((comparison) => (
         <span key={comparison.season} className="block">
           {comparison.season}: {Math.round(comparison.boardings).toLocaleString('en-us')}
@@ -108,8 +108,8 @@ export const BusStopRidership = ({ busRoute }: { busRoute: BusRoute }) => {
       title="Stop ridership"
       subtitle={
         view
-          ? `Average weekday boardings, ${view.season} · doesn't follow the date range`
-          : "Average weekday boardings · doesn't follow the date range"
+          ? `Average weekday boardings, ${view.season} · doesn’t follow the date range`
+          : 'Average weekday boardings · doesn’t follow the date range'
       }
       ready={[ridership]}
     >

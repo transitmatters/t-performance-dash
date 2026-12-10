@@ -47,7 +47,7 @@ const RuleLabels = ({
 }) => (
   <div className={LABEL_COLUMN}>
     <span />
-    <span className="relative h-4 text-xs text-muted-foreground">
+    <span className="relative h-4 text-xs text-muted-foreground tabular-nums">
       {rules.map((rule, i) => (
         <span
           key={rule.label}
@@ -248,7 +248,7 @@ const Meters = ({ viz }: { viz: Extract<Viz, { kind: 'meters' }> }) => (
     ))}
     {viz.rule && (
       <RuleLabels
-        rules={[{ ...viz.rule, label: `Each line's ${viz.rule.label.toLowerCase()}` }]}
+        rules={[{ ...viz.rule, label: `Each line’s ${viz.rule.label.toLowerCase()}` }]}
         cap={viz.cap}
       />
     )}
@@ -304,7 +304,7 @@ const SlowZoneArea = ({ viz }: { viz: Extract<Viz, { kind: 'area' }> }) => {
         />
       </svg>
       <span
-        className="absolute top-0 text-xs font-semibold whitespace-nowrap text-foreground"
+        className="absolute top-0 text-xs font-semibold whitespace-nowrap text-foreground tabular-nums"
         style={{
           left: `${peakAt * 100}%`,
           transform: peakAt > 0.6 ? 'translateX(-102%)' : 'translateX(6px)',
@@ -313,11 +313,14 @@ const SlowZoneArea = ({ viz }: { viz: Extract<Viz, { kind: 'area' }> }) => {
         {peakText}
       </span>
       <span className="absolute right-0 bottom-6 text-right text-xs leading-tight">
-        <b className="text-foreground tabular-nums">{now.toFixed(1)} min</b>
+        <span className="font-semibold text-foreground tabular-nums">{now.toFixed(1)} min</span>
         <br />
         <span className="text-muted-foreground">last week</span>
       </span>
-      <div className="relative h-[18px] text-xs text-muted-foreground" aria-hidden="true">
+      <div
+        className="relative h-[18px] text-xs text-muted-foreground tabular-nums"
+        aria-hidden="true"
+      >
         {years.map(({ year, at }) => (
           <span key={year} className="absolute -translate-x-1/2" style={{ left: `${at * 100}%` }}>
             {year}

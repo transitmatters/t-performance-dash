@@ -68,12 +68,12 @@ describe.each(['America/New_York', 'Europe/Paris'])('getSlowZoneStats, viewed in
     expect(statsFor('2026-11-14', '2026-11-20')).toMatchObject({
       currentSlowTime: 27,
       activeZones: 1,
-      worstSegment: { title: 'JFK-N. Quincy', delay: 27 },
+      worstSegment: { title: 'JFK–N. Quincy', delay: 27 },
     });
   });
 
   it("counts zones on the data's last day for a range that starts after it", () => {
-    const expected = { activeZones: 1, worstSegment: { title: 'JFK-N. Quincy', delay: 27 } };
+    const expected = { activeZones: 1, worstSegment: { title: 'JFK–N. Quincy', delay: 27 } };
     expect(statsFor('2026-11-19', '2026-11-20')).toMatchObject(expected);
     expect(statsFor('2026-11-20', '2026-11-20')).toMatchObject(expected);
   });
@@ -81,7 +81,7 @@ describe.each(['America/New_York', 'Europe/Paris'])('getSlowZoneStats, viewed in
   it('counts zones active on a past end date', () => {
     expect(statsFor('2026-11-10', '2026-11-17')).toMatchObject({
       activeZones: 2,
-      worstSegment: { title: 'Alewife-Davis', delay: 90 },
+      worstSegment: { title: 'Alewife–Davis', delay: 90 },
     });
   });
 });
@@ -100,13 +100,13 @@ describe('slowTimeBadge', () => {
     expect(slowTimeBadge(stats({ currentSlowTime: 300, slowTimeDelta: 120 }))).toEqual({
       label: '+2m 00s · worse',
       sentiment: 'bad',
-      detail: '3m 00s → 5m 00s, start vs. end of the selected dates',
+      detail: '3m 00s → 5m 00s, start vs end of the selected dates',
     });
   });
 
   it('reads less slow time as better', () => {
     expect(slowTimeBadge(stats({ currentSlowTime: 30, slowTimeDelta: -90 }))).toMatchObject({
-      label: '−90s · better',
+      label: '−1m 30s · better',
       sentiment: 'good',
     });
   });
@@ -123,7 +123,7 @@ describe('zonesBadge', () => {
     expect(zonesBadge(stats({ activeZones: 3, zonesDelta: 2 }))).toEqual({
       label: '+2 · worse',
       sentiment: 'bad',
-      detail: '1 → 3, start vs. end of the selected dates',
+      detail: '1 → 3, start vs end of the selected dates',
     });
   });
 

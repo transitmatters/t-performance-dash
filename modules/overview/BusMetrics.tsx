@@ -79,7 +79,7 @@ const RIDERSHIP = {
 const DELAYS = {
   key: 'delays',
   label: 'Delays',
-  subtitle: 'Minutes a delay alert was up, daily average',
+  subtitle: 'Time under a delay alert, daily average',
 } as const;
 
 /**

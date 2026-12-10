@@ -55,7 +55,7 @@ export const CopyButton = ({ getText, label, icon, ariaLabel, failedMessage }: C
   return (
     <Button variant="ghost" size="sm" onClick={() => void handleClick()} aria-label={ariaLabel}>
       <FontAwesomeIcon icon={state === 'copied' ? faCheck : icon} aria-hidden />
-      {state === 'copied' ? 'Copied' : state === 'failed' ? "Couldn't copy" : label}
+      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Couldn’t copy' : label}
       {/* Announced without stealing focus, so keyboard and screen-reader users get the same
           confirmation the label change gives everyone else. */}
       <span aria-live="polite" className="sr-only">
@@ -83,8 +83,8 @@ export const CopyLinkButton = () => {
       getText={getUrl}
       label="Copy link"
       icon={faLink}
-      ariaLabel="Copy a link to this chart's current view"
-      failedMessage="Could not copy the link; copy it from the address bar instead"
+      ariaLabel="Copy link to this chart’s current view"
+      failedMessage="Couldn’t copy the link. Copy it from the address bar instead."
     />
   );
 };

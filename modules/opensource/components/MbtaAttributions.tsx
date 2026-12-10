@@ -48,7 +48,7 @@ export const MbtaAttributions = () => (
     </section>
 
     <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">Data sources</h3>
+      <h3 className="text-base font-medium">Data sources</h3>
       <ul className={listClass}>
         {MBTA_DATA_SOURCES.map((source) => (
           <SourceRow key={source.name} source={source} />
@@ -57,7 +57,7 @@ export const MbtaAttributions = () => (
     </section>
 
     <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">MBTA open source</h3>
+      <h3 className="text-base font-medium">MBTA open source</h3>
       <ul className={listClass}>
         {MBTA_OPEN_SOURCE.map((pkg) => (
           <PackageRow key={pkg.name} pkg={pkg} />

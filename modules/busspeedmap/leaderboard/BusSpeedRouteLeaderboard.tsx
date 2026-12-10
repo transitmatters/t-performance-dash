@@ -65,7 +65,7 @@ export const BusSpeedRouteLeaderboard = ({
           <li key={entry.route} className="col-span-full grid grid-cols-subgrid">
             <Link href={speedMapHref(entry.route)} className={`${ROW} hover:bg-muted`}>
               {/* Kept when unnumbered, so the routes line up with a ranked list above. */}
-              <span className="w-5 text-right text-muted-foreground">
+              <span className="w-5 text-right text-muted-foreground tabular-nums">
                 {numbered ? index + 1 : null}
               </span>
               <span className="font-semibold text-foreground">Route {entry.route}</span>

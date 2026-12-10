@@ -15,7 +15,7 @@ const SYSTEM_ITEMS = [
   { page: 'systemSlowzones', name: 'Slow zones', href: '/system/slowzones', icon: faWarning },
   {
     page: 'systemServiceAndRidership',
-    name: 'Service & Ridership',
+    name: 'Service and ridership',
     href: '/system/ridership',
     icon: faUsers,
   },

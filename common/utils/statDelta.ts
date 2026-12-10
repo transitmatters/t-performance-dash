@@ -28,11 +28,11 @@ const beforeAfter = (
 
 /** Most change badges compare the averages of the two halves of the selected dates. */
 export const halvesDetail = (before: number, after: number, format: (value: number) => string) =>
-  beforeAfter(before, after, format, 'first half vs. second half of the selected dates');
+  beforeAfter(before, after, format, 'first half vs second half of the selected dates');
 
 /** Slow zone badges compare the first and last day of the selected dates. */
 export const rangeEndsDetail = (before: number, after: number, format: (value: number) => string) =>
-  beforeAfter(before, after, format, 'start vs. end of the selected dates');
+  beforeAfter(before, after, format, 'start vs end of the selected dates');
 
 interface StatDeltaOptions {
   delta: number;

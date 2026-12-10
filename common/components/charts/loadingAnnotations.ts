@@ -1,5 +1,6 @@
 import type { AnnotationOptions } from 'chartjs-plugin-annotation';
 import dayjs from 'dayjs';
+import { LABEL_FONT_SIZE } from '../../constants/typography';
 import type { ChartTheme } from '../../utils/chartTheme';
 import type { DateChunk } from '../../utils/dateChunks';
 
@@ -66,7 +67,7 @@ export const loadingAnnotations = (
         backgroundColor: theme.surface,
         borderRadius: 4,
         padding: 6,
-        font: { size: 12 },
+        font: { size: LABEL_FONT_SIZE },
       },
     ];
   });

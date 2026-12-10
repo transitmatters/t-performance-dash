@@ -9,7 +9,7 @@ import dayjs from 'dayjs';
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { COLORS } from '../../../common/constants/colors';
 import type { TimePredictionWeek } from '../../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -80,7 +80,7 @@ export const PredictionsGraph = ({
             labels,
             datasets: [
               {
-                label: `Arrival Predictions`,
+                label: `Arrival predictions`,
                 borderColor: color,
                 pointRadius: 0,
                 pointBorderWidth: 0,
@@ -179,21 +179,8 @@ export const PredictionsGraph = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Arrival Predictions`, chart);
+                if (!data) drawEmptyChartMessage(chart);
+                if (showTitle) drawSimpleTitle(`Arrival predictions`, chart);
               },
             },
           ]}

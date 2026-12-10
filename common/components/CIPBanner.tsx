@@ -12,7 +12,7 @@ export const CIPBanner = () => {
       rel="noopener noreferrer"
       className="relative z-10 block bg-tm-red px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-mbta-darkRed md:py-4 md:text-base"
     >
-      🚨 The MBTA&apos;s 5-year Capital Investment Plan needs your input — Take action now!
+      Comment on the MBTA’s 5-year Capital Investment Plan
     </a>
   );
 };

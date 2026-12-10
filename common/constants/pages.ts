@@ -70,7 +70,6 @@ export type PageMetadata = {
   // leaderboard, which carries no busRoute of its own.
   defaultBusRoute?: BusRoute;
   dateStoreSection: DateStoreSection;
-  title?: string;
   /** Overlays this page's charts can draw. Without any, the page has no Chart overlays menu. */
   chartOverlays?: ChartOverlay[];
 };
@@ -92,7 +91,6 @@ export const ALL_PAGES: PageMap = {
     key: 'singleTrips',
     path: '/trips/single',
     name: 'Trips',
-    title: 'Trips',
     lines: [
       'line-red',
       'line-blue',
@@ -112,7 +110,6 @@ export const ALL_PAGES: PageMap = {
     key: 'multiTrips',
     path: '/trips/multi',
     name: 'Multi-day trips',
-    title: 'Multi-day trips',
     lines: [
       'line-red',
       'line-blue',
@@ -228,7 +225,7 @@ export const ALL_PAGES: PageMap = {
   systemServiceAndRidership: {
     key: 'systemServiceAndRidership',
     path: '/ridership',
-    name: 'Service & Ridership',
+    name: 'Service and ridership',
     lines: [],
     icon: faUsers,
     dateStoreSection: 'system',
@@ -271,8 +268,8 @@ export const ALL_PAGES: PageMap = {
   speedmap: {
     key: 'speedmap',
     path: '/speedmap',
-    name: 'Speed map',
-    title: 'Bus speed map',
+    // "Bus": the command palette lists pages from every mode together.
+    name: 'Bus speed map',
     lines: ['line-bus'],
     icon: faMap,
     // Route 1, same as the rest of the bus pages' entry points.
@@ -285,8 +282,7 @@ export const ALL_PAGES: PageMap = {
   leaderboard: {
     key: 'leaderboard',
     path: '/leaderboard',
-    name: 'Rankings',
-    title: 'Bus rankings',
+    name: 'Bus rankings',
     lines: ['line-bus'],
     icon: faRankingStar,
     // Ranks across every route or segment at once, so there's no single route to

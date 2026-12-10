@@ -26,7 +26,7 @@ export function OpenSource() {
             <MbtaAttributions />
           </TabsContent>
           <TabsContent value="npm">
-            <PackageList packages={NPM_PACKAGES} indirectTitle="Transitive & build tooling" />
+            <PackageList packages={NPM_PACKAGES} indirectTitle="Transitive and build tooling" />
           </TabsContent>
           <TabsContent value="python">
             <PackageList packages={PYTHON_PACKAGES} indirectTitle="Transitive dependencies" />

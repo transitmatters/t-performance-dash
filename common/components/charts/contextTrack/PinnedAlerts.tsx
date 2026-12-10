@@ -15,7 +15,7 @@ export const PinnedAlerts = ({ alerts, indent, onRemove }: PinnedAlertsProps) =>
   return (
     // Lines up with the plot, except on phones where the indent would squeeze the text
     <ul
-      className="flex flex-col gap-1 text-xs sm:pl-(--plot-left)"
+      className="flex flex-col gap-1 text-sm sm:pl-(--plot-left)"
       style={{ '--plot-left': `${indent}px` }}
     >
       {alerts.map((alert) => {
@@ -27,7 +27,7 @@ export const PinnedAlerts = ({ alerts, indent, onRemove }: PinnedAlertsProps) =>
               className="mt-1 inline-block h-2 w-3 shrink-0 rounded-[2px]"
               style={{ backgroundColor: ALERT_COLOR }}
             />
-            <p className="min-w-0 flex-1">
+            <p className="max-w-[75ch] min-w-0 flex-1">
               <span className="mr-1.5 font-medium whitespace-nowrap tabular-nums">
                 {formatAlertRange(alert)}
               </span>
@@ -36,7 +36,7 @@ export const PinnedAlerts = ({ alerts, indent, onRemove }: PinnedAlertsProps) =>
             <button
               type="button"
               onClick={() => onRemove(key)}
-              aria-label="Remove this alert's shading"
+              aria-label="Remove this alert’s shading"
               className="-my-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               <FontAwesomeIcon icon={faXmark} className="size-3" aria-hidden />

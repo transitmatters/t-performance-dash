@@ -23,14 +23,20 @@ export const LocationTitle = ({ location, both, line }: LocationTitleProps) => {
 
   return (
     <p
-      className="flex w-full gap-1 overflow-hidden text-[13px] font-semibold md:justify-end"
+      className="flex w-full gap-1 overflow-hidden text-sm font-semibold md:justify-end"
       style={style}
     >
-      <b className={stationClass}>{location['from']}</b>
+      <span className={stationClass} title={location['from']}>
+        {location['from']}
+      </span>
       <span className="font-normal text-stone-500 dark:text-stone-400">
         {both ? 'to' : location['direction']}
       </span>
-      {both && <b className={stationClass}>{location['to']}</b>}
+      {both && (
+        <span className={stationClass} title={location['to']}>
+          {location['to']}
+        </span>
+      )}
     </p>
   );
 };

@@ -44,9 +44,9 @@ describe('the Regional Rail span', () => {
 
   it('labels hours on a 12-hour clock', () => {
     expect(formatHour(5)).toBe('5 AM');
-    expect(formatHour(12)).toBe('12 PM');
+    expect(formatHour(12)).toBe('Noon');
     expect(formatHour(23)).toBe('11 PM');
-    expect(formatHour(0)).toBe('12 AM');
+    expect(formatHour(0)).toBe('Midnight');
   });
 });
 

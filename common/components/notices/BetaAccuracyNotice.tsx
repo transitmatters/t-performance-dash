@@ -13,7 +13,7 @@ export const BetaAccuracyNotice = () => {
   if (line === 'line-commuter-rail') {
     return (
       <Notice variant="warning">
-        Commuter Rail data is in beta — headways and travel times may be incomplete or inaccurate.
+        Commuter Rail data is in beta, so it may be incomplete or inaccurate.
       </Notice>
     );
   }
@@ -21,8 +21,8 @@ export const BetaAccuracyNotice = () => {
   if (line === 'line-ferry' && includesGobbleFerryDay(startDate, endDate)) {
     return (
       <Notice variant="warning">
-        Ferry data after {dayjs(FERRY_ARCHIVE_MAX_DATE).format('MMMM YYYY')} is in beta — headways
-        and travel times may be incomplete or inaccurate.
+        Ferry data after {dayjs(FERRY_ARCHIVE_MAX_DATE).format('MMMM YYYY')} is in beta, so it may
+        be incomplete or inaccurate.
       </Notice>
     );
   }

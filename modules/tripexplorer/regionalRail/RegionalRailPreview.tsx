@@ -169,8 +169,8 @@ export const RegionalRailPreview = ({ fromStation, toStation, date }: RegionalRa
             </a>
           </div>
           <p className="text-xs text-muted-foreground">
-            Both columns are schedules: the MBTA&apos;s current timetable and TransitMatters&apos;
-            plan for Regional Rail. The other charts on this page show what actually ran.
+            Both columns are schedules: the MBTA’s current timetable and TransitMatters’ plan for
+            Regional Rail. The other charts on this page show what actually ran.
           </p>
         </div>
       )}
