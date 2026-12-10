@@ -209,7 +209,7 @@ Weights are 400, 500, 600, and 700, nothing lighter or heavier, with one excepti
 
 **The Tabular Figures Rule.** Any number a reader might compare or quote is set with `tabular-nums`. Proportional numerals in a column of data count as a bug. The `figure` utility sets the figure role (semibold, tabular). Tables, popovers, and tooltips get `tabular-nums` globally.
 
-**The Measure and Wrap Rule.** Prose stops at about 65–75 characters a line (`max-w-prose` or `max-w-[65ch]`), even inside a full-width card. Headings balance and paragraphs wrap `pretty` (set globally in `globals.css`). Keep a number with its unit and a line's name in one piece (`&nbsp;`), so a break never strands "minutes" or "Rail".
+**The Measure and Wrap Rule.** Prose stops at about 65–75 characters a line (`max-w-prose` or `max-w-[65ch]`), even inside a full-width card. Headings balance and paragraphs wrap `pretty` (set globally in `globals.css`).
 
 **The 12px Floor Rule.** No text is set below the label role's 12px: not in a chart, a hover card, a legend, or a keyboard hint. When text doesn't fit at 12px, change the layout or the words, not the size.
 

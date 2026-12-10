@@ -55,16 +55,12 @@ const isMeasured = (cell?: Pick<Cell, 'status'>) =>
 const rowConfig = (id: string) => ROWS.find((row) => row.id === id);
 const labelOf = (id: string) => rowConfig(id)?.label ?? id;
 
-/** Joins a headline's number and unit, or a line's name, so a break can't split them. */
-const NBSP = '\u00a0';
-const unbroken = (text: string) => text.replaceAll(' ', NBSP);
-
-/** "1.3 minutes", "24 minutes" or "2 hours", held together for a headline. */
+/** "1.3 minutes", "24 minutes" or "2 hours". */
 const formatMinutes = (minutes: number) => {
-  if (minutes >= 90) return `${Math.round(minutes / 6) / 10}${NBSP}hours`;
+  if (minutes >= 90) return `${Math.round(minutes / 6) / 10} hours`;
   return minutes < 10
-    ? `${Math.round(minutes * 10) / 10}${NBSP}minutes`
-    : `${Math.round(minutes)}${NBSP}minutes`;
+    ? `${Math.round(minutes * 10) / 10} minutes`
+    : `${Math.round(minutes)} minutes`;
 };
 
 const reader = (data: HomeData) => {
@@ -158,8 +154,8 @@ function delays({ cell, mark, link }: Reader): Statement | undefined {
       high === 0
         ? 'No subway line has had a delay alert in the last four weeks.'
         : low === high
-          ? `Each subway line spends about ${low}${NBSP}minutes a day under a delay alert.`
-          : `Each subway line spends ${low} to ${high}${NBSP}minutes a day under a delay alert.`,
+          ? `Each subway line spends about ${low} minutes a day under a delay alert.`
+          : `Each subway line spends ${low} to ${high} minutes a day under a delay alert.`,
     viz: {
       kind: 'bars',
       unit: 'min',
@@ -248,7 +244,7 @@ function dropped({ cell, mark }: Reader): Statement | undefined {
     id: 'dropped',
     head:
       `Buses drop ${now} of scheduled trips${since}.` +
-      (cr ? ` ${unbroken(labelOf('commuter-rail'))} cancels ${formatShare(cr.value)}.` : '') +
+      (cr ? ` ${labelOf('commuter-rail')} cancels ${formatShare(cr.value)}.` : '') +
       subwayDroppedSentence(subwayShares),
     viz: {
       kind: 'shares',
@@ -329,7 +325,7 @@ const RIDERSHIP_ROWS = [...SUBWAY, 'commuter-rail', 'all-bus', 'ferry'];
 /** How a sentence names a row after "on": "the Red Line", "Commuter Rail", "buses". */
 const onLabel = (id: string) =>
   ({ 'all-bus': 'buses', 'frequent-bus': 'frequent bus routes', ferry: 'ferries' })[id] ??
-  (labelOf(id).endsWith('Line') ? `the ${unbroken(labelOf(id))}` : unbroken(labelOf(id)));
+  (labelOf(id).endsWith('Line') ? `the ${labelOf(id)}` : labelOf(id));
 
 function ridership({ cell, mark }: Reader): Statement | undefined {
   const lines = RIDERSHIP_ROWS.flatMap((id) => {
