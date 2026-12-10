@@ -15,7 +15,7 @@ export const MBTA_DATA_SOURCES: DataSource[] = [
     name: 'MBTA V3 API',
     url: 'https://www.mbta.com/developers/v3-api',
     description:
-      "Live alerts, elevators and escalators, station details, and today's train and bus movements, which TransitMatters records as they happen.",
+      'Live alerts, elevators and escalators, station details, and today’s train and bus movements, which TransitMatters records as they happen.',
   },
   {
     name: 'GTFS schedules',

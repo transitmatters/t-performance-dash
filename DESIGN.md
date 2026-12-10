@@ -207,12 +207,15 @@ Status text tones come from Tailwind's own scale: green-700 for Good and Win, am
 - **Subtitle** (`subtitle`): Card and embed subtitles, and the station names in the header band: 13px in Ink Muted.
 - **Figure** (`figure`): Every metric value. Semibold with `tabular-nums`, so columns of numbers align and can be quoted. Figures come in three sizes and no others: 14px inline, **Stat** (`stat`, `text-xl`) for compact stats in cards, strips, scorecards, popovers, and hover cards, and **Hero Stat** (`hero-stat`, `text-2xl`) for the headline numbers of a card or overview.
 - **Label** (`label`): Badges, legends, keyboard hints, chart ticks and annotations, and axis labels. 12px is the smallest text anywhere in the product.
+- **Overline** (`overline-label` utility): The small uppercase label over a stat or a control group ("Average", "Direction"): 12px medium, 0.06em tracking, Ink Muted. Spell words out; don't abbreviate to fit.
 
-Weights are 400, 500, 600, and 700, nothing lighter or heavier. Charts draw on a canvas that doesn't inherit CSS, so `common/constants/typography.ts` gives Chart.js the same system stack and the 12px label size; chart titles use the title role. Glyphs inside an icon (the "!" in a status node) are part of the icon, not text, and are exempt from the floor.
+Weights are 400, 500, 600, and 700, nothing lighter or heavier, with one exception: the light (300) "Data Dashboard" caps beside the wordmark, which match the wordmark's own weight. Emphasis is `font-semibold` on a `<span>`; don't use `<b>` or `<strong>`, because inside semibold text the browser's `bolder` lands on 900. Charts draw on a canvas that doesn't inherit CSS, so `common/constants/typography.ts` gives Chart.js the same system stack and the 12px label size; chart titles use the title role. Canvas text can't take `tabular-nums`, so chart ticks stay right-aligned to keep columns readable. Glyphs inside an icon (the "!" in a status node) are part of the icon, not text, and are exempt from the floor.
 
 ### Named Rules
 
-**The Tabular Figures Rule.** Any number a reader might compare or quote is set with `tabular-nums`. Proportional numerals in a column of data count as a bug.
+**The Tabular Figures Rule.** Any number a reader might compare or quote is set with `tabular-nums`. Proportional numerals in a column of data count as a bug. The `figure` utility sets the figure role (semibold, tabular). Tables, popovers, and tooltips get `tabular-nums` globally.
+
+**The Measure and Wrap Rule.** Prose stops at about 65–75 characters a line (`max-w-prose` or `max-w-[65ch]`), even inside a full-width card. Headings balance and paragraphs wrap `pretty` (set globally in `globals.css`). Keep a number with its unit and a line's name in one piece (`&nbsp;`), so a break never strands "minutes" or "Rail".
 
 **The 12px Floor Rule.** No text is set below the label role's 12px: not in a chart, a hover card, a legend, or a keyboard hint. When text doesn't fit at 12px, change the layout or the words, not the size.
 

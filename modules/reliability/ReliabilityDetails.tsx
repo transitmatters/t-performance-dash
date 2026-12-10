@@ -56,11 +56,11 @@ export function ReliabilityDetails() {
     <>
       <ChartPageDiv>
         {isBus && busRoute && !isFrequentBus && (
-          <Notice title={`Route ${busRoute} isn't a Frequent Bus route`}>
+          <Notice title={`Route ${busRoute} isn’t a frequent bus route`}>
             <p>
               Riders on less frequent routes tend to plan around the timetable rather than turn up
               and wait, so gaps between buses matter less to them than whether each bus is on time,
-              which this page doesn&apos;t measure.
+              which this page doesn’t measure.
             </p>
           </Notice>
         )}
@@ -103,12 +103,12 @@ export function ReliabilityDetails() {
                 <p>
                   Excess trip time is published by the MBTA on its open data portal, from January
                   2022, as the standard its Service Delivery Policy holds the Red, Orange and Blue
-                  Lines to. The MBTA estimates each rider&apos;s origin, destination and train from
-                  fare taps. A rider&apos;s wait is half the gap between the trains they arrived
-                  between, and their time on board is the average for that part of the day. Both are
-                  compared with a baseline: the fastest monthly median run time since 2021 and the
-                  wait the best schedule for the fleet would give. Some days are missing, and the
-                  MBTA may revise recent weeks.
+                  Lines to. The MBTA estimates each rider’s origin, destination and train from fare
+                  taps. A rider’s wait is half the gap between the trains they arrived between, and
+                  their time on board is the average for that part of the day. Both are compared
+                  with a baseline: the fastest monthly median run time since 2021 and the wait the
+                  best schedule for the fleet would give. Some days are missing, and the MBTA may
+                  revise recent weeks.
                 </p>
               )}
             </>
@@ -116,23 +116,23 @@ export function ReliabilityDetails() {
             <>
               <p>
                 A headway is the time between one bus and the next on the same route and direction.
-                We measure every headway at the route&apos;s timepoints (the stops the schedule sets
-                times for) from the MBTA&apos;s LAMP bus data, and compare it with the scheduled
-                headway at that time of day. The first and last stops are left out: buses are often
-                held at the start of the route to even out gaps, and nobody boards at the end.
+                We measure every headway at the route’s timepoints (the stops the schedule sets
+                times for) from the MBTA’s LAMP trip data, and compare it with the scheduled headway
+                at that time of day. The first and last stops are left out: buses are often held at
+                the start of the route to even out gaps, and nobody boards at the end.
               </p>
               <p>
                 Only buses on the same route count, so where several routes share a street, a bus on
-                another route doesn&apos;t fill the gap. Combined pages such as 114/116/117 add up
-                each route&apos;s headways. The groups (bunched to long gap) are the same as on the
-                subway. LAMP bus data starts on December 24, 2025.
+                another route doesn’t fill the gap. Combined pages such as 114/116/117 add up each
+                route’s headways. The groups (bunched to long gap) are the same as on the subway.
+                The MBTA’s LAMP trip data starts on December 24, 2025.
               </p>
               <p>
-                A trip counts as dropped when it was scheduled but LAMP recorded none of its stops.
-                A bus running with its tracking off looks the same, so this is an estimate. Some
-                dropped trips have an MBTA waiver; when few of a route&apos;s do, we flag that some
-                may be tracking gaps. The share is pooled over every trip in the dates shown, as on
-                the home page and the Rankings page.
+                A trip counts as dropped when it was scheduled but the MBTA’s LAMP trip data
+                recorded none of its stops. A bus running with its tracking off looks the same, so
+                this is an estimate. Some dropped trips were excused by the MBTA (a waiver); when
+                few of a route’s do, we flag that some may be tracking gaps. The share is pooled
+                over every trip in the dates shown, as on the home page and the Rankings page.
               </p>
               <BusDataNotice />
             </>
@@ -146,9 +146,9 @@ export function ReliabilityDetails() {
               </p>
               <p>
                 "On time" is the share of completed trips that picked up on time, which can be
-                compared across the whole history. The MBTA's own OTP figure also counts rider
-                no-shows as on time and missed trips as late, so it's shown separately from January
-                2026, when those counts start.
+                compared across the whole history. The MBTA’s own on-time performance figure also
+                counts rider no-shows as on time and missed trips as late, so it’s shown separately
+                from January 2026, when those counts start.
               </p>
             </>
           ) : (
@@ -161,13 +161,13 @@ export function ReliabilityDetails() {
               </p>
               <p>
                 A train is on time if it reaches its last stop no more than 5 minutes after the
-                scheduled time, the standard in the MBTA&apos;s Service Delivery Policy. Only the
-                last stop is checked, so a train that runs late along the way but makes up the time
-                still counts as on time. A cancelled train counts as not on time.
+                scheduled time, the standard in the MBTA’s Service Delivery Policy. Only the last
+                stop is checked, so a train that runs late along the way but makes up the time still
+                counts as on time. A cancelled train counts as not on time.
               </p>
               <p>
                 The share of trains cancelled is out of every scheduled train, cancelled ones
-                included, the same measure as the home page&apos;s Trips dropped column.
+                included, the same measure as the home page’s Dropped trips column.
               </p>
               <p>
                 Peak trains are weekday trains that reach their Boston terminal between 6 and 10 AM,

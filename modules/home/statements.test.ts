@@ -129,7 +129,7 @@ describe('buildStatements', () => {
   it('leads dropped trips with buses and the year before', () => {
     const { dropped } = byId(DATA);
     expect(dropped.head).toBe(
-      'Buses drop 0.5% of scheduled trips, down from 4.0% a year ago. Commuter Rail cancels 0.1%.'
+      'Buses drop 0.5% of scheduled trips, down from 4.0% a year ago. Commuter\u00a0Rail cancels 0.1%.'
     );
     expect(dropped.viz.kind === 'shares' && dropped.viz.marks.map((m) => m.row)).toEqual([
       'commuter-rail',
@@ -145,7 +145,7 @@ describe('buildStatements', () => {
         : r
     );
     expect(byId({ ...DATA, rows }).dropped.head).toBe(
-      'Buses drop 0.5% of scheduled trips. Commuter Rail cancels 0.1%.'
+      'Buses drop 0.5% of scheduled trips. Commuter\u00a0Rail cancels 0.1%.'
     );
   });
 
@@ -162,7 +162,7 @@ describe('buildStatements', () => {
 
     const { dropped } = byId(withSubway(Object.keys(shares)));
     expect(dropped.head).toBe(
-      'Buses drop 0.5% of scheduled trips, down from 4.0% a year ago. Commuter Rail cancels 0.1%. Subway lines drop 2.5% to 9.3%.'
+      'Buses drop 0.5% of scheduled trips, down from 4.0% a year ago. Commuter\u00a0Rail cancels 0.1%. Subway lines drop 2.5% to 9.3%.'
     );
     expect(dropped.viz.kind === 'shares' && dropped.viz.marks.map((m) => m.row)).toEqual([
       'red',
@@ -178,7 +178,7 @@ describe('buildStatements', () => {
     // One line without a figure leaves the subway out of the sentence, but its bars still show.
     const partial = byId(withSubway(['red', 'orange', 'blue'])).dropped;
     expect(partial.head).toBe(
-      'Buses drop 0.5% of scheduled trips, down from 4.0% a year ago. Commuter Rail cancels 0.1%.'
+      'Buses drop 0.5% of scheduled trips, down from 4.0% a year ago. Commuter\u00a0Rail cancels 0.1%.'
     );
     expect(partial.viz.kind === 'shares' && partial.viz.marks).toHaveLength(6);
   });
@@ -186,7 +186,7 @@ describe('buildStatements', () => {
   it('says how much ridership changed and where it grew most', () => {
     const { ridership: statement } = byId(DATA);
     expect(statement.head).toBe(
-      'Every line carries more riders than a year ago, up to +16% on Commuter Rail.'
+      'Every line carries more riders than a year ago, up to +16% on Commuter\u00a0Rail.'
     );
     expect(statement.viz.kind === 'changes' && statement.viz.marks).toHaveLength(6);
   });
@@ -218,7 +218,7 @@ describe('buildStatements', () => {
   it('gives the range of delay alert minutes, with Mattapan charted beside the subway', () => {
     const { delays } = byId(DATA);
     expect(delays.head).toBe(
-      'Each subway line spends 44 to 102 minutes a day under a delay alert.'
+      'Each subway line spends 44 to 102\u00a0minutes a day under a delay alert.'
     );
     expect(delays.viz.kind === 'bars' && delays.viz.marks.map((m) => m.row)).toContain('mattapan');
   });
@@ -226,7 +226,7 @@ describe('buildStatements', () => {
   it('counts the lines near their best service and links to the furthest behind', () => {
     const { service } = byId(DATA);
     expect(service.head).toBe('6 of 7 lines run at least 92% of the trips they ran at their best.');
-    expect(service.link.label).toBe('Frequent Bus scheduled service');
+    expect(service.link.label).toBe('Frequent buses scheduled service');
   });
 
   it('says what "best" is, since the Orange Line runs 143% of it', () => {
@@ -235,14 +235,14 @@ describe('buildStatements', () => {
       service.viz.kind === 'meters' && service.viz.marks.find((m) => m.row === 'orange')?.value
     ).toBe(1.43);
     expect(service.note).toBe(
-      "Best means a line's busiest stretch at least 3 years ago, so one that has added trips since can pass 100%."
+      'Best means a line’s busiest stretch at least 3 years ago, so one that has added trips since can pass 100%.'
     );
   });
 
   it('gives the range of subway speeds and compares slow zones now with their peak', () => {
     const { speed: statement } = byId(DATA);
     expect(statement.head).toBe(
-      'Subway trains run at 83% to 109% of their best speeds. Slow zones add 1.3 minutes a day across the subway, down from 2 hours a day in April 2023.'
+      'Subway trains run at 83% to 109% of their best speeds. Slow zones add 1.3\u00a0minutes a day across the subway, down from 2\u00a0hours a day in April 2023.'
     );
     expect(statement.link.label).toBe('Green Line speed');
   });
@@ -251,7 +251,7 @@ describe('buildStatements', () => {
     const rows = DATA.rows.map((r) => ({ ...r, cells: { ...r.cells, speed: undefined } }));
     const { speed: statement } = byId({ ...DATA, rows });
     expect(statement.head).toBe(
-      'Slow zones add 1.3 minutes a day across the subway, down from 2 hours a day in April 2023.'
+      'Slow zones add 1.3\u00a0minutes a day across the subway, down from 2\u00a0hours a day in April 2023.'
     );
     expect(statement.viz.kind).toBe('area');
   });
@@ -292,11 +292,11 @@ describe('buildStatements', () => {
       ),
     });
     expect(byId(withBus({ value: 0.12, trend: 0.003 })).dropped.head).toBe(
-      'Buses drop 12% of scheduled trips. Commuter Rail cancels 0.1%.'
+      'Buses drop 12% of scheduled trips. Commuter\u00a0Rail cancels 0.1%.'
     );
     // A 2-week trend isn't a change from a year ago.
     expect(byId(withBus({ trend: 0.2, trendBasis: undefined })).dropped.head).toBe(
-      'Buses drop 0.5% of scheduled trips. Commuter Rail cancels 0.1%.'
+      'Buses drop 0.5% of scheduled trips. Commuter\u00a0Rail cancels 0.1%.'
     );
   });
 
@@ -323,7 +323,7 @@ describe('buildStatements', () => {
   it('only says slow zones are down when they are', () => {
     const hero = DATA.hero.map((h) => (h.id === 'slowZones' ? { ...h, value: 150 } : h));
     expect(byId({ ...DATA, hero }).speed.head).toMatch(
-      /Slow zones add 2\.5 hours a day across the subway\.$/
+      /Slow zones add 2\.5\u00a0hours a day across the subway\.$/
     );
   });
 
@@ -395,7 +395,7 @@ describe('a great day', () => {
       'Every line runs as many trips as it did at its best, or more.'
     );
     expect(statements.speed.head).toBe(
-      'Every subway line runs as fast as it did at its best, or faster. There are no slow zones on the subway right now, down from 2 hours a day in April 2023.'
+      'Every subway line runs as fast as it did at its best, or faster. There are no slow zones on the subway right now, down from 2\u00a0hours a day in April 2023.'
     );
   });
 

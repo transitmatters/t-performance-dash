@@ -79,8 +79,8 @@ export function BusServiceDetails() {
           {startDate < BUS_TRIP_COUNTS_START_DATE && (
             <Notice>
               <p>
-                Trips run are counted from December 24, 2025, when the MBTA&apos;s LAMP bus data
-                starts. Before then, only the schedule is shown.
+                Trips run are counted from December 24, 2025, when the MBTA’s LAMP trip data starts.
+                Before then, only the schedule is shown.
               </p>
             </Notice>
           )}
@@ -103,23 +103,23 @@ export function BusServiceDetails() {
       </Widget>
       <DataNotes>
         <p>
-          Scheduled trips come from the MBTA&apos;s published GTFS schedules: every trip the route
-          was scheduled to run that day, in both directions. For a week or month, the chart shows
-          its median day, as the subway Service pages do. Combined pages such as 17/19 add up each
-          route&apos;s trips.
+          Scheduled trips come from the MBTA’s published GTFS schedules: every trip the route was
+          scheduled to run that day, in both directions. For a week or month, the chart shows its
+          median day, as the subway Service pages do. Combined pages such as 17/19 add up each
+          route’s trips.
         </p>
         <p>
-          Trips run are an estimate from the MBTA&apos;s LAMP bus data, which starts on December 24,
-          2025. A scheduled trip counts as dropped when LAMP recorded none of its stops, the same
-          measure as the Reliability page&apos;s Trips dropped. A bus running with its tracking off
-          looks the same, so the estimate can run a little low. For a week or month, the typical
-          day&apos;s scheduled trips are reduced by the share of that period&apos;s trips dropped,
+          Trips run are an estimate from the MBTA’s LAMP trip data, which starts on December 24,
+          2025. A scheduled trip counts as dropped when that data recorded none of its stops, the
+          same measure as the Reliability page’s Dropped trips chart. A bus running with its
+          tracking off looks the same, so the estimate can run a little low. For a week or month,
+          the typical day’s scheduled trips are reduced by the share of that period’s trips dropped,
           and Service delivered is pooled over every trip in the dates shown.
         </p>
         <p>
           The by-hour chart compares the first and last typical day of each kind in the dates shown,
-          skipping holidays where it can. Hovering shows the headway each hour&apos;s trips give in
-          each direction, assuming they&apos;re split evenly between the two.
+          skipping holidays where it can. Hovering shows the headway each hour’s trips give in each
+          direction, assuming they’re split evenly between the two.
         </p>
         <BusDataNotice />
       </DataNotes>

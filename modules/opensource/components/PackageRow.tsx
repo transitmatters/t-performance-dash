@@ -20,13 +20,19 @@ export const PackageRow = ({ pkg }: { pkg: OssPackage }) => (
               rel="noopener noreferrer"
               className="inline-flex min-w-0 items-center gap-1 font-medium hover:underline"
             >
-              <span className="truncate">{pkg.name}</span>
+              <span className="truncate" title={pkg.name}>
+                {pkg.name}
+              </span>
               <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden />
             </a>
-            <span className="font-mono shrink-0 text-xs text-muted-foreground">{pkg.version}</span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {pkg.version}
+            </span>
           </div>
           {pkg.author && (
-            <span className="truncate text-xs text-muted-foreground">{pkg.author}</span>
+            <span className="truncate text-xs text-muted-foreground" title={pkg.author}>
+              {pkg.author}
+            </span>
           )}
         </div>
         <Badge variant="outline" className="max-w-32 truncate sm:max-w-56" title={pkg.license}>
@@ -44,11 +50,11 @@ export const PackageRow = ({ pkg }: { pkg: OssPackage }) => (
       </div>
       <CollapsibleContent>
         {pkg.licenseText ? (
-          <pre className="font-mono mx-4 mb-3 max-h-80 overflow-auto rounded-sm bg-muted p-3 text-xs whitespace-pre-wrap text-muted-foreground">
+          <pre className="mx-4 mb-3 max-h-80 overflow-auto rounded-sm bg-muted p-3 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
             {pkg.licenseText}
           </pre>
         ) : (
-          <p className="mx-4 mb-3 rounded-sm bg-muted p-3 text-xs text-muted-foreground">
+          <p className="mx-4 mb-3 rounded-sm bg-muted p-3 text-[13px] text-muted-foreground">
             No license file shipped with this package. See the project page for its terms.
           </p>
         )}

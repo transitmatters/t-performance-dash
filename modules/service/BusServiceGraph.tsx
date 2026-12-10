@@ -71,7 +71,7 @@ export const BusServiceGraph = ({ periods, agg, startDate, endDate }: BusService
             value: formatShare(1 - dropped / periodScheduled),
           },
           {
-            label: agg === 'daily' ? 'Trips dropped' : `Dropped this ${PERIOD_NOUNS[agg]}`,
+            label: agg === 'daily' ? 'Dropped trips' : `Dropped this ${PERIOD_NOUNS[agg]}`,
             value: `${dropped.toLocaleString()} of ${periodScheduled.toLocaleString()}`,
           },
         ],

@@ -7,14 +7,14 @@ export type RowMode = 'subway' | 'commuterRail' | 'frequentBus' | 'bus' | 'ferry
 const SCHEDULED_SERVICE =
   'Scheduled trips per day (the 12-week median), compared with the most scheduled in any 12-week stretch at least 3 years ago.';
 const SUBWAY_DROPPED =
-  "Share of scheduled trips that didn't run over the last 4 complete weeks, judged at a typical station on each line so a gap in one station's data can't skew it. Extra trains the MBTA adds count toward the trips they replace. Each Green Line branch is counted separately.";
+  'Share of scheduled trips that didn’t run over the last 4 complete weeks, judged at a typical station on each line so a gap in one station’s data can’t skew it. Extra trains the MBTA adds count toward the trips they replace. Each Green Line branch is counted separately.';
 const BUS_DROPPED =
-  "Share of scheduled trips with no bus location data at all over the last 4 complete weeks, the same estimate as the bus leaderboard's dropped trips. A bus whose tracker is off counts as dropped, so this can run a little high.";
+  'Share of scheduled trips with no bus location data at all over the last 4 complete weeks, the same estimate as the bus leaderboard’s dropped trips. A bus whose tracker is off counts as dropped, so this can run a little high.';
 const RIDERSHIP_DEFINITION =
   'Median riders a day over the latest 4 weeks of counts, against the same weeks a year earlier. Each mode publishes on its own schedule, so the weeks compared differ by mode.';
-const NOT_SCORED = "Not scored: the T doesn't control ridership directly.";
+const NOT_SCORED = 'Not scored: the T doesn’t control ridership directly.';
 const reliabilityDefinition = (where: string) =>
-  `Share of headways (the wait between one vehicle and the next) within 75–125% of the scheduled headway, at ${where}, over the last 4 complete weeks.`;
+  `Share of headways (the wait between one vehicle and the next) on time, within 25% of the scheduled headway, at ${where}, over the last 4 complete weeks.`;
 const DELAYS_DEFINITION =
   'Share of the service day, first trip to last, with an MBTA delay alert up, over the last 4 complete weeks. Overlapping alerts count once, and each alert counts for at most 3 hours.';
 
@@ -45,13 +45,13 @@ export const METRICS: Record<MetricId, MetricMethod> = {
   },
   dropped: {
     id: 'dropped',
-    label: 'Trips dropped',
+    label: 'Dropped trips',
     summary:
-      "Share of scheduled trips that didn't run, over the last 4 complete weeks. The subway counts trips scheduled through a stop that no train stopped for; buses count trips no bus was seen on; Commuter Rail counts the MBTA's cancellations.",
+      'Share of scheduled trips that didn’t run, over the last 4 complete weeks. The subway counts trips scheduled through a stop that no train stopped for; buses count trips no bus was seen on; Commuter Rail counts the MBTA’s cancellations.',
     definitions: {
       subway: SUBWAY_DROPPED,
       commuterRail:
-        "Share of scheduled trains the MBTA reports as cancelled over the last 4 complete weeks of its published counts. The MBTA publishes these in batches, so they're often weeks behind.",
+        'Share of scheduled trains the MBTA reports as cancelled over the last 4 complete weeks of its published counts. The MBTA publishes these in batches, so they’re often weeks behind.',
       frequentBus: BUS_DROPPED,
       bus: BUS_DROPPED,
     },
@@ -60,11 +60,11 @@ export const METRICS: Record<MetricId, MetricMethod> = {
     id: 'reliability',
     label: 'Reliability',
     summary:
-      "Share of gaps between vehicles within 75–125% of the scheduled gap. Commuter Rail uses the MBTA's on-time share instead.",
+      'Share of gaps between vehicles on time, within 25% of the scheduled gap. Commuter Rail uses the MBTA’s on-time rate instead.',
     definitions: {
       subway: reliabilityDefinition('every station except the terminals'),
       commuterRail:
-        "Share of trains on time over the last 4 complete weeks, by the MBTA's measure. Commuter Rail runs to a timetable rather than headways, so this uses the MBTA's published on-time counts.",
+        'Share of trains on time over the last 4 complete weeks, by the MBTA’s measure. Commuter Rail runs to a timetable rather than headways, so this uses the MBTA’s published on-time counts.',
       frequentBus: reliabilityDefinition('mid-route timepoints'),
       bus: reliabilityDefinition('mid-route timepoints'),
     },
@@ -83,7 +83,7 @@ export const METRICS: Record<MetricId, MetricMethod> = {
     id: 'speed',
     label: 'Speed',
     summary:
-      "The worse of average speed against the line's best, and time lost to slow zones. Subway only for now.",
+      'The worse of average speed against the line’s best, and time lost to slow zones. Subway only for now.',
     definitions: {
       subway:
         'The worse of two measures. Speed: median weekly average speed over 12 weeks, end to end including stops, compared with the fastest 4-week stretch at least 3 years ago. Slow zones: average extra time per day that slow zones add to a trip, over the last 12 weeks.',
@@ -94,7 +94,7 @@ export const METRICS: Record<MetricId, MetricMethod> = {
     id: 'ridership',
     label: 'Ridership',
     summary:
-      "Change in riders from the same weeks a year earlier. Not scored: the T doesn't control ridership directly, though better service tends to bring riders back.",
+      'Change in riders from the same weeks a year earlier. Not scored: the T doesn’t control ridership directly, though better service tends to bring riders back.',
     definitions: {
       subway: `${RIDERSHIP_DEFINITION} ${NOT_SCORED}`,
       commuterRail: `${RIDERSHIP_DEFINITION} ${NOT_SCORED}`,
@@ -156,14 +156,14 @@ export const ROWS: RowConfig[] = [
   },
   {
     id: 'frequent-bus',
-    label: 'Frequent Bus',
+    label: 'Frequent buses',
     line: 'line-bus',
     mode: 'frequentBus',
     href: '/bus',
   },
   {
     id: 'all-bus',
-    label: 'All Buses',
+    label: 'All buses',
     line: 'line-bus',
     mode: 'bus',
     href: '/bus',

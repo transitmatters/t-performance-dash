@@ -35,7 +35,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
   const peak = useScheduledServiceBaseline(line);
 
   const benchmarks = useMemo(() => {
-    const label = `Historical maximum (${peak} round trips)`;
+    const label = `Best (${peak} round trips)`;
     return [{ label, value: peak }];
   }, [peak]);
 
@@ -56,7 +56,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
           deliveredValue && peak > 0
             ? {
                 fraction: deliveredValue / peak,
-                label: `${formatShare(deliveredValue / peak)} of historical maximum (${peak})`,
+                label: `${formatShare(deliveredValue / peak)} of best (${peak})`,
                 color: lineColor,
               }
             : undefined,
@@ -65,7 +65,7 @@ export const ServiceGraph = (props: ServiceGraphProps) => {
               {
                 label: 'Scheduled',
                 value: `${scheduledValue}`,
-                detail: peak > 0 ? `${formatShare(scheduledValue / peak)} of max` : undefined,
+                detail: peak > 0 ? `${formatShare(scheduledValue / peak)} of best` : undefined,
                 color: hexWithAlpha(lineColor, 0.4),
                 borderColor: lineColor,
               },

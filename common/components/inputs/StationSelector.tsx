@@ -56,9 +56,11 @@ export const StationSelector = ({ type, fromStation, toStation, setStation }: St
       <PopoverTrigger asChild>
         <Button
           additionalClasses="justify-between grow min-w-0 overflow-hidden h-10 md:h-8 md:w-auto md:max-w-64 md:grow-0"
-          aria-label={`${type === 'from' ? 'Start' : 'End'} ${noun}: ${station.stop_name}. Change it.`}
+          aria-label={`${type === 'from' ? 'From' : 'To'} ${noun}: ${station.stop_name}`}
         >
-          <p className="items-center gap-x-1 truncate text-sm">{station.stop_name}</p>
+          <p className="items-center gap-x-1 truncate text-sm" title={station.stop_name}>
+            {station.stop_name}
+          </p>
           <FontAwesomeIcon
             icon={faChevronDown}
             className="size-3 shrink-0 pl-2 text-stone-500 dark:text-stone-400"
@@ -72,7 +74,7 @@ export const StationSelector = ({ type, fromStation, toStation, setStation }: St
         className="w-[min(22rem,90vw)] p-0"
       >
         <Command>
-          <CommandInput placeholder={`Search ${noun}s...`} />
+          <CommandInput aria-label={`Search ${noun}s`} placeholder={`Search ${noun}s…`} />
           <CommandList>
             <CommandEmpty>No matching {noun}.</CommandEmpty>
             {stationOptions?.map((option) => {
@@ -105,12 +107,14 @@ export const StationSelector = ({ type, fromStation, toStation, setStation }: St
                         {lineShort !== 'Ferry' &&
                           option.branches?.map((branch) => <p key={branch}>{branch}</p>)}
                       </div>
-                      <span className="truncate">{option.stop_name}</span>
+                      <span className="truncate" title={option.stop_name}>
+                        {option.stop_name}
+                      </span>
                     </div>
                     <div className="flex shrink-0 flex-row gap-x-1 pl-4">
                       {option.enclosed_bike_parking ? (
                         <FontAwesomeIcon
-                          title="Enclosed Bicycle Parking"
+                          title="Enclosed bike parking"
                           icon={faBicycle}
                           className="m-0 h-3 w-3 rounded-xs bg-gray-800 p-[2px] text-white"
                         />
@@ -119,7 +123,7 @@ export const StationSelector = ({ type, fromStation, toStation, setStation }: St
                       )}
                       {option.accessible ? (
                         <FontAwesomeIcon
-                          title="Wheelchair Accessible"
+                          title="Wheelchair accessible"
                           icon={faWheelchair}
                           className="m-0 h-3 w-3 rounded-xs bg-[#167cb9] p-[2px] text-white"
                         />

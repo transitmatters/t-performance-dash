@@ -86,25 +86,23 @@ export function PredictionsDetails() {
         </Widget>
         <DataNotes>
           <p>
-            MBTA calculates and publishes prediction accuracy data for each line. Whenever the MBTA
-            makes a prediction about a train or bus arrival, for example "Alewife 4 mins", their
-            system records it and then checks back when that train it predicted would be there in 4
-            minutes actually arrived. The T categorizes these into 4 groups: "0-3 min", "3-6 min",
-            "6-12 min", and "12-30 min". Each grouping has different thresholds for what count as
-            "accurate":
+            The MBTA publishes how accurate its arrival predictions are for each line. It checks
+            each prediction (like “Alewife 4 min”) against when the train or bus actually arrived.
+            Predictions are sorted into 4 groups by how far out they were made: 0–3 min, 3–6 min,
+            6–12 min, and 12–30 min. Each group has its own window for what counts as accurate:
           </p>
           <ul className="ml-7 list-disc">
-            <li>0-3 min: 60 seconds early to 60 seconds late</li>
-            <li>3-6 min: 90 seconds early to 120 seconds late</li>
-            <li>6-12 min: 150 seconds early to 210 seconds late</li>
-            <li>12-30 min: 240 seconds early to 360 seconds late</li>
+            <li>0–3 min: 60 seconds early to 60 seconds late</li>
+            <li>3–6 min: 90 seconds early to 120 seconds late</li>
+            <li>6–12 min: 150 seconds early to 210 seconds late</li>
+            <li>12–30 min: 240 seconds early to 360 seconds late</li>
           </ul>
           <p>
             We receive this data in monthly batches from the{' '}
             <Link href="https://mbta-massdot.opendata.arcgis.com" target="_blank">
               MassDOT Open Data Portal
             </Link>{' '}
-            — if recent data is missing, it's likely because it's not yet available.
+            — if recent data is missing, it’s likely because it’s not yet available.
           </p>
         </DataNotes>
       </ChartPageDiv>

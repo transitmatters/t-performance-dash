@@ -10,7 +10,7 @@ export const BusRouteBadge = () => {
   if (!busRoute) return null;
   return (
     <span
-      className="inline-flex h-6 min-w-7 shrink-0 items-center justify-center self-center rounded-md bg-mbta-bus px-1.5 text-base font-bold whitespace-nowrap text-stone-900"
+      className="inline-flex h-6 min-w-7 shrink-0 items-center justify-center self-center rounded-md bg-mbta-bus px-1.5 text-base font-semibold whitespace-nowrap text-stone-900"
       aria-label={`Route ${busRoute}`}
     >
       {busRoute}

@@ -32,13 +32,13 @@ export const FOOTER_LINKS: FooterLink[] = [
     terms: ['volunteer', 'member', 'membership'],
   },
   {
-    name: 'Feedback',
+    name: 'Send feedback',
     href: isBetaHost() ? BETA_FEEDBACK_URL : 'https://forms.gle/SKYtxgKSyCrYxM1v7',
     icon: faComment,
     terms: ['bug', 'report', 'contact'],
   },
   {
-    name: 'Source',
+    name: 'Source code',
     href: 'https://github.com/transitmatters/t-performance-dash',
     icon: faCode,
     terms: ['github', 'code'],

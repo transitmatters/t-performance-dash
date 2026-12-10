@@ -9,7 +9,7 @@ import Annotation from 'chartjs-plugin-annotation';
 import { useLinePage } from '../../common/hooks/usePageParams';
 import { CHART_COLORS, COLORS } from '../../common/constants/colors';
 import type { DeliveredTripMetrics } from '../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../common/components/charts/Title';
 import { hexWithAlpha } from '../../common/utils/general';
 import { formatPercent } from '../../common/utils/percent';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
@@ -31,7 +31,7 @@ interface PercentageServiceGraphProps {
   config: ParamsType;
   startDate: string;
   endDate: string;
-  comparison: 'Historical Maximum' | 'Scheduled';
+  comparison: 'Best' | 'Scheduled';
   showTitle?: boolean;
   fill?: boolean;
   /** The chart's embed button, shown with its other actions. */
@@ -82,7 +82,7 @@ export const PercentageServiceGraph = ({
             labels,
             datasets: [
               {
-                label: `% of ${comparison}`,
+                label: `% of ${comparison.toLowerCase()}`,
                 borderColor: lineColor,
                 pointRadius: 0,
                 pointHoverRadius: 6,
@@ -207,20 +207,7 @@ export const PercentageServiceGraph = ({
             {
               id: 'customTitle',
               afterDraw: (chartInstance) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chartInstance;
-                  const { width } = chartInstance;
-                  const { height } = chartInstance;
-                  chartInstance.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
+                if (!data) drawEmptyChartMessage(chartInstance);
                 if (showTitle) drawSimpleTitle(`Daily round trips`, chartInstance);
               },
             },

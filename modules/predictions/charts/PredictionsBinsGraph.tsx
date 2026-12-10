@@ -9,7 +9,7 @@ import { max, min } from 'date-fns';
 import { useLinePage } from '../../../common/hooks/usePageParams';
 import { COLORS, LINE_COLORS_LEVELS } from '../../../common/constants/colors';
 import type { TimePredictionWeek } from '../../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -66,7 +66,7 @@ export const PredictionsBinsGraph = ({
             labels,
             datasets: [
               {
-                label: `0-3min predictions`,
+                label: `0–3 min predictions`,
                 borderColor: LINE_COLORS_LEVELS[line][0],
                 pointRadius: 0,
                 pointBorderWidth: 0,
@@ -85,7 +85,7 @@ export const PredictionsBinsGraph = ({
                 ),
               },
               {
-                label: `3-6min predictions`,
+                label: `3–6 min predictions`,
                 borderColor: LINE_COLORS_LEVELS[line][1],
                 pointRadius: 0,
                 pointBorderWidth: 0,
@@ -104,7 +104,7 @@ export const PredictionsBinsGraph = ({
                 ),
               },
               {
-                label: `6-12min predictions`,
+                label: `6–12 min predictions`,
                 borderColor: LINE_COLORS_LEVELS[line][2],
                 pointRadius: 0,
                 pointBorderWidth: 0,
@@ -123,7 +123,7 @@ export const PredictionsBinsGraph = ({
                 ),
               },
               {
-                label: `12-30min predictions`,
+                label: `12–30 min predictions`,
                 borderColor: LINE_COLORS_LEVELS[line][3],
                 pointRadius: 0,
                 pointBorderWidth: 0,
@@ -227,21 +227,8 @@ export const PredictionsBinsGraph = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Arrival Predictions`, chart);
+                if (!data) drawEmptyChartMessage(chart);
+                if (showTitle) drawSimpleTitle(`Arrival predictions`, chart);
               },
             },
           ]}

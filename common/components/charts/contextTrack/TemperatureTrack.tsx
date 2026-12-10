@@ -110,7 +110,7 @@ export const TemperatureTrack = ({
         color: temperatureColor(point.mean),
       },
     ],
-    notes: [pinned ? 'Click to hide the line on the chart' : 'Click to plot it on the chart'],
+    notes: [pinned ? 'Select to hide the line on the chart' : 'Select to plot it on the chart'],
   });
 
   const cardAt = (event: MouseEvent<HTMLButtonElement>) => {
@@ -152,7 +152,7 @@ export const TemperatureTrack = ({
               ),
             },
           ],
-          notes: [pinned ? 'Press Enter to hide the line' : 'Press Enter to plot it on the chart'],
+          notes: [pinned ? 'Select to hide the line' : 'Select to plot it on the chart'],
         })
       }
       onBlur={(event) => hideTrackCard(event.currentTarget)}

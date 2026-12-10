@@ -74,7 +74,7 @@ export const HeadwaysAggregateChart = ({
         // This is service date when agg by date. dep_time_from_epoch when agg by hour. Can probably remove this prop.
         pointField={PointFieldKeys.serviceDate}
         timeUnit={'day'}
-        timeFormat={'MMM d yyyy'}
+        timeFormat={'MMM d, yyyy'}
         seriesName={'Median headway'}
         startDate={startDate}
         endDate={endDate}

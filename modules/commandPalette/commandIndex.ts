@@ -123,7 +123,7 @@ const systemCommands = (): Command[] => [
   command({
     id: 'system:ridership',
     group: 'Pages',
-    label: 'Service & Ridership',
+    label: 'Service and ridership',
     badge: 'System',
     hint: '/system/ridership',
     icon: ALL_PAGES.systemServiceAndRidership.icon,

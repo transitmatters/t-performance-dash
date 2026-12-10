@@ -14,9 +14,9 @@ export const EmbedFrame = ({ title, subtitle, href, children }: EmbedFrameProps)
   <div className="flex h-full flex-col gap-2 bg-card p-3 text-card-foreground">
     <title>{`${title} | Data Dashboard`}</title>
     <meta name="robots" content="noindex" />
-    <div className="flex flex-col gap-0.5">
-      <h1 className="text-base leading-snug font-semibold">{title}</h1>
-      <p className="text-[13px] leading-tight text-muted-foreground">{subtitle}</p>
+    <div className="flex flex-col gap-1">
+      <h1 className="text-base leading-snug font-medium">{title}</h1>
+      <p className="text-[13px] leading-snug text-muted-foreground">{subtitle}</p>
     </div>
     <div className="min-h-0 flex-1">{children}</div>
     <Link

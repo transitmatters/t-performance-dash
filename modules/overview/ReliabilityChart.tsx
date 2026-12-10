@@ -24,7 +24,7 @@ export const reliabilityMeta = (subtitleSuffix = '') =>
   ({
     key: 'reliability',
     label: 'Reliability',
-    subtitle: `Headways within 75–125% of schedule${subtitleSuffix}`,
+    subtitle: `Headways on time (within 25% of schedule)${subtitleSuffix}`,
   }) as const;
 
 /** The Reliability row from weekly headway counts. */
@@ -73,7 +73,7 @@ export const ReliabilityChart = ({
     <div className="flex flex-col gap-3">
       <ReliabilityGraph
         data={[
-          { label: 'Within 75–125%', data: within },
+          { label: 'On time', data: within },
           { label: 'Bunched', data: toHeadwayPoints(data, BUNCHED), style: bunchedStyle },
         ]}
         line={line}
@@ -83,7 +83,7 @@ export const ReliabilityChart = ({
         kind="percent"
         valueAxisLabel="Headways"
       />
-      <p className="text-xs text-muted-foreground">{note}</p>
+      <p className="text-[13px] text-muted-foreground">{note}</p>
     </div>
   );
 };

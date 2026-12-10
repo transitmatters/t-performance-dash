@@ -1,6 +1,9 @@
 import type { Line } from '../types/lines';
+import type { Page } from '../constants/pages';
 import { LINE_OBJECTS } from '../constants/lines';
+import { ALL_PAGES, SUB_PAGES_MAP, SYSTEM_PAGES_MAP } from '../constants/pages';
 import { STATIC_PATHS } from '../constants/staticRoutes';
+import { hasKey } from './hasKey';
 
 export const BASE_URL = 'https://dashboard.transitmatters.org';
 // deploy.sh sets this so beta's link previews use beta's cards; prod and local builds use BASE_URL.
@@ -22,17 +25,8 @@ const linePathToKey: Record<string, Line> = {
   'the-ride': 'line-RIDE',
 };
 
-const PAGE_DISPLAY_NAMES: Record<string, string> = {
-  speed: 'Speed',
-  service: 'Service',
-  predictions: 'Predictions',
-  delays: 'Delays',
-  slowzones: 'Slow Zones',
-  ridership: 'Ridership',
-  reliability: 'Reliability',
-  fleet: 'Fleet',
-  leaderboard: 'Rankings',
-  speedmap: 'Speed Map',
+/** Pages outside the dashboard's page registry. */
+const OTHER_PAGE_NAMES: Record<string, string> = {
   opensource: 'Attributions',
 };
 
@@ -40,15 +34,30 @@ const TM_RED = '#a31e1e';
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
+/** The registry key a path points at, resolved like `parseRoutePath` without its app imports. */
+function getPageKey(segments: string[]): Page | undefined {
+  const [first, ...rest] = segments;
+  if (first === undefined) return undefined;
+  if (first === 'embed') return getPageKey(rest);
+  const key =
+    first === 'system'
+      ? SYSTEM_PAGES_MAP.system?.[rest[0] ?? '']
+      : !hasKey(linePathToKey, first)
+        ? undefined
+        : rest[0] === undefined
+          ? 'overview'
+          : rest[1] !== undefined && hasKey(SUB_PAGES_MAP, rest[0])
+            ? SUB_PAGES_MAP[rest[0]]?.[rest[1]]
+            : rest[0];
+  return key !== undefined && hasKey(ALL_PAGES, key) ? key : undefined;
+}
+
+/** The page's name as the header and tab show it, from the same page registry. */
 function getPageName(pathname: string): string | undefined {
   const segments = pathname.split('/').filter(Boolean);
-  if (segments.includes('trips')) {
-    const tripType = segments[segments.length - 1];
-    if (tripType === 'single') return 'Trips';
-    if (tripType === 'multi') return 'Multi-day Trips';
-  }
-  const lastSegment = segments[segments.length - 1];
-  return PAGE_DISPLAY_NAMES[lastSegment];
+  const key = getPageKey(segments);
+  if (key) return ALL_PAGES[key].name;
+  return segments.length === 1 && segments[0] ? OTHER_PAGE_NAMES[segments[0]] : undefined;
 }
 
 /** `startCase(toLower(...))` of the path segment, matching how usePageRoute derives it. */
@@ -97,7 +106,7 @@ export function getOgCard(pathname: string): OgCard {
   const lineName = lineKey ? LINE_OBJECTS[lineKey].name : undefined;
   const pageName = getPageName(pathname);
   const heading =
-    lineName ?? (segments[0] === 'system' ? 'Systemwide' : (pageName ?? 'Data Dashboard'));
+    lineName ?? (segments[0] === 'system' ? 'System' : (pageName ?? 'Data Dashboard'));
   const subheading =
     lineName || segments[0] === 'system'
       ? (pageName ?? 'Overview')
@@ -130,11 +139,18 @@ export function getMetaTags(
   const lineName = lineKey ? LINE_OBJECTS[lineKey]?.name : undefined;
   const pageName = getPageName(pathname);
 
-  const title = [lineName, trip ?? pageName, 'Data Dashboard'].filter(Boolean).join(' | ');
+  // Named like the tab title (usePageTitle): "Red Line | Speed | Data Dashboard", "System | Slow zones | …".
+  const groupName = lineName ?? (pageName && linePath === 'system' ? 'System' : undefined);
+  const pageLabel = trip ?? pageName;
+  const title =
+    groupName || pageLabel
+      ? [groupName, pageLabel, 'Data Dashboard'].filter(Boolean).join(' | ')
+      : 'TransitMatters Data Dashboard';
+  const isOverview = pageName === ALL_PAGES.overview.name;
   const description = trip
     ? `${trip}${dateSummary(query)} on the ${lineName ?? 'MBTA'}, from the TransitMatters Data Dashboard.`
     : lineName
-      ? `${lineName} ${pageName?.toLowerCase() ?? 'performance'} data on the TransitMatters Data Dashboard.`
+      ? `${lineName} ${(!isOverview && pageName?.toLowerCase()) || 'performance'} data on the TransitMatters Data Dashboard.`
       : DEFAULT_DESCRIPTION;
 
   // Only prerendered paths get a generated card. 404s use the one in public/, which doesn't depend

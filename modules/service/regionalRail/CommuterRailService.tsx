@@ -43,7 +43,7 @@ const WAIT_OPTIONS: ['midday' | 'evening', string][] = [
   ['evening', 'Evening'],
 ];
 
-const WAIT_WINDOWS = { midday: '10am to 3pm', evening: '7pm to midnight' };
+const WAIT_WINDOWS = { midday: '10 AM to 3 PM', evening: '7 PM to midnight' };
 
 /** Commuter Rail's scheduled service, measured against TransitMatters' Regional Rail standards. */
 export function CommuterRailService() {
@@ -166,7 +166,7 @@ export function CommuterRailService() {
             </Widget>
             <Widget
               title="Hours with a train every 30 minutes"
-              subtitle={`Of the ${SPAN_HOURS} hours from 5am to 1am, on a ${day}`}
+              subtitle={`Of the ${SPAN_HOURS} hours from 5 AM to 1 AM, on a ${day}`}
               ready={ready}
             >
               <ScorecardGraph

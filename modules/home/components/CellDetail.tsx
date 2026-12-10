@@ -48,7 +48,9 @@ const PartDetail = ({ part }: { part: CellPart }) => {
           </span>
         )}
       </div>
-      {thresholds && <p className="pl-5 text-xs text-muted-foreground">{thresholds}</p>}
+      {thresholds && (
+        <p className="pl-5 text-xs text-muted-foreground tabular-nums">{thresholds}</p>
+      )}
     </li>
   );
 };
@@ -92,7 +94,7 @@ export const CellDetail = ({ row, cell }: CellDetailProps) => {
           )}
         </div>
       )}
-      <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-0.5 text-[13px] text-muted-foreground tabular-nums">
         {cell.secondary && <p>{cell.secondary}</p>}
         {cell.baselineLabel && <p>{cell.baselineLabel}</p>}
         {trend && (
@@ -123,20 +125,23 @@ export const CellDetail = ({ row, cell }: CellDetailProps) => {
         </p>
       )}
       {cell.notes?.map((note) => (
-        <p key={note} className="text-xs">
+        <p key={note} className="text-[13px]">
           {note}
         </p>
       ))}
-      {definition && <p className="border-t pt-2 text-xs text-muted-foreground">{definition}</p>}
+      {definition && (
+        <p className="border-t pt-2 text-[13px] text-muted-foreground">{definition}</p>
+      )}
       {cell.status !== 'na' && !cell.parts?.length && thresholds && (
-        <p className="text-xs text-muted-foreground">{thresholds}</p>
+        <p className="text-[13px] text-muted-foreground tabular-nums">{thresholds}</p>
       )}
       {cell.href && (
         <Link
           href={cell.href}
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
-          See the details <ArrowRight className="size-3" aria-hidden />
+          Open {method.label.toLowerCase()} for {row.label}{' '}
+          <ArrowRight className="size-3" aria-hidden />
         </Link>
       )}
     </div>

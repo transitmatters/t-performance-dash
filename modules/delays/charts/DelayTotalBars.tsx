@@ -125,14 +125,14 @@ export const DelayTotalBars = ({
                     }
                     if (isActual) {
                       rows.push({
-                        label: "MBTA's estimate",
+                        label: 'MBTA’s estimated delay',
                         value: formatDelay(point.stated_delay_time),
                       });
                     }
                     return {
                       hero: {
                         value: formatDelay(total),
-                        caption: isActual ? 'Alerts were up' : 'Time delayed',
+                        caption: isActual ? 'Time under a delay alert' : 'MBTA’s estimated delay',
                         color: lineColor,
                       },
                       rows,

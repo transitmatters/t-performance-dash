@@ -194,7 +194,11 @@ const UNSCORED_CELL = 'border-l border-dashed bg-muted/40 px-1 lg:pr-4';
 const MetricHeader = ({ metric }: { metric: MetricId }) => (
   <span className="inline-flex items-center gap-1">
     {METRICS[metric].label}
-    <InfoTooltip info={METRICS[metric].summary} className="leading-none" />
+    <InfoTooltip
+      title={METRICS[metric].label}
+      info={METRICS[metric].summary}
+      className="leading-none"
+    />
   </span>
 );
 
@@ -329,7 +333,7 @@ export const Scoreboard = ({
             className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm lg:mx-6 lg:mt-4"
           >
             <span>
-              Couldn't load the latest numbers. Each line's own pages are still up to date.
+              Couldn’t load the latest numbers. Each line’s own pages are still up to date.
             </span>
             <Button variant="outline" size="sm" onClick={onRetry}>
               Try again

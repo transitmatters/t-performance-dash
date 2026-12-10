@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import classNames from 'classnames';
+import { DATE_FORMAT, PRETTY_DATE_FORMAT } from '../../../constants/dates';
 import { Calendar } from '../../ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
 import { lineColorVar, needsDarkTextOn } from '../../../styles/general';
@@ -11,6 +12,8 @@ interface DateFieldProps {
   /** YYYY-MM-DD, matching the query-string format everywhere else in the date state. */
   value: string | undefined;
   onChange: (date: string) => void;
+  /** Which date this is, for its accessible name: "Start date, Dec 10, 2026". */
+  label: string;
   minDate?: string;
   maxDate?: string;
   line?: Line;
@@ -22,6 +25,7 @@ interface DateFieldProps {
 export const DateField = ({
   value,
   onChange,
+  label,
   minDate,
   maxDate,
   line,
@@ -37,12 +41,17 @@ export const DateField = ({
   const disabledMatchers = [...(min ? [{ before: min }] : []), ...(max ? [{ after: max }] : [])];
   const colorKey = useLineColorKey(line);
   const needsDarkText = needsDarkTextOn(colorKey);
+  const shown = selected ? dayjs(selected).format(PRETTY_DATE_FORMAT) : placeholder;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={classNames('cursor-pointer text-center', className)}>
-          {selected ? dayjs(selected).format('MMM D, YYYY') : placeholder}
+        <button
+          type="button"
+          aria-label={`${label}, ${shown}`}
+          className={classNames('cursor-pointer text-center tabular-nums', className)}
+        >
+          {shown}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -65,7 +74,7 @@ export const DateField = ({
           disabled={disabledMatchers}
           onSelect={(date) => {
             if (!date) return;
-            onChange(dayjs(date).format('YYYY-MM-DD'));
+            onChange(dayjs(date).format(DATE_FORMAT));
             setOpen(false);
           }}
         />

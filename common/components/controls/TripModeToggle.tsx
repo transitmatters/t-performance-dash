@@ -7,7 +7,7 @@ import { usePageRoute, useGenerateHref, useHandleConfigStore } from '../../utils
 /** Labelled for where they sit — beside the date control, which is what they change. */
 const MODE_LABELS: Record<string, string> = {
   singleTrips: 'Single day',
-  multiTrips: 'Date range',
+  multiTrips: 'Multi-day',
 };
 
 /**

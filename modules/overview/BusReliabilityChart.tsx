@@ -79,12 +79,12 @@ const ReliabilityNote = ({ busRoute }: { busRoute: BusRoute }) => {
   const subset = frequentSubset(busRoute);
   return (
     <>
-      A headway is the time between one bus and the next at a mid-route timepoint. It&apos;s within
-      75–125% when it&apos;s close to the scheduled headway, and bunched when it&apos;s half the
-      scheduled headway or less. Each share is of all the route&apos;s headways at those timepoints.
-      We show this for frequent routes only, where riders turn up without checking a schedule
-      {subset ? `, so this counts Route ${subset} only` : ''}. The Pokey/Schleppie Awards measure
-      bunching their own way, so their rankings can differ.
+      A headway is the time between one bus and the next at a mid-route timepoint. It’s on time when
+      it’s within 25% of the scheduled headway, and bunched when it’s half the scheduled headway or
+      less. Each share is of all the route’s headways at those timepoints. We show this for frequent
+      routes only, where riders turn up without checking a schedule
+      {subset ? `, so this counts Route ${subset} only` : ''}. TransitMatters’ Pokey and Schleppie
+      bus awards measure bunching their own way, so their rankings can differ.
     </>
   );
 };

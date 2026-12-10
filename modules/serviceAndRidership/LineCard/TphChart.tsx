@@ -29,7 +29,7 @@ export const TphChart = (props: Props) => {
       labels: hourLabels,
       datasets: [
         {
-          label: 'Pre-COVID trips per hour',
+          label: 'Trips per hour before COVID',
           data: baselineTph,
           stepped: true,
           borderColor: color,
@@ -39,7 +39,7 @@ export const TphChart = (props: Props) => {
           pointRadius: 0,
         },
         {
-          label: 'Current trips per hour',
+          label: 'Trips per hour now',
           data: currentTph,
           stepped: true,
           borderWidth: 2,

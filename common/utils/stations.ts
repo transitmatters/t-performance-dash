@@ -265,8 +265,8 @@ export const getLocationDetails = (
 ): Location => {
   if (to === undefined || from === undefined) {
     return {
-      to: to?.stop_name || 'Loading...',
-      from: from?.stop_name || 'Loading...',
+      to: to?.stop_name || 'Loading…',
+      from: from?.stop_name || 'Loading…',
       direction: 'southbound',
     };
   }

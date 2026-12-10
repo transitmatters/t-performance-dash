@@ -23,7 +23,9 @@ export const BusSpeedSegmentLeaderboard = ({
             className="flex w-full items-center justify-between gap-4 py-2 text-left text-sm hover:bg-stone-50"
           >
             <span className="flex items-start gap-3">
-              <span className="w-5 shrink-0 text-right text-stone-400">{index + 1}</span>
+              <span className="w-5 shrink-0 text-right text-stone-400 tabular-nums">
+                {index + 1}
+              </span>
               <span className="flex flex-col">
                 <span>
                   <span className="font-semibold text-stone-900">
@@ -37,7 +39,7 @@ export const BusSpeedSegmentLeaderboard = ({
                 <span className="text-stone-600">
                   {entry.from_stop_name} → {entry.to_stop_name}
                 </span>
-                <span className="text-xs text-stone-400">
+                <span className="text-xs text-stone-400 tabular-nums">
                   Median of {entry.n_traversals} trips
                   {entry.n_interpolated > 0 &&
                     `, ${entry.n_interpolated} with an interpolated stop time`}
@@ -45,9 +47,11 @@ export const BusSpeedSegmentLeaderboard = ({
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end">
-              <span className="font-semibold text-stone-900">{formatSegmentSpeed(entry)}</span>
+              <span className="figure text-stone-900">{formatSegmentSpeed(entry)}</span>
               {segmentDistanceAndTime(entry) && (
-                <span className="text-xs text-stone-500">{segmentDistanceAndTime(entry)}</span>
+                <span className="text-xs text-stone-500 tabular-nums">
+                  {segmentDistanceAndTime(entry)}
+                </span>
               )}
             </span>
           </button>

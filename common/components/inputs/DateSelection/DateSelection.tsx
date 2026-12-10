@@ -37,10 +37,13 @@ export const DateSelection = ({ type }: DateSelectionProps) => {
     if (selectedPreset?.input) updateQueryParams(selectedPreset.input, false);
   };
 
+  const presetName = (datePreset !== 'custom' && presets[datePreset]?.name) || 'Custom';
+
   return (
     <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:items-center">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
+          aria-label={`${range ? 'Date range' : 'Date'}: ${presetName}`}
           className={classNames(
             'flex h-10 w-full items-center justify-between gap-x-2 rounded-md px-3 text-sm whitespace-nowrap focus-visible:ring-offset-1 md:h-8 md:w-auto',
             CONTROL_SURFACE,
@@ -53,8 +56,8 @@ export const DateSelection = ({ type }: DateSelectionProps) => {
               className="size-3.5 shrink-0 text-stone-500 dark:text-stone-400"
               aria-hidden
             />
-            <span className="truncate font-medium">
-              {(datePreset !== 'custom' && presets[datePreset]?.name) || 'Custom'}
+            <span className="truncate font-medium" title={presetName}>
+              {presetName}
             </span>
           </span>
           <FontAwesomeIcon

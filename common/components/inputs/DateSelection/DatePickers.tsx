@@ -57,6 +57,7 @@ export const DatePickers = ({ type }: DatePickerProps) => {
       )}
     >
       <DateField
+        label={range ? 'Start date' : 'Date'}
         value={range ? startDate : date}
         minDate={minDate}
         maxDate={maxDate}
@@ -69,9 +70,11 @@ export const DatePickers = ({ type }: DatePickerProps) => {
           <FontAwesomeIcon
             icon={faArrowRight}
             className="size-3 shrink-0 text-stone-500 dark:text-stone-400"
-            aria-label="to"
+            aria-hidden
           />
+          <span className="sr-only">to</span>
           <DateField
+            label="End date"
             value={endDate}
             minDate={minDate}
             maxDate={maxDate}

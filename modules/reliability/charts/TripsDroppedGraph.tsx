@@ -72,7 +72,7 @@ export const TripsDroppedGraph = ({
         rows: [
           { label: `${noun[0].toUpperCase()}${noun.slice(1)} ${verb}`, value: counts },
           ...(period.waived != null
-            ? [{ label: 'With an MBTA waiver', value: period.waived.toLocaleString() }]
+            ? [{ label: 'Excused by the MBTA (a waiver)', value: period.waived.toLocaleString() }]
             : []),
         ],
       };

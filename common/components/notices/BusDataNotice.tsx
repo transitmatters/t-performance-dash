@@ -11,7 +11,7 @@ export const BusDataNotice = () => {
 
   return (
     <p>
-      Bus data isn&apos;t guaranteed to be complete for any stop or date, which may affect headway
+      Bus data isn’t guaranteed to be complete for any stop or date, which may affect headway
       figures in particular.
     </p>
   );

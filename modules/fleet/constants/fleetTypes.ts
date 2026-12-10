@@ -31,7 +31,7 @@ export const FLEET_TYPES: Partial<Record<Line, FleetType[]>> = {
   ],
   'line-bus': [
     { key: 'diesel', label: 'Diesel' },
-    { key: 'cng', label: 'CNG' },
+    { key: 'cng', label: 'Natural gas (CNG)' },
     { key: 'hybrid', label: 'Hybrid' },
     { key: 'battery', label: 'Battery-electric' },
   ],
@@ -62,8 +62,8 @@ export interface FleetModeMetrics {
 const RAIL_METRICS: FleetModeMetrics = {
   share: {
     field: 'pct_new_trips',
-    title: '% of trips run by new trains',
-    axisLabel: 'Trips run by new trains',
+    title: 'Trips by new trains (%)',
+    axisLabel: 'Trips by new trains',
     datasetName: 'fleet-pct-new-trains',
     tooltipSuffix: 'new trains',
     fixedScale: true,
@@ -84,8 +84,8 @@ export const getFleetModeMetrics = (line: Line | undefined): FleetModeMetrics =>
       return {
         share: {
           field: 'pct_battery_trips',
-          title: '% of trips run by battery-electric buses',
-          axisLabel: 'Trips run by battery-electric buses',
+          title: 'Trips by battery-electric buses (%)',
+          axisLabel: 'Trips by battery-electric buses',
           datasetName: 'fleet-pct-battery-trips',
           tooltipSuffix: 'battery-electric',
           fixedScale: false,

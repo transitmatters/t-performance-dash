@@ -29,9 +29,9 @@ import { hasRidershipData } from './useSubwayScorecardRows';
 const ReliabilityNote = ({ isGreen }: { isGreen: boolean }) => (
   <>
     A headway is the time between one train leaving a station and the next, at every station but the
-    terminals. It&apos;s within 75–125% when it&apos;s close to the scheduled headway, and bunched
-    when it&apos;s half the scheduled headway or less. Each share is of all the line&apos;s
-    headways, in both directions.
+    terminals. It’s on time when it’s within 25% of the scheduled headway, and bunched when it’s
+    half the scheduled headway or less. Each share is of all the line’s headways, in both
+    directions.
     {isGreen && ' Where branches share track, trains from every branch count together.'}
   </>
 );

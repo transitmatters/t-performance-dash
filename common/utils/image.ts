@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import type { Location } from '../types/charts';
 import { LINE_COLORS, LINE_COLORS_ON_DARK } from '../constants/colors';
-import { SMALL_DATE_FORMAT } from '../constants/dates';
+import { PRETTY_DATE_FORMAT } from '../constants/dates';
 import { useThemeStore } from '../state/themeStore';
 import { hasKey } from './hasKey';
 
@@ -50,9 +50,9 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number):
 }
 
 function formatDateForImage(startDate: string, endDate?: string): string {
-  const start = dayjs(startDate).format(SMALL_DATE_FORMAT);
+  const start = dayjs(startDate).format(PRETTY_DATE_FORMAT);
   if (endDate) {
-    return `${start} — ${dayjs(endDate).format(SMALL_DATE_FORMAT)}`;
+    return `${start} – ${dayjs(endDate).format(PRETTY_DATE_FORMAT)}`;
   }
   return start;
 }
@@ -72,13 +72,13 @@ export interface ChartImageOptions {
 
 /**
  * Export a chart's canvas (a Chart.js chart's, or one svgToCanvas drew) as a PNG image with a
- * header matching the on-screen WidgetTitle layout and a URL footer.
+ * header matching the on-screen WidgetTitle layout and a URL footer. False if it couldn't draw one.
  */
 export function downloadChartAsImage(
   canvas: HTMLCanvasElement,
   options: ChartImageOptions,
   filename: string
-) {
+): boolean {
   const {
     title,
     subtitle,
@@ -112,7 +112,7 @@ export function downloadChartAsImage(
   offscreen.height = headerHeight + height + footerHeight;
 
   const ctx = offscreen.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return false;
 
   const theme = getImageTheme();
 
@@ -252,4 +252,5 @@ export function downloadChartAsImage(
   link.download = filename;
   link.href = offscreen.toDataURL('image/png');
   link.click();
+  return true;
 }

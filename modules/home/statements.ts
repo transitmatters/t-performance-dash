@@ -55,12 +55,16 @@ const isMeasured = (cell?: Pick<Cell, 'status'>) =>
 const rowConfig = (id: string) => ROWS.find((row) => row.id === id);
 const labelOf = (id: string) => rowConfig(id)?.label ?? id;
 
-/** "1.3 minutes", "24 minutes" or "2 hours". */
+/** Joins a headline's number and unit, or a line's name, so a break can't split them. */
+const NBSP = '\u00a0';
+const unbroken = (text: string) => text.replaceAll(' ', NBSP);
+
+/** "1.3 minutes", "24 minutes" or "2 hours", held together for a headline. */
 const formatMinutes = (minutes: number) => {
-  if (minutes >= 90) return `${Math.round(minutes / 6) / 10} hours`;
+  if (minutes >= 90) return `${Math.round(minutes / 6) / 10}${NBSP}hours`;
   return minutes < 10
-    ? `${Math.round(minutes * 10) / 10} minutes`
-    : `${Math.round(minutes)} minutes`;
+    ? `${Math.round(minutes * 10) / 10}${NBSP}minutes`
+    : `${Math.round(minutes)}${NBSP}minutes`;
 };
 
 const reader = (data: HomeData) => {
@@ -154,8 +158,8 @@ function delays({ cell, mark, link }: Reader): Statement | undefined {
       high === 0
         ? 'No subway line has had a delay alert in the last four weeks.'
         : low === high
-          ? `Each subway line spends about ${low} minutes a day under a delay alert.`
-          : `Each subway line spends ${low} to ${high} minutes a day under a delay alert.`,
+          ? `Each subway line spends about ${low}${NBSP}minutes a day under a delay alert.`
+          : `Each subway line spends ${low} to ${high}${NBSP}minutes a day under a delay alert.`,
     viz: {
       kind: 'bars',
       unit: 'min',
@@ -197,7 +201,7 @@ function service({ cell, mark, link }: Reader): Statement | undefined {
     },
     // A line's best only counts weeks at least 3 years old (data-ingestion's LOOKBACK_YEARS), so a
     // line that has added trips since, like the Orange Line in 2025, runs well over 100% of it.
-    note: "Best means a line's busiest stretch at least 3 years ago, so one that has added trips since can pass 100%.",
+    note: 'Best means a line’s busiest stretch at least 3 years ago, so one that has added trips since can pass 100%.',
     link: link(furthest.id, 'service', 'scheduled service'),
   };
 }
@@ -244,7 +248,7 @@ function dropped({ cell, mark }: Reader): Statement | undefined {
     id: 'dropped',
     head:
       `Buses drop ${now} of scheduled trips${since}.` +
-      (cr ? ` Commuter Rail cancels ${formatShare(cr.value)}.` : '') +
+      (cr ? ` ${unbroken(labelOf('commuter-rail'))} cancels ${formatShare(cr.value)}.` : '') +
       subwayDroppedSentence(subwayShares),
     viz: {
       kind: 'shares',
@@ -314,18 +318,18 @@ function speed({ cell, hero, mark, link }: Reader): Statement | undefined {
       marks: lines.map((l, i) => mark(l.id, scores[i])),
       rule: { value: 1, label: 'Best' },
     },
-    note: "Best means a line's fastest stretch at least 3 years ago, end to end including stops.",
+    note: 'Best means a line’s fastest stretch at least 3 years ago, end to end including stops.',
     link: link(slowest.id, 'speed', 'speed'),
   };
 }
 
-/** Rows with ridership, in scoreboard order. Frequent Bus is part of All Buses, so it's left out. */
+/** Rows with ridership, in scoreboard order. Frequent buses are part of all buses, so it's left out. */
 const RIDERSHIP_ROWS = [...SUBWAY, 'commuter-rail', 'all-bus', 'ferry'];
 
 /** How a sentence names a row after "on": "the Red Line", "Commuter Rail", "buses". */
 const onLabel = (id: string) =>
-  ({ 'all-bus': 'buses', 'frequent-bus': 'Frequent Bus routes', ferry: 'ferries' })[id] ??
-  (labelOf(id).endsWith('Line') ? `the ${labelOf(id)}` : labelOf(id));
+  ({ 'all-bus': 'buses', 'frequent-bus': 'frequent bus routes', ferry: 'ferries' })[id] ??
+  (labelOf(id).endsWith('Line') ? `the ${unbroken(labelOf(id))}` : unbroken(labelOf(id)));
 
 function ridership({ cell, mark }: Reader): Statement | undefined {
   const lines = RIDERSHIP_ROWS.flatMap((id) => {
@@ -345,7 +349,7 @@ function ridership({ cell, mark }: Reader): Statement | undefined {
           ? 'No line carries more riders than a year ago.'
           : `${up} of ${lines.length} lines carry more riders than a year ago.`,
     viz: { kind: 'changes', marks: lines.map((l) => mark(l.id, l.value)) },
-    note: "Each line's latest 4 weeks of counts against the same weeks a year earlier. Modes publish on different schedules, so the weeks differ.",
+    note: 'Each line’s latest 4 weeks of counts against the same weeks a year earlier. Modes publish on different schedules, so the weeks differ.',
     link: { href: '/system/ridership', label: 'Ridership across the system' },
   };
 }

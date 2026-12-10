@@ -22,7 +22,7 @@ import { GreenLineSlowZoneNotice } from '../../common/components/notices/GreenLi
 import { SlowZonesSegmentsWrapper } from './SlowZonesSegmentsWrapper';
 import { TotalSlowTimeWrapper } from './TotalSlowTimeWrapper';
 import { SlowZonesMap } from './map';
-import { DIRECTION_OPTIONS, DirectionObject } from './constants/constants';
+import { DIRECTION_OPTIONS } from './constants/constants';
 import { getSlowZoneStats, slowTimeBadge, zonesBadge } from './utils';
 
 dayjs.extend(utc);
@@ -129,7 +129,7 @@ export function SlowZonesDetails() {
         </Widget>
         <Widget
           title="Slow zone timeline"
-          subtitle={`${DirectionObject[direction]} time over baseline`}
+          subtitle="Time over baseline, by segment"
           action={directionControl}
           ready={[allSlow]}
         >

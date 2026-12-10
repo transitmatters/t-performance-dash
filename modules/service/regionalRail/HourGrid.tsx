@@ -109,7 +109,7 @@ export const HourGridLegend = ({ children }: { children?: ReactNode }) => (
         <span
           key={level}
           className={cn(
-            'flex h-5 min-w-6 items-center justify-center rounded-[3px] px-1 text-xs font-medium',
+            'flex h-5 min-w-6 items-center justify-center rounded-[3px] px-1 text-xs font-medium tabular-nums',
             LEVEL_CLASS[level]
           )}
         >

@@ -135,7 +135,7 @@ export const BusSpeedLegend = ({
         >
           <FontAwesomeIcon icon={faCircleInfo} className="size-3.5" aria-hidden />
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 text-xs text-muted-foreground">
+        <PopoverContent align="end" className="w-80 text-[13px] text-muted-foreground">
           <p>
             {isDelay
               ? `How long the median trip took between stops, against the same stretch in light traffic: trips ${FREE_FLOW_HOURS}. Counts any hold-up between stops, from traffic and signals alike, but not time spent at stops.`

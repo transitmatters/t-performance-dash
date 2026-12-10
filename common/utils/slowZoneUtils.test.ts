@@ -168,12 +168,12 @@ describe('getStationPairName', () => {
 
   it('drops the branch suffix from short names', () => {
     expect(getStationPairName(andrew, ashmontJfk, true)).not.toContain('(');
-    expect(getStationPairName(braintreeJfk, braintree, true)).toMatch(/^JFK-/);
+    expect(getStationPairName(braintreeJfk, braintree, true)).toMatch(/^JFK–/);
   });
 
   it('keeps full stop names when not short', () => {
     expect(getStationPairName(andrew, braintreeJfk)).toBe(
-      `${andrew.stop_name}-${braintreeJfk.stop_name}`
+      `${andrew.stop_name}–${braintreeJfk.stop_name}`
     );
   });
 });

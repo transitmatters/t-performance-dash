@@ -12,6 +12,6 @@ export const EmbedButton = ({ getSnippet }: EmbedButtonProps) => (
     label="Embed"
     icon={faCode}
     ariaLabel="Copy embed code for this chart"
-    failedMessage="Could not copy the embed code"
+    failedMessage="Couldn’t copy the embed code"
   />
 );

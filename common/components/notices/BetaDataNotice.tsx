@@ -13,9 +13,9 @@ const Collection = () => (
       rel="noopener noreferrer"
       target="_blank"
     >
-      MBTA&apos;s V3 API
+      MBTA’s V3 API
     </Link>
-    . It isn&apos;t cleaned or filtered before display, so we may occasionally miss trips or stops.
+    . It isn’t cleaned or filtered before display, so we may occasionally miss trips or stops.
     Confirm anything you see here against official MBTA sources when possible. See our{' '}
     <Link href="https://github.com/transitmatters/gobble" rel="noopener noreferrer" target="_blank">
       GitHub repository
@@ -42,7 +42,7 @@ export const BetaDataNotice = () => {
         </p>
         <p>
           Benchmarks start on October 4, 2026, when we began comparing each train to its own
-          schedule. Before then they were often another train&apos;s, so we don&apos;t show them.
+          schedule. Before then they were often another train’s, so we don’t show them.
         </p>
       </>
     );
@@ -54,7 +54,7 @@ export const BetaDataNotice = () => {
         <p className="font-medium text-foreground">How ferry data is collected</p>
         <p>
           Through {dayjs(FERRY_ARCHIVE_MAX_DATE).format(PRETTY_DATE_FORMAT)}, ferry data comes from
-          the MBTA&apos;s official archive. After that, <Collection />
+          the MBTA’s official archive. After that, <Collection />
         </p>
       </>
     );

@@ -44,8 +44,8 @@ export const TheRideReliability = ({
       <Widget
         title={
           <TitleWithInfo
-            title="% of completed trips on time"
-            info="Completed trips that picked up on time, out of every completed trip. The MBTA's own figure, shown from January 2026, also counts rider no-shows as on time and missed trips as late."
+            title="Completed trips on time"
+            info="Completed trips that picked up on time, out of every completed trip. The MBTA’s own figure, shown from January 2026, also counts rider no-shows as on time and missed trips as late."
           />
         }
         ready={ready}
@@ -61,7 +61,7 @@ export const TheRideReliability = ({
             ...(hasNoShows
               ? [
                   {
-                    label: 'MBTA OTP (no-shows count as on time)',
+                    label: 'MBTA on-time rate (no-shows count as on time)',
                     data: toPoints(data, mbtaOtp),
                   },
                 ]

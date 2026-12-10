@@ -7,10 +7,7 @@ export const LabeledControl = ({ label, children }: { label: string; children: R
     aria-label={label}
     className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-2"
   >
-    <span
-      aria-hidden
-      className="text-xs font-semibold tracking-wide text-stone-600 uppercase dark:text-stone-400"
-    >
+    <span aria-hidden className="overline-label">
       {label}
     </span>
     <div className="md:shrink-0">{children}</div>

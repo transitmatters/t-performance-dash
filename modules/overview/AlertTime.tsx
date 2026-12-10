@@ -23,9 +23,9 @@ export const getDateString = (times: AlertTime[]) => {
   }
 
   if (!end.isAfter(start, 'day')) return start.format('MMM D');
-  if (start.isSame(end, 'month')) return `${start.format('MMM D')} - ${end.format('D')}`;
-  if (start.isSame(end, 'year')) return `${start.format('MMM D')} - ${end.format('MMM D')}`;
-  return `${start.format('MMM D, YYYY')} - ${end.format('MMM D, YYYY')}`;
+  if (start.isSame(end, 'month')) return `${start.format('MMM D')}–${end.format('D')}`;
+  if (start.isSame(end, 'year')) return `${start.format('MMM D')} – ${end.format('MMM D')}`;
+  return `${start.format('MMM D, YYYY')} – ${end.format('MMM D, YYYY')}`;
 };
 
 export const UpcomingTime = ({ times }: TimeProps) => {

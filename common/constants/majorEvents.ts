@@ -55,7 +55,7 @@ export const MAJOR_EVENTS: MajorEvent[] = [
     source: 'https://www.wbur.org/news/2022/09/19/mbta-orange-line-reopen-on-time',
   },
   {
-    label: "Closed north of Gov't Center",
+    label: 'Closed north of Gov’t Center',
     start: '2022-08-22',
     end: '2022-09-18',
     lines: ['line-green'],

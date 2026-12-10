@@ -88,12 +88,12 @@ export const maximumShareLabel = (
   window: BaselineWindow | undefined
 ) => {
   if (seasonalPeak?.holiday)
-    return `Of the maximum for ${seasonalPeak.holiday} ${seasonalPeak.year}`;
-  if (seasonalPeak) return `Of this week's maximum in ${seasonalPeak.year}`;
+    return `Share of best for ${seasonalPeak.holiday} ${seasonalPeak.year}`;
+  if (seasonalPeak) return `Share of this week’s best, in ${seasonalPeak.year}`;
   if (window && dayjs(window.start).year() === dayjs(window.end).year()) {
-    return `Of the ${dayjs(window.end).year()} maximum`;
+    return `Share of best, in ${dayjs(window.end).year()}`;
   }
-  return 'Of historical maximum';
+  return 'Share of best';
 };
 
 /**
@@ -101,7 +101,7 @@ export const maximumShareLabel = (
  * enough for a phone; the hover card gives the exact weeks.
  */
 export const flatMaximumLegend = (peak: number, window: BaselineWindow | undefined) =>
-  `Historical maximum (${riders(peak)}${window ? ` in ${baselineWindowYears(window)}` : ''})`;
+  `Best (${riders(peak)}${window ? ` in ${baselineWindowYears(window)}` : ''})`;
 
 /**
  * The hover card's row for the maximum a week is measured against: when it was, and how many. The
@@ -116,7 +116,7 @@ export const maximumRow = (
     ? seasonalPeakWhen(seasonalPeak)
     : window
       ? `Average of ${baselineWindowSpan(window)}`
-      : 'Maximum',
+      : 'Best',
   value: riders(seasonalPeak?.value ?? flatPeak),
 });
 

@@ -33,7 +33,7 @@ export const AppSidebar = ({ ...props }: ComponentProps<typeof Sidebar>) => {
         >
           <img
             src="/TMLogo.svg"
-            alt="TransitMatters"
+            alt="TransitMatters Data Dashboard home"
             width={3189}
             height={299}
             fetchPriority="high"

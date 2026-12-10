@@ -32,7 +32,12 @@ export const NavLayout = ({ children }: NavLayoutProps) => {
         <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-sidebar px-2 text-sidebar-foreground md:hidden">
           <SidebarTrigger />
           <Link href="/" className="flex items-center">
-            <img src="/TMLogo.svg" alt="TransitMatters" width={208} height={19.5} />
+            <img
+              src="/TMLogo.svg"
+              alt="TransitMatters Data Dashboard home"
+              width={208}
+              height={19.5}
+            />
           </Link>
           <HeaderCommandTrigger />
         </header>

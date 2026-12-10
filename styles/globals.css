@@ -52,10 +52,55 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Subpixel smoothing renders white text on the line bands and the charcoal sidebar too heavy. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   html {
     @apply font-sans;
   }
+  /* In the base layer, so a link styled as a button (or given any color class) keeps that color. */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  [role='heading'] {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd,
+  blockquote,
+  figcaption {
+    text-wrap: pretty;
+  }
+  /* Numbers in rows and floating readouts are compared as the reader scans, so their digits share a width. */
+  table,
+  [data-slot='popover-content'],
+  [data-slot='tooltip-content'] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The figure role (DESIGN.md): every metric value. */
+@utility figure {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small uppercase labels above a value or a control group. Not plain `overline`: Tailwind's built-in
+   `overline` (text-decoration-line) would merge into it and rule a line over the text. */
+@utility overline-label {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
 }
 
 :root {
@@ -246,11 +291,6 @@ body {
   padding: 0;
   margin: 0;
   font-family: var(--font-sans);
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
 }
 
 * {

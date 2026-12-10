@@ -131,7 +131,7 @@ export function BusSpeedDetails() {
                 onVisibleChange={setVisible}
               />
               {startsBeforeData && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   Bus speed data starts on {dayjs(BUS_SPEED_DATA_START).format('MMMM D, YYYY')}.
                 </p>
               )}

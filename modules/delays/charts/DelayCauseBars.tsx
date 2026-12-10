@@ -6,6 +6,7 @@ import { useLinePage } from '../../../common/hooks/usePageParams';
 import { useChartTheme } from '../../../common/utils/chartTheme';
 import { formatShare } from '../../../common/utils/percent';
 import { watermarkSize } from '../../../common/constants/charts';
+import { LABEL_FONT_SIZE } from '../../../common/constants/typography';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
@@ -28,7 +29,6 @@ interface DelayCauseBarsProps {
 }
 
 const ROW_HEIGHT = 36;
-const LABEL_FONT_SIZE = 12;
 const LABEL_OFFSET = 6;
 
 let measureContext: CanvasRenderingContext2D | null = null;
@@ -74,18 +74,18 @@ export const DelayCauseBars = ({
       title: label,
       hero: {
         value: formatDelay(total),
-        caption: isActual ? 'Alerts were up' : 'Time delayed',
+        caption: isActual ? 'Time under a delay alert' : 'MBTA’s estimated delay',
         color,
       },
       rows: [
-        ...(isActual ? [{ label: "MBTA's estimate", value: formatDelay(announced) }] : []),
+        ...(isActual ? [{ label: 'MBTA’s estimated delay', value: formatDelay(announced) }] : []),
         { label: 'Share of all delay time', value: formatShare(share) },
       ],
       notes: onFocus
         ? [
             key === focus
-              ? 'Click to clear the highlight'
-              : 'Click to highlight it in the chart above',
+              ? 'Select to clear the highlight'
+              : 'Select to highlight it in the chart above',
           ]
         : [],
     };

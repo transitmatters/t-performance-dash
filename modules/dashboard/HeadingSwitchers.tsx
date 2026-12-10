@@ -31,7 +31,11 @@ export const HeadingSwitchers = ({ className, pillClassName, compact }: HeadingS
       ) : showRouteSelector ? (
         <RouteSelector className={classNames(className, pillClassName)} />
       ) : (
-        routeName && <span className={className}>{routeName}</span>
+        routeName && (
+          <span className={classNames('min-w-0 truncate', className)} title={routeName}>
+            {routeName}
+          </span>
+        )
       )}
     </>
   );

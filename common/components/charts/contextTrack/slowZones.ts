@@ -76,7 +76,7 @@ export const slowZoneCard = (
     })),
     notes: [
       ...(hidden > 0 ? [`And ${hidden} more`] : []),
-      pinned ? 'Click to remove the shading' : 'Click to shade slow zones on the chart',
+      pinned ? 'Select to remove the shading' : 'Select to shade slow zones on the chart',
     ],
   };
 };

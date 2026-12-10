@@ -61,7 +61,7 @@ export const ComparisonTable = ({ today, regionalRail }: ComparisonTableProps) =
       <thead>
         <tr className="text-xs text-muted-foreground">
           <td className="w-28 pb-2 sm:w-40" />
-          <ColumnHeader dot={DOT_CLASS.today}>Today&apos;s Commuter Rail</ColumnHeader>
+          <ColumnHeader dot={DOT_CLASS.today}>Today’s Commuter Rail</ColumnHeader>
           <ColumnHeader dot={DOT_CLASS.regionalRail}>Regional Rail</ColumnHeader>
         </tr>
       </thead>

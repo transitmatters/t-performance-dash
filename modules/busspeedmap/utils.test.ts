@@ -807,7 +807,7 @@ describe('headway rankings', () => {
     const ranked = rankLeaderboard(grouped(), RELIABILITY);
 
     expect(ranked.map((row) => row.route)).toEqual(['39', '28', '1']);
-    expect(RELIABILITY.format(ranked[2].value)).toBe('80% within 75–125%');
+    expect(RELIABILITY.format(ranked[2].value)).toBe('80% on time');
   });
 
   it('still ranks every route by speed', () => {
@@ -1011,7 +1011,7 @@ describe('directionAndDaysLabel', () => {
       'Outbound · Weekdays'
     );
     expect(directionAndDaysLabel('2026-11-04', 'monthly', 'weekend_or_holiday', 'inbound')).toBe(
-      'Inbound · Weekends & holidays'
+      'Inbound · Weekends and holidays'
     );
   });
 

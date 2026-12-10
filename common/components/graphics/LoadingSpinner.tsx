@@ -33,7 +33,7 @@ export const LoadingSpinner = ({ isWidget, line }: LoadingSpinnerProps) => {
           fill="currentFill"
         />
       </svg>
-      <span className="sr-only">Loading...</span>
+      <span className="sr-only">Loading…</span>
     </div>
   );
 };

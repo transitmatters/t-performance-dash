@@ -7,7 +7,7 @@ import { StatementViz } from './StatementViz';
 
 const StatementText = ({ statement, lead }: { statement: Statement; lead: boolean }) => (
   <div className="flex flex-col gap-3">
-    <h3 className={cn('font-bold tracking-tight text-balance', lead ? 'text-2xl' : 'text-xl')}>
+    <h3 className={cn('font-bold text-balance', lead ? 'text-2xl' : 'text-xl')}>
       {statement.head}
     </h3>
     <Link
@@ -40,7 +40,7 @@ export const SystemStatements = ({
   if (state === 'ready' && statements.length === 0) return null;
   return (
     <section id="system" aria-labelledby="system-heading" className="scroll-mt-6 pt-4">
-      <h2 id="system-heading" className="mb-2 text-2xl font-bold tracking-tight">
+      <h2 id="system-heading" className="mb-2 text-2xl font-bold">
         Across the system
       </h2>
       <div className="grid gap-x-12 md:grid-cols-2" aria-busy={state === 'loading'}>
