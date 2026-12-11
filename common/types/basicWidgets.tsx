@@ -1,7 +1,8 @@
-import React from 'react';
+import type { ReactNode } from 'react';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { getFormattedTimeValue, getTimeUnit } from '../utils/time';
+import { percentText } from '../utils/percent';
 import { WidgetText } from '../components/widgets/internal/WidgetText';
 import { UnitText } from '../components/widgets/internal/UnitText';
 
@@ -13,7 +14,7 @@ export interface WidgetValueInterface {
   readonly percentChange?: number;
 
   getUnits: () => string;
-  getFormattedValue: (isLarge?: boolean) => React.ReactNode;
+  getFormattedValue: (isLarge?: boolean) => ReactNode;
   getFormattedDelta: () => string;
   getFormattedPercentChange: () => string;
 }
@@ -23,7 +24,7 @@ class BaseWidgetValue {
   delta?: number | undefined;
   percentChange?: number | undefined;
 
-  constructor(value: number | undefined, delta?: number | undefined) {
+  constructor(value: number | undefined, delta?: number) {
     this.value = value;
     this.delta = delta;
     this.percentChange =
@@ -33,45 +34,22 @@ class BaseWidgetValue {
   }
 
   getFormattedPercentChange() {
-    if (typeof this.percentChange === 'undefined') return '...';
-    const sign = this.percentChange >= 0 ? '+' : '';
-    return `${sign}${Math.floor(this.percentChange)}%`;
+    if (typeof this.percentChange === 'undefined') return '…';
+    const rounded = Math.round(this.percentChange);
+    return `${rounded > 0 ? '+' : ''}${rounded}%`;
   }
 }
 
 export class DeltaTimeWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
-    if (this.delta === undefined) return '...';
+    if (this.delta === undefined) return '…';
     return getTimeUnit(this.delta);
   }
   getFormattedValue(isLarge?: boolean) {
-    if (this.delta === undefined) return '...';
+    if (this.delta === undefined) return '…';
     return getFormattedTimeValue(this.delta, isLarge);
   }
   getFormattedDelta() {
-    new Error('DeltaWidgets should use `getFormattedValue`');
-    return 'invalid';
-  }
-}
-
-export class DeltaZonesWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
-  getUnits() {
-    return 'zones';
-  }
-  getFormattedValue(isLarge?: boolean) {
-    if (this.delta === undefined) return '...';
-    return (
-      <p>
-        <WidgetText
-          isLarge={isLarge}
-          text={`${this.delta >= 0 ? '+' : '-'}${Math.abs(this.delta)}`}
-        />{' '}
-        <UnitText isLarge={isLarge} text={this.getUnits()} />
-      </p>
-    );
-  }
-  getFormattedDelta() {
-    new Error('DeltaWidgets should use `getFormattedValue`');
     return 'invalid';
   }
 }
@@ -79,22 +57,22 @@ export class DeltaZonesWidgetValue extends BaseWidgetValue implements WidgetValu
 // This will eventually include the logic of the analysis (past week, since last Weds, etc.)
 export class TimeWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
-    if (this.value === undefined) return '...';
+    if (this.value === undefined) return '…';
     return getTimeUnit(this.value);
   }
 
   getFormattedValue(isLarge?: boolean) {
-    if (this.value === undefined) return '...';
+    if (this.value === undefined) return '…';
     return getFormattedTimeValue(this.value, isLarge);
   }
 
   getFormattedDelta() {
-    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '...';
+    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '…';
     const absValue = Math.abs(this.value);
     const absDelta = Math.abs(this.delta);
     const sign = this.delta >= 0 ? '+' : '-';
     switch (true) {
-      case absValue < 100:
+      case absValue < 60:
         return `${sign}${absDelta.toFixed(0)} sec`;
       case absValue < 3600:
         return `${sign}${dayjs.duration(absDelta, 'seconds').format('m:ss')}`;
@@ -104,74 +82,34 @@ export class TimeWidgetValue extends BaseWidgetValue implements WidgetValueInter
   }
 }
 
-export class SZWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
-  getUnits() {
-    return 'zones';
-  }
-  getFormattedValue(isLarge?: boolean) {
-    if (typeof this.value === 'undefined') return '...';
-    return (
-      <p className="text-sm">
-        <WidgetText isLarge={isLarge} text={`${Math.abs(this.value).toString()}`} />{' '}
-        <UnitText isLarge={isLarge} text={this.getUnits()} />
-      </p>
-    );
-  }
-  getFormattedDelta() {
-    if (typeof this.delta === 'undefined') return '...';
-    return `${this.delta >= 0 ? '+' : '-'}${Math.abs(this.delta).toString()}`;
-  }
-}
-
 export class PercentageWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
     return '%';
   }
 
   getFormattedValue(isLarge?: boolean) {
-    if (this.value === undefined) return '...';
+    if (this.value === undefined) return '…';
     return (
       <p className="text-sm">
-        <WidgetText isLarge={isLarge} text={`${Math.round(100 * this.value).toString()}`} />
+        <WidgetText isLarge={isLarge} text={percentText(100 * this.value)} />
         <UnitText isLarge={isLarge} text={this.getUnits()} />
       </p>
     );
   }
 
   getFormattedDelta() {
-    if (this.delta === undefined) return '...';
+    if (this.delta === undefined) return '…';
     return `${this.delta >= 0 ? '+' : ''}${Math.round(100 * this.delta).toString()}%`;
-  }
-}
-
-export class TripsWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
-  getUnits() {
-    return 'Round trips';
-  }
-
-  getFormattedValue(isLarge?: boolean) {
-    if (this.value === undefined) return '...';
-    return (
-      <p>
-        <WidgetText isLarge={isLarge} text={Math.abs(this.value).toFixed(0)} />{' '}
-        <UnitText isLarge={isLarge} text={this.getUnits()} />
-      </p>
-    );
-  }
-
-  getFormattedDelta() {
-    if (this.delta === undefined) return '...';
-    return `${this.delta >= 0 ? '+' : '-'}${Math.abs(this.delta).toString()}`;
   }
 }
 
 export class MPHWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
   getUnits() {
-    return 'MPH';
+    return 'mph';
   }
 
   getFormattedValue(isLarge?: boolean) {
-    if (typeof this.value === 'undefined') return '...';
+    if (typeof this.value === 'undefined') return '…';
     return (
       <p>
         <WidgetText isLarge={isLarge} text={this.value.toFixed(1)} />{' '}
@@ -180,31 +118,26 @@ export class MPHWidgetValue extends BaseWidgetValue implements WidgetValueInterf
     );
   }
   getFormattedDelta() {
-    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '...';
+    if (typeof this.value === 'undefined' || typeof this.delta === 'undefined') return '…';
     const absDelta = Math.abs(this.delta);
     const sign = this.delta >= 0 ? '+' : '-';
     return `${sign}${absDelta.toFixed(1)}`;
   }
 }
 
-export class RidersWidgetValue extends BaseWidgetValue implements WidgetValueInterface {
-  getUnits() {
-    return 'Fare validations';
-  }
+export interface WidgetComparison {
+  delta: number;
+  label: string;
+  unit: 'time' | 'percentage';
+  /** Colors a rise green instead of red, for stats like On time where more is better. */
+  higherIsBetter?: boolean;
+}
 
-  getFormattedValue(isLarge?: boolean) {
-    if (this.value === undefined) return '...';
-    return (
-      <p>
-        <WidgetText isLarge={isLarge} text={`${(this.value / 1000).toFixed(1)}k`} />{' '}
-        <UnitText isLarge={isLarge} text={this.getUnits()} />
-      </p>
-    );
-  }
-
-  // TODO
-  getFormattedDelta() {
-    if (this.delta === undefined) return '...';
-    return `${this.delta >= 0 ? '+' : '-'}${Math.abs(this.delta).toString()}`;
-  }
+export interface MiniWidgetObject {
+  type: 'delta' | 'data';
+  widgetValue: WidgetValueInterface;
+  text: string;
+  /** How the figure is calculated, shown in a tooltip next to its label. */
+  description?: string;
+  comparison?: WidgetComparison;
 }

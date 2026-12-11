@@ -1,4 +1,4 @@
-import type { Line } from '../types/lines';
+import type { CommuterRailRoute, FerryRoute, Line } from '../types/lines';
 import type { RidershipKey } from '../types/ridership';
 
 // These are manually chosen based off the peak *monthly* scheduled service. Selecting highest value "
@@ -15,23 +15,28 @@ export const PEAK_SCHEDULED_SERVICE: { [key in Line | 'DEFAULT']: number } = {
   DEFAULT: 0,
 };
 
-export const PEAK_SPEED: { [key in Line | 'DEFAULT']: number } = {
+// The speed series in baselines.json as of 2026-11-16, used only if that file fails to load.
+// Lines missing here have no historical maximum speed.
+export const PEAK_SPEED: Partial<Record<Line, number>> = {
   'line-red': 21.2,
-  'line-orange': 19.9,
-  'line-blue': 20.6,
-  'line-green': 12.5,
-  'line-mattapan': 18.8,
-  'line-commuter-rail': 0,
-  'line-bus': 0,
-  'line-ferry': 0,
-  'line-RIDE': 0,
-  DEFAULT: 0,
+  'line-orange': 18.13,
+  'line-blue': 20.66,
+  'line-green': 12.53,
+  'line-mattapan': 18.96,
 };
 
+/**
+ * Ridership series with a hard-coded peak. Commuter Rail and ferries have none: their history is
+ * COVID-era or seasonal, which is why baselines.json holds their baselines back, and any peak
+ * taken from it misleads just as much (#1605).
+ */
+export type PeakRidershipKey = Exclude<
+  RidershipKey,
+  CommuterRailRoute | FerryRoute | 'line-commuter-rail' | 'line-ferry'
+>;
+
 // These are manually chosen based off the peak value. Need to be updated when all data is generated.
-export const PEAK_RIDERSHIP: {
-  [key in RidershipKey]: number;
-} = {
+export const PEAK_RIDERSHIP: Record<PeakRidershipKey, number> = {
   'line-red': 213703,
   'line-orange': 169578,
   'line-blue': 60129,
@@ -119,6 +124,7 @@ export const PEAK_RIDERSHIP: {
   '108': 3383,
   '109': 0,
   '110': 0,
+  '110-legacy': 3989,
   '111': 11258,
   '112': 1282,
   '114': 568,
@@ -164,37 +170,6 @@ export const PEAK_RIDERSHIP: {
   CT3171: 1800,
   SL1SL2SL3SLW: 25670,
   SL4SL5: 16817,
-  'CR-Fitchburg': 9302,
-  'CR-Franklin': 11671,
-  'CR-Greenbush': 6114,
-  'CR-Haverhill': 7112,
-  'CR-Lowell': 10925,
-  'CR-Worcester': 18637,
-  'CR-Fairmount': 2652,
-  'CR-Kingston': 6089,
-  'CR-Middleborough': 6863,
-  'CR-Needham': 6690,
-  'CR-Newburyport': 14972,
-  'CR-NewBedford': 6863, // Using same value as former Middleborough
-  'CR-Providence': 25728,
-  'line-commuter-rail': 126755,
   'line-RIDE': 34102,
-  'line-ferry': 41782,
-  'Boat-F1': 16281,
-  'Boat-F2H': 0,
-  'Boat-F4': 11861,
-  'Boat-F6': 1761,
-  'Boat-F7': 1610,
-  'Boat-F10': 0,
-  'Boat-EastBoston': 7757,
-  'Boat-Lynn': 2512,
   DEFAULT: 520580,
-};
-
-export const PEAK_COMPLETE_TRIP_TIMES = {
-  'line-red': { date: 'May 2020', value: 8374.5 },
-  'line-blue': { date: 'May 2020', value: 1860.5 },
-  'line-orange': { date: 'May 2020', value: 3776.75 },
-  'line-green': { date: 'May 2020', value: 21782 },
-  DEFAULT: { date: '', value: 1 },
 };

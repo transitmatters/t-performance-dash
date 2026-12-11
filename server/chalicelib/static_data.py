@@ -36,7 +36,8 @@ def proxy_request(path: str, query_params: dict = None):
 
     Args:
         path: The API path to request, appended to the production base URL.
-        query_params: Optional dict of query parameters to include in the request.
+        query_params: Optional query parameters to include in the request: a dict (list values become
+            repeated parameters) or a Chalice MultiDict.
 
     Returns:
         The parsed JSON response from the production API.
@@ -46,6 +47,9 @@ def proxy_request(path: str, query_params: dict = None):
     """
     url = f"{PRODUCTION_API}{path}"
     if query_params:
+        # A MultiDict's items() keeps only the last value of a repeated parameter, so expand it with getlist().
+        if hasattr(query_params, "getlist"):
+            query_params = [(key, value) for key in query_params for value in query_params.getlist(key)]
         url = f"{url}?{urlencode(query_params, doseq=True)}"
     response = requests.get(url, timeout=30)
     response.raise_for_status()
@@ -130,6 +134,36 @@ def get_ridership(query_params: dict):
     return data or []
 
 
+def get_station_ridership(query_params: dict):
+    """Get station ridership data from static cache.
+
+    Args:
+        query_params: Dict of query parameters. Recognized keys:
+            ``line_id`` (default ``"line-Red"``).
+
+    Returns:
+        A list of weekly station ridership records, or an empty list if no data is found.
+    """
+    line_id = query_params.get("line_id", "line-Red")
+    data = _load_static_json(f"station_ridership/{line_id}.json")
+    return data or []
+
+
+def get_bus_stop_ridership(query_params: dict):
+    """Get bus stop ridership data from static cache.
+
+    Args:
+        query_params: Dict of query parameters. Recognized keys:
+            ``route_id`` (default ``"1"``).
+
+    Returns:
+        The route's ridership by stop, or one with no seasons if no data is found.
+    """
+    route_id = query_params.get("route_id", "1")
+    data = _load_static_json(f"bus_stop_ridership/{route_id}.json")
+    return data or {"route_id": route_id, "seasons": [], "stop_names": {}}
+
+
 # Weather static data
 def get_weather(query_params: dict):
     """Return empty weather data in static mode.
@@ -137,6 +171,14 @@ def get_weather(query_params: dict):
     Weather annotations are advisory visuals layered over other charts; rendering
     no annotations in static mode is acceptable degradation. A real fixture can be
     added later if needed.
+    """
+    return []
+
+
+def get_shutdowns(query_params: dict):
+    """Return no shutdowns in static mode.
+
+    Shutdown bands are advisory visuals layered over other charts, like weather.
     """
     return []
 
@@ -214,6 +256,22 @@ def get_reliability(query_params: dict):
     route_id = query_params.get("route_id", "RIDE")
     agg = query_params.get("agg", "weekly")
     data = _load_static_json(f"reliability/{route_id}_{agg}.json")
+    return data or []
+
+
+def get_excess_trip_time(query_params: dict):
+    """Get excess trip time data from static cache.
+
+    Args:
+        query_params: Dict of query parameters. Recognized keys:
+            ``line`` (default ``"line-red"``) and ``agg`` (default ``"weekly"``).
+
+    Returns:
+        A list of excess trip time records, or an empty list if no data is found.
+    """
+    line = query_params.get("line", "line-red")
+    agg = query_params.get("agg", "weekly")
+    data = _load_static_json(f"excess_trip_time/{line}_{agg}.json")
     return data or []
 
 

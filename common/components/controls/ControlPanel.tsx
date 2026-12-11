@@ -1,60 +1,47 @@
-import React from 'react';
-import classNames from 'classnames';
-import { lineColorBorder } from '../../styles/general';
-import type { BusRoute, CommuterRailRoute, Line, FerryRoute } from '../../types/lines';
-import type { DateStoreSection } from '../../constants/pages';
+import { usePageControls } from '../../hooks/usePageControls';
+import { PeriodDateControl } from '../../../modules/busspeedmap/controls/PeriodDateControl';
+import { DateSelection } from '../inputs/DateSelection/DateSelection';
 import { StationSelectorWidget } from '../widgets/StationSelectorWidget';
-import { DateControl } from './DateControl';
+import { DisplayMenu } from './DisplayMenu';
+import { PageFilters } from './PageFilters';
+import { TripModeToggle } from './TripModeToggle';
 
-interface ControlPanelProps {
-  dateStoreSection: DateStoreSection;
-  busRoute: BusRoute | undefined;
-  crRoute: CommuterRailRoute | undefined;
-  line: Line | undefined;
-  ferryRoute: FerryRoute | undefined;
-}
-
-export const ControlPanel: React.FC<ControlPanelProps> = ({
-  dateStoreSection,
-  line,
-  busRoute,
-  crRoute,
-  ferryRoute,
-}) => {
-  const getControls = () => {
-    if ((dateStoreSection === 'singleTrips' || dateStoreSection === 'multiTrips') && line) {
-      return (
-        <>
-          <DateControl
-            dateStoreSection={dateStoreSection}
-            queryType={dateStoreSection === 'singleTrips' ? 'single' : 'range'}
-          />
-          <StationSelectorWidget
-            line={line}
-            busRoute={busRoute}
-            crRoute={crRoute}
-            ferryRoute={ferryRoute}
-          />
-        </>
-      );
-    }
-    if (
-      dateStoreSection === 'line' ||
-      dateStoreSection === 'overview' ||
-      dateStoreSection === 'system'
-    ) {
-      return <DateControl dateStoreSection={dateStoreSection} queryType={'range'} />;
-    }
-  };
-
+/** The stops, on the line-colored band beside the heading. Only trip pages have them. */
+export const BandControls = () => {
+  const { line, busRoute, crRoute, ferryRoute } = usePageControls();
+  if (!line) return null;
   return (
-    <div
-      className={classNames(
-        'shrink-1 flex w-full flex-col items-end justify-end gap-x-8 gap-y-2 overflow-visible p-3 pl-0 text-stone-900 lg:max-w-2xl',
-        lineColorBorder[line ?? 'DEFAULT']
-      )}
-    >
-      {getControls()}
+    <div className="flex min-w-0 flex-row flex-wrap items-center justify-end gap-2">
+      <StationSelectorWidget
+        line={line}
+        busRoute={busRoute}
+        crRoute={crRoute}
+        ferryRoute={ferryRoute}
+      />
+    </div>
+  );
+};
+
+/** When and how, on the neutral bar: dates, page-wide filters, and chart overlays. */
+export const BarControls = () => {
+  const { queryType, showTripControls, showDateControl, showPeriodDate, chartOverlays } =
+    usePageControls();
+  return (
+    <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-2 border-b border-stone-200 bg-white px-5 py-2 text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+      {showTripControls && <TripModeToggle />}
+      {showDateControl &&
+        (showPeriodDate ? <PeriodDateControl /> : <DateSelection type={queryType} />)}
+      {/* Filters and overlays wrap as one, so the menu is never left alone on a second row. */}
+      <div className="flex min-w-fit flex-1 flex-row items-center gap-x-3">
+        <div className="flex flex-row flex-wrap items-center gap-x-5 gap-y-2 empty:hidden">
+          <PageFilters />
+        </div>
+        {chartOverlays.length > 0 && (
+          <div className="ml-auto">
+            <DisplayMenu overlays={chartOverlays} />
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -1,6 +1,6 @@
-import type { AggType } from '../../modules/speed/constants/speeds';
-import type { ServiceHours, SpeedRestriction } from './dataPoints';
-import type { Line, LineRouteId } from './lines';
+import type { ApiQuery } from './apiSchemas';
+import type { ServiceHours } from './dataPoints';
+import type { Line } from './lines';
 
 export enum QueryNameKeys {
   traveltimes = 'traveltimes',
@@ -18,109 +18,37 @@ export const QUERIES: { [key in RouteType]: QueryNameOptions[] } = {
   ferry: [QueryNameKeys.traveltimes, QueryNameKeys.headways],
 };
 
-export enum SingleDayAPIParams {
-  stop = 'stop',
-  fromStop = 'from_stop',
-  toStop = 'to_stop',
-  date = 'date',
-}
-export type SingleDayAPIOptions = { [key in SingleDayAPIParams]?: string[] | string };
-export type PartialSingleDayAPIOptions = Partial<SingleDayAPIOptions>;
+export type FetchDeliveredTripMetricsOptions = Partial<ApiQuery<'/api/tripmetrics'>>;
 
-export enum AggregateAPIParams {
-  stop = 'stop',
-  fromStop = 'from_stop',
-  toStop = 'to_stop',
-  startDate = 'start_date',
-  endDate = 'end_date',
-}
+export type FetchBusTripMetricsOptions = Partial<ApiQuery<'/api/bustripmetrics'>>;
 
-export type AggregateAPIOptions = { [key in AggregateAPIParams]?: string[] | string };
-export type PartialAggregateAPIOptions = Partial<AggregateAPIOptions>;
+export type FetchCrTripMetricsOptions = Partial<ApiQuery<'/api/crtripmetrics'>>;
 
-export type FetchSpeedsOptions = {
-  agg: AggType;
-  start_date?: string;
-  end_date?: string;
-  line?: Line;
-};
+export type FetchBusSpeedLeaderboardOptions = Partial<ApiQuery<'/api/busspeedleaderboard'>>;
 
-export type FetchDeliveredTripMetricsOptions = {
-  agg: AggType;
-  start_date?: string;
-  end_date?: string;
-  line?: Line;
-};
+export type FetchAlertDelaysByLineOptions = Partial<ApiQuery<'/api/linedelays'>>;
 
-export type FetchAlertDelaysByLineOptions = {
-  start_date?: string;
-  end_date?: string;
-  line?: LineRouteId;
-  agg?: 'daily' | 'weekly';
-};
+export type FetchScheduledServiceOptions = Partial<ApiQuery<'/api/scheduledservice'>>;
 
-export enum FetchDeliveredTripMetricsParams {
-  startDate = 'start_date',
-  endDate = 'end_date',
-  agg = 'agg',
-  line = 'line',
-}
+export type FetchRidershipOptions = Partial<ApiQuery<'/api/ridership'>>;
 
-export enum FetchAlertDelaysByLineParams {
-  startDate = 'start_date',
-  endDate = 'end_date',
-  line = 'line',
-  agg = 'agg',
-}
+export type FetchReliabilityOptions = Partial<ApiQuery<'/api/reliability'>>;
 
-export enum FetchSpeedsParams {
-  startDate = 'start_date',
-  endDate = 'end_date',
-  agg = 'agg',
-  line = 'line',
-}
+export type FetchExcessTripTimeOptions = Partial<ApiQuery<'/api/excess_trip_time'>>;
 
-export type FetchScheduledServiceOptions = {
-  [key in FetchScheduledServiceParams]?: string;
-};
+export type FetchWeatherOptions = Partial<ApiQuery<'/api/weather'>>;
 
-export enum FetchScheduledServiceParams {
-  startDate = 'start_date',
-  endDate = 'end_date',
-  routeId = 'route_id',
-  agg = 'agg',
-}
-
-export type FetchRidershipOptions = {
-  [key in FetchRidershipParams]?: string;
-};
-
-export enum FetchRidershipParams {
-  lineId = 'line_id',
-  startDate = 'start_date',
-  endDate = 'end_date',
-}
+export type FetchShutdownsOptions = Partial<ApiQuery<'/api/shutdowns'>>;
 
 export type FetchSpeedRestrictionsOptions = {
   lineId: Line;
   date: string;
 };
 
-export type FetchPredictionsParams = {
-  route_id: LineRouteId;
-};
+export type FetchPredictionsParams = ApiQuery<'/api/time_predictions'>;
 
-export type FetchSpeedRestrictionsResponse = {
-  available: boolean;
-  date: string;
-  zones: SpeedRestriction[];
-};
-
-export type FetchServiceHoursOptions = Partial<{
-  start_date: string;
-  end_date: string;
-  line_id: string;
-  agg: AggType;
-}>;
+export type FetchServiceHoursOptions = Partial<ApiQuery<'/api/service_hours'>>;
 
 export type FetchServiceHoursResponse = ServiceHours[];
+
+export type FetchCrScorecardOptions = Partial<ApiQuery<'/api/crscorecard'>>;

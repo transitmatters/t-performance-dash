@@ -1,23 +1,17 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import React from 'react';
 import { ErrorNotice } from '../notices/ErrorNotice';
-import { LoadingSpinner } from './LoadingSpinner';
+import { ChartSkeleton } from './ChartSkeleton';
 
 interface ChartPlaceHolder {
-  query?: UseQueryResult<unknown>;
+  query?: UseQueryResult;
   readyState?: 'waiting' | 'error';
-  isInverse?: boolean;
 }
 
-export const ChartPlaceHolder: React.FC<ChartPlaceHolder> = ({
-  query,
-  readyState,
-  isInverse: inverse = false,
-}) => {
+export const ChartPlaceHolder = ({ query, readyState }: ChartPlaceHolder) => {
   const isError = query?.isError || readyState === 'error';
   return (
     <div className="relative flex h-60 w-full items-center justify-center">
-      {isError ? <ErrorNotice query={query} inverse={inverse} /> : <LoadingSpinner />}
+      {isError ? <ErrorNotice query={query} /> : <ChartSkeleton />}
     </div>
   );
 };

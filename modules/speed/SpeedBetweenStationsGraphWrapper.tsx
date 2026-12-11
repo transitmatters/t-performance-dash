@@ -1,13 +1,13 @@
-import React from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { Station } from '../../common/types/stations';
 import { ChartPlaceHolder } from '../../common/components/graphics/ChartPlaceHolder';
-import { CarouselGraphDiv } from '../../common/components/charts/CarouselGraphDiv';
+import { ChartStack } from '../../common/components/charts/ChartStack';
 import type { SingleDayDataPoint } from '../../common/types/charts';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
-import { MiniWidgetCreator } from '../../common/components/widgets/MiniWidgetCreator';
+import { StatStrip } from '../../common/components/widgets/StatStrip';
 import { getSingleDayWidgets } from '../../common/utils/widgets';
-import { convertToStationSpeedDataset } from '../landing/utils';
+import { useSingleDate } from '../../common/hooks/usePageParams';
+import { convertToStationSpeedDataset } from './utils/stationSpeed';
 import { SpeedBetweenStationsSingleChart } from './charts/SpeedBetweenStationsSingleChart';
 
 interface SpeedBetweenStationsSingleWrapperProps {
@@ -16,12 +16,15 @@ interface SpeedBetweenStationsSingleWrapperProps {
   fromStation: Station;
 }
 
-export const SpeedBetweenStationsSingleWrapper: React.FC<
-  SpeedBetweenStationsSingleWrapperProps
-> = ({ query, toStation, fromStation }) => {
+export const SpeedBetweenStationsSingleWrapper = ({
+  query,
+  toStation,
+  fromStation,
+}: SpeedBetweenStationsSingleWrapperProps) => {
+  const { date } = useSingleDate();
   const dataReady = !query.isError && query.data && toStation && fromStation;
   if (!dataReady) return <ChartPlaceHolder query={query} />;
-  if (query.data.length < 1) return <NoDataNotice />;
+  if (query.data.length < 1) return <NoDataNotice shutdownScope="trip" />;
 
   const convertedData = convertToStationSpeedDataset(
     fromStation.station,
@@ -31,13 +34,14 @@ export const SpeedBetweenStationsSingleWrapper: React.FC<
 
   const widgetObjects = getSingleDayWidgets(convertedData, 'speeds');
   return (
-    <CarouselGraphDiv>
+    <ChartStack>
       <SpeedBetweenStationsSingleChart
+        date={date}
         traveltimes={convertedData}
         toStation={toStation}
         fromStation={fromStation}
       />
-      <MiniWidgetCreator widgetObjects={widgetObjects} />
-    </CarouselGraphDiv>
+      <StatStrip widgetObjects={widgetObjects} />
+    </ChartStack>
   );
 };

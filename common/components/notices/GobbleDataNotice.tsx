@@ -1,64 +1,53 @@
-import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import dayjs from 'dayjs';
-import { faChartSimple } from '@fortawesome/free-solid-svg-icons';
-import Link from 'next/link';
-import classNames from 'classnames';
-import { useDelimitatedRoute } from '../../utils/router';
-import { BUS_MAX_DAY } from '../../constants/dates';
-import { lineColorTextHover } from '../../styles/general';
+import { Link } from '../general/Link';
+import { useLinePage, usePageDates } from '../../hooks/usePageParams';
+import { asDateRange } from '../../utils/pageParams';
+import { FERRY_ARCHIVE_MAX_DATE, SERVICE_DATE_STRING, TODAY_STRING } from '../../constants/dates';
 
-export const GobbleDataNotice: React.FC = () => {
-  const {
-    line,
-    linePath,
-    query: { date, startDate, endDate },
-  } = useDelimitatedRoute();
+/**
+ * Whether a bus page's dates include the service day now running. It's the only bus day served
+ * from Gobble: the server reads LAMP for every earlier day from 2025-07-30, and the monthly
+ * archive before that, but bus LAMP lags a day (see _lamp_key in server/chalicelib/s3.py).
+ * Service days run from 3 AM to 3 AM, so until 3 AM that's yesterday's date. A single date counts
+ * as a one-day range.
+ */
+export const includesGobbleOnlyBusDay = (
+  start: string | undefined,
+  end: string | undefined,
+  serviceDate: string = SERVICE_DATE_STRING
+) => start !== undefined && start <= serviceDate && (end ?? start) >= serviceDate;
 
-  const isStartDateAfterBusMaxDay =
-    (startDate !== undefined && dayjs(startDate).isAfter(BUS_MAX_DAY)) ||
-    (date !== undefined && dayjs(date).isAfter(BUS_MAX_DAY));
-  const isEndDateAfterBusMaxDay = endDate !== undefined && dayjs(endDate).isAfter(BUS_MAX_DAY);
+/**
+ * Whether a ferry page's dates reach past the MBTA's monthly ferry archive. Every later day comes
+ * from Gobble (or falls in the gap before it started). A single date counts as a one-day range.
+ */
+export const includesGobbleFerryDay = (start: string | undefined, end: string | undefined) =>
+  start !== undefined && (end ?? start) > FERRY_ARCHIVE_MAX_DATE;
 
-  if (
-    ((line === 'line-bus' || linePath === 'bus') &&
-      (isStartDateAfterBusMaxDay || isEndDateAfterBusMaxDay)) ||
-    line === 'line-commuter-rail' ||
-    linePath === 'commuter-rail'
-  ) {
-    return (
-      <div className={'flex items-center'}>
-        <FontAwesomeIcon icon={faChartSimple} size={'lg'} />
-        <div className={'mx-3 my-2 text-sm italic'}>
-          <p>
-            TransitMatters collects this data using the{' '}
-            <Link
-              href="https://www.mbta.com/developers/v3-api/streaming"
-              rel="noopener noreferrer"
-              target="_blank"
-              className={classNames(lineColorTextHover[line ?? 'DEFAULT'])}
-            >
-              MBTA's V3 API
-            </Link>
-            . Unlike data from other sources, this data is not cleaned or filtered. Please expect
-            reduced accuracy.
-          </p>
-          <p>
-            Official MBTA data will be shown when available. Technical details of our data
-            collection can be found in our{' '}
-            <Link
-              href="https://github.com/transitmatters/gobble"
-              rel="noopener noreferrer"
-              target="_blank"
-              className={classNames(lineColorTextHover[line ?? 'DEFAULT'])}
-            >
-              GitHub repository
-            </Link>
-            .
-          </p>
-        </div>
-      </div>
-    );
+/**
+ * Provenance note for bus data that comes straight from the MBTA's real-time feed rather than
+ * cleaned MBTA data. Renders as plain prose for the "About this data" accordion (see
+ * TripDataNotes). Commuter Rail and ferry attribution is owned by BetaDataNotice.
+ */
+export const GobbleDataNotice = () => {
+  const { line } = useLinePage();
+  const { startDate, endDate } = asDateRange(usePageDates());
+
+  if (line !== 'line-bus' || !includesGobbleOnlyBusDay(startDate, endDate)) {
+    return null;
   }
-  return null;
+
+  return (
+    <p>
+      {SERVICE_DATE_STRING === TODAY_STRING ? 'Today' : 'Yesterday'}'s data is collected via the{' '}
+      <Link
+        href="https://www.mbta.com/developers/v3-api/streaming"
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        MBTA’s V3 API
+      </Link>{' '}
+      and isn’t cleaned or filtered — expect reduced accuracy. Official MBTA data is shown once
+      available.
+    </p>
+  );
 };

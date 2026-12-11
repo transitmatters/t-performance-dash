@@ -55,6 +55,18 @@ def unique_everseen(iterable, key=None):
                 yield element
 
 
+def occupancy(row: dict):
+    """Per-car occupancy from a LAMP event row, or None for each field when no car reported.
+
+    A DEP row carries the reading taken on arrival at the next stop, so it describes how full the
+    train left this stop.
+    """
+    return {
+        "occupancy_status": row.get("occupancy_status") or None,
+        "occupancy_percentage": row.get("occupancy_percentage") or None,
+    }
+
+
 # A train recorded arriving again this soon after it departed is still making the same stop, e.g. a
 # Park St train moving up a berth, or the doubled events at Tufts in 2019. Real second visits come much
 # later: some trip_ids pass through the same station again hours later on the same day.
@@ -72,7 +84,7 @@ class _Stop:
         self.at_station = True
 
 
-def dwells(stop_ids: list, start_date: date, end_date: date):
+def dwells(stop_ids: list, start_date: date, end_date: date, single_day=False):
     """Calculate dwell times from raw arrival/departure events.
 
     A dwell runs from a trip's arrival to its next departure, matched on service date and
@@ -85,12 +97,13 @@ def dwells(stop_ids: list, start_date: date, end_date: date):
         stop_ids: Stop IDs to fetch event data for.
         start_date: Start of date range (inclusive).
         end_date: End of date range (inclusive).
+        single_day: Whether this is a single-day request, which reads LAMP first.
 
     Returns:
         List of dwell time records, each containing route_id, direction,
-        arr_dt, dep_dt, dwell_time_sec, vehicle_consist, and vehicle_label.
+        arr_dt, dep_dt, dwell_time_sec, vehicle_consist, occupancy_status, occupancy_percentage, and vehicle_label.
     """
-    rows_by_time = s3.download_events(start_date, end_date, stop_ids)
+    rows_by_time = s3.download_events(start_date, end_date, stop_ids, single_day)
 
     stops = []  # in order of arrival
     latest_stop = {}  # (service_date, trip_id) -> that trip's most recent stop
@@ -117,7 +130,7 @@ def dwells(stop_ids: list, start_date: date, end_date: date):
         arr_dt = date_utils.parse_event_date(stop.arrival["event_time"])
         dep_dt = date_utils.parse_event_date(departure["event_time"])
 
-        # not every vehicle will have vehicle_consist
+        # not every vehicle will have vehicle_consist or occupancy
         vehicle_consist = departure.get("vehicle_consist")
         dwells.append(
             {
@@ -127,6 +140,7 @@ def dwells(stop_ids: list, start_date: date, end_date: date):
                 "dep_dt": date_utils.return_formatted_date(dep_dt),
                 "dwell_time_sec": (dep_dt - arr_dt).total_seconds(),
                 "vehicle_consist": vehicle_consist,
+                **occupancy(departure),
                 "vehicle_label": departure["vehicle_label"],
             }
         )
@@ -140,10 +154,11 @@ def _rearrived_quickly(departure, arrival):
     return gap.total_seconds() <= SAME_STOP_REARRIVAL_SEC
 
 
-def headways(stop_ids: list, start_date: date, end_date: date):
+def headways(stop_ids: list, start_date: date, end_date: date, single_day=False):
     """Calculate headways from consecutive departure events.
 
-    Computes the time between consecutive departures at a stop. Skips
+    Computes the time between consecutive departures at a stop on the same
+    service date, so each day's first departure has no headway. Skips
     duplicate departures from the same trip and filters out headways
     exceeding 120 minutes (except for commuter rail).
 
@@ -151,18 +166,23 @@ def headways(stop_ids: list, start_date: date, end_date: date):
         stop_ids: Stop IDs to fetch event data for.
         start_date: Start of date range (inclusive).
         end_date: End of date range (inclusive).
+        single_day: Whether this is a single-day request, which reads LAMP first.
 
     Returns:
         List of headway records, each containing route_id, direction,
         current_dep_dt, headway_time_sec, benchmark_headway_time_sec,
-        vehicle_consist, and vehicle_label.
+        vehicle_consist, occupancy_status, occupancy_percentage, and vehicle_label.
     """
-    rows_by_time = s3.download_events(start_date, end_date, stop_ids, EVENT_DEPARTURE)
+    rows_by_time = s3.download_events(start_date, end_date, stop_ids, single_day, EVENT_DEPARTURE)
 
     only_departures = filter(lambda row: row["event_type"] in EVENT_DEPARTURE, rows_by_time)
 
     headways = []
     for prev, this in pairwise(only_departures):
+        if this["service_date"] != prev["service_date"]:
+            # The gap since the previous night's last departure isn't a headway. The 120-minute cutoff
+            # below misses it for Commuter Rail, which is exempt, and for buses that run until 2 AM.
+            continue
         if this["trip_id"] == prev["trip_id"] != "":
             # in rare cases, same train can arrive and depart twice
             # Here, we should skip the headway
@@ -184,12 +204,12 @@ def headways(stop_ids: list, start_date: date, end_date: date):
                 # Check for NaN or Infinity
                 if math.isnan(benchmark_headway) or math.isinf(benchmark_headway):
                     benchmark_headway = None
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 benchmark_headway = None
         else:
             benchmark_headway = None
 
-        # not every vehicle will have vehicle_consist
+        # not every vehicle will have vehicle_consist or occupancy
         vehicle_consist = this.get("vehicle_consist")
 
         headways.append(
@@ -200,6 +220,7 @@ def headways(stop_ids: list, start_date: date, end_date: date):
                 "headway_time_sec": headway_time_sec,
                 "benchmark_headway_time_sec": benchmark_headway,
                 "vehicle_consist": vehicle_consist,
+                **occupancy(this),
                 "vehicle_label": this["vehicle_label"],
             }
         )
@@ -207,7 +228,7 @@ def headways(stop_ids: list, start_date: date, end_date: date):
     return headways
 
 
-def travel_times(stops_a: list, stops_b: list, start_date: date, end_date: date):
+def travel_times(stops_a: list, stops_b: list, start_date: date, end_date: date, single_day=False):
     """Calculate travel times between two sets of stops.
 
     Matches departure events at origin stops to arrival events at destination
@@ -219,17 +240,18 @@ def travel_times(stops_a: list, stops_b: list, start_date: date, end_date: date)
         stops_b: Destination stop IDs.
         start_date: Start of date range (inclusive).
         end_date: End of date range (inclusive).
+        single_day: Whether this is a single-day request, which reads LAMP first.
 
     Returns:
         List of travel time records, each containing route_id, direction,
         dep_dt, arr_dt, travel_time_sec, benchmark_travel_time_sec,
-        vehicle_consist, and vehicle_label.
+        vehicle_consist, occupancy_status, occupancy_percentage, and vehicle_label.
     """
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=2) as executor:
-        fut_a = executor.submit(s3.download_events, start_date, end_date, stops_a, EVENT_DEPARTURE)
-        fut_b = executor.submit(s3.download_events, start_date, end_date, stops_b, EVENT_ARRIVAL)
+        fut_a = executor.submit(s3.download_events, start_date, end_date, stops_a, single_day, EVENT_DEPARTURE)
+        fut_b = executor.submit(s3.download_events, start_date, end_date, stops_b, single_day, EVENT_ARRIVAL)
         rows_by_time_a = fut_a.result()
         rows_by_time_b = fut_b.result()
 
@@ -276,10 +298,10 @@ def travel_times(stops_a: list, stops_b: list, start_date: date, end_date: date)
             # Check for NaN, Infinity, or invalid values
             if math.isnan(benchmark) or math.isinf(benchmark) or benchmark < 1:
                 benchmark = None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             benchmark = None
 
-        # not every vehicle will have vehicle_consist
+        # not every vehicle will have vehicle_consist or occupancy
         vehicle_consist = departure.get("vehicle_consist")
         travel_times.append(
             {
@@ -291,6 +313,7 @@ def travel_times(stops_a: list, stops_b: list, start_date: date, end_date: date)
                 "benchmark_travel_time_sec": benchmark,
                 "tm_benchmark_travel_time_sec": tm_benchmark,
                 "vehicle_consist": vehicle_consist,
+                **occupancy(departure),
                 "vehicle_label": departure["vehicle_label"],
             }
         )

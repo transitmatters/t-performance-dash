@@ -1,22 +1,30 @@
 import type { FetchDeliveredTripMetricsOptions } from '../types/api';
-import { FetchDeliveredTripMetricsParams } from '../types/api';
 import type { DeliveredTripMetrics } from '../types/dataPoints';
-import type { Line } from '../types/lines';
+import { withWeekStart } from '../utils/date';
+import { isLine } from '../utils/isLine';
+import { withFleetMix } from './utils/fleetMix';
 import { apiFetch } from './utils/fetch';
 
 export const fetchActualTripsByLine = async (
   options: FetchDeliveredTripMetricsOptions
 ): Promise<DeliveredTripMetrics[]> => {
-  if (!options[FetchDeliveredTripMetricsParams.line]) return [];
-
-  return await apiFetch({
+  const { start_date, end_date, agg, line } = withWeekStart(options);
+  if (!start_date || !end_date || !agg || !line) return [];
+  const rows = await apiFetch({
     path: '/api/tripmetrics',
-    options,
+    options: { start_date, end_date, agg, line },
     errorMessage: 'Failed to fetch trip metrics',
   });
-};
-
-export const fetchLandingTripMetrics = (): Promise<{ [key in Line]: DeliveredTripMetrics[] }> => {
-  const tripMetricsURL = new URL(`/static/landing/trip_metrics.json`, window.location.origin);
-  return fetch(tripMetricsURL.toString()).then((resp) => resp.json());
+  return rows.flatMap(({ line: rowLine, avg_car_age, pct_new_trips, ...row }) =>
+    isLine(rowLine)
+      ? [
+          {
+            ...withFleetMix(row),
+            line: rowLine,
+            avg_car_age: avg_car_age ?? undefined,
+            pct_new_trips: pct_new_trips ?? undefined,
+          },
+        ]
+      : []
+  );
 };

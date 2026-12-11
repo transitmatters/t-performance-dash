@@ -69,6 +69,20 @@
         "Type": "A"
       }
     },
+    "FrontendDNSRecordSetIPv6": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "Name": { "Ref": "TMFrontendHostname" },
+        "HostedZoneName": { "Fn::Sub": "${TMFrontendZone}." },
+        "AliasTarget": {
+          "HostedZoneId": "Z2FDTNDATAQYW2",
+          "DNSName": {
+            "Fn::GetAtt": ["FrontendCloudFront", "DomainName"]
+          }
+        },
+        "Type": "AAAA"
+      }
+    },
     "BackendDNSRecordSet": {
       "Type": "AWS::Route53::RecordSet",
       "Properties": {
@@ -105,6 +119,19 @@
         "Environment": {
           "Variables": {
             "MBTA_V3_API_KEY": { "Ref": "MbtaV3ApiKey" },
+            "DD_API_KEY": { "Ref": "DDApiKey" },
+            "DD_VERSION": { "Ref": "GitVersion" },
+            "DD_TAGS": { "Ref": "DDTags" }
+          }
+        }
+      }
+    },
+    "RenderOgCards": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "Description": "Redraws the link-preview cards in the frontend bucket's static/og/ each morning.",
+        "Environment": {
+          "Variables": {
             "DD_API_KEY": { "Ref": "DDApiKey" },
             "DD_VERSION": { "Ref": "GitVersion" },
             "DD_TAGS": { "Ref": "DDTags" }
@@ -270,18 +297,46 @@
         "DistributionConfig": {
           "Aliases": [{ "Ref": "TMFrontendHostname" }],
           "Enabled": "true",
+          "HttpVersion": "http2and3",
+          "IPV6Enabled": true,
           "DefaultCacheBehavior": {
             "Compress": true,
-            "DefaultTTL": 86400,
-            "MinTTL": 0,
-            "MaxTTL": 31536000,
-            "ForwardedValues": {
-              "QueryString": "false"
-            },
+            "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
             "TargetOriginId": "only-origin",
-            "ViewerProtocolPolicy": "redirect-to-https"
+            "ViewerProtocolPolicy": "redirect-to-https",
+            "FunctionAssociations": [
+              {
+                "EventType": "viewer-request",
+                "FunctionARN": {
+                  "Fn::GetAtt": ["TrailingSlashRedirectFunction", "FunctionARN"]
+                }
+              }
+            ]
           },
           "DefaultRootObject": "index.html",
+          "CacheBehaviors": [
+            {
+              "PathPattern": "/businsights/BusSpeedSegments/*",
+              "TargetOriginId": "businsights-origin",
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "AllowedMethods": ["GET", "HEAD"],
+              "Compress": false,
+              "ForwardedValues": {
+                "QueryString": "false"
+              },
+              "DefaultTTL": 3600,
+              "MinTTL": 0,
+              "MaxTTL": 31536000,
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": ["BusInsightsRewriteFunction", "FunctionARN"]
+                  }
+                }
+              ]
+            }
+          ],
           "Origins": [
             {
               "CustomOriginConfig": {
@@ -296,6 +351,16 @@
                 ]
               },
               "Id": "only-origin"
+            },
+            {
+              "DomainName": "tm-mbta-performance.s3.us-east-1.amazonaws.com",
+              "Id": "businsights-origin",
+              "S3OriginConfig": {
+                "OriginAccessIdentity": ""
+              },
+              "OriginAccessControlId": {
+                "Fn::GetAtt": ["BusInsightsOAC", "Id"]
+              }
             }
           ],
           "CustomErrorResponses": [
@@ -303,12 +368,12 @@
               "ErrorCode": "404",
               "ResponsePagePath": "/404.html",
               "ResponseCode": "404",
-              "ErrorCachingMinTTL": "86400"
+              "ErrorCachingMinTTL": "300"
             }
           ],
           "PriceClass": "PriceClass_100",
           "ViewerCertificate": {
-            "MinimumProtocolVersion": "TLSv1.2_2018",
+            "MinimumProtocolVersion": "TLSv1.2_2021",
             "AcmCertificateArn": { "Ref": "TMFrontendCertArn" },
             "SslSupportMethod": "sni-only"
           }
@@ -319,6 +384,42 @@
             "Value": "t-performance-dash"
           }
         ]
+      }
+    },
+    "BusInsightsOAC": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": { "Fn::Sub": "${AWS::StackName}-businsights" },
+          "Description": "Reads bus speed segments from the performance bucket without making it public.",
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "BusInsightsRewriteFunction": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "Name": { "Fn::Sub": "${AWS::StackName}-businsights-rewrite" },
+        "AutoPublish": true,
+        "FunctionConfig": {
+          "Comment": "Strip the /businsights prefix so /businsights/BusSpeedSegments/* maps to BusSpeedSegments/* in the bucket.",
+          "Runtime": "cloudfront-js-2.0"
+        },
+        "FunctionCode": "function handler(event) {\n  var request = event.request;\n  request.uri = request.uri.replace(/^\\/businsights/, '');\n  return request;\n}\n"
+      }
+    },
+    "TrailingSlashRedirectFunction": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "Name": { "Fn::Sub": "${AWS::StackName}-trailing-slash" },
+        "AutoPublish": true,
+        "FunctionConfig": {
+          "Comment": "Add the trailing slash to page paths, keeping the query string, which S3's own slash redirect never sees.",
+          "Runtime": "cloudfront-js-2.0"
+        },
+        "FunctionCode": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  var lastSegment = uri.slice(uri.lastIndexOf('/') + 1);\n  if (lastSegment === '' || lastSegment.indexOf('.') !== -1) return request;\n  var query = request.rawQueryString();\n  return {\n    statusCode: 301,\n    statusDescription: 'Moved Permanently',\n    headers: { location: { value: uri + '/' + (query ? '?' + query : '') } }\n  };\n}\n"
       }
     }
   },

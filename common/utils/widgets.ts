@@ -1,4 +1,4 @@
-import type { MiniWidgetObject, WidgetComparison } from '../components/widgets/MiniWidgetCreator';
+import type { MiniWidgetObject, WidgetComparison } from '../types/basicWidgets';
 import { MPHWidgetValue, PercentageWidgetValue, TimeWidgetValue } from '../types/basicWidgets';
 import type { DayFilter } from '../types/charts';
 import {
@@ -7,13 +7,18 @@ import {
   type SingleDayDataPoint,
   MetricFieldKeys,
 } from '../types/charts';
-import type { DataPoint } from '../types/dataPoints';
+import { BUNCHED_RATIO, isOnTimeHeadwayRatio } from './chartTheme';
+
+const BUNCHED_HEADWAYS =
+  'Share of headways at this stop that were half the scheduled headway or less. Headways with no scheduled headway are left out.';
+const ON_TIME_HEADWAYS =
+  'Share of headways at this stop within 25% of the scheduled headway. Headways with no scheduled headway are left out.';
 
 const getAverage = (data: (number | undefined)[]) => {
   // Filter out undefined, null, NaN, and non-finite values
   const validData = data.filter(
-    (val) => val !== undefined && val !== null && typeof val === 'number' && Number.isFinite(val)
-  ) as number[];
+    (val): val is number => typeof val === 'number' && Number.isFinite(val)
+  );
 
   if (validData.length >= 1) {
     const totalSum = validData.reduce((a, b) => a + b, 0);
@@ -22,35 +27,49 @@ const getAverage = (data: (number | undefined)[]) => {
   return 0;
 };
 
-const getBunchedPercentage = (data: SingleDayDataPoint[]) => {
-  const bunchedPoints = data.map((point: DataPoint) => {
-    const ratio =
-      point[MetricFieldKeys.headwayTimeSec] / point[BenchmarkFieldKeys.benchmarkHeadwayTimeSec];
-    if (ratio <= 0.5) {
-      return 1;
-    }
-    return 0;
+/**
+ * Share of the headways with a scheduled headway whose ratio to it matches. Headways with no
+ * schedule are left out, and it's undefined when none has one.
+ */
+const getHeadwayShare = (data: SingleDayDataPoint[], matches: (ratio: number) => boolean) => {
+  const scheduled = data.filter((point) =>
+    Boolean(point[BenchmarkFieldKeys.benchmarkHeadwayTimeSec])
+  );
+  if (scheduled.length === 0) return undefined;
+  const matching = scheduled.filter((point) => {
+    const headway = point[MetricFieldKeys.headwayTimeSec];
+    const benchmark = point[BenchmarkFieldKeys.benchmarkHeadwayTimeSec];
+    return headway !== undefined && benchmark ? matches(headway / benchmark) : false;
   });
-  return bunchedPoints.reduce((a, b) => a + b, 0) / data.length;
+  return matching.length / scheduled.length;
 };
 
-const getOnTimePercentage = (data: SingleDayDataPoint[]) => {
-  const onTimePoints = data.map((point: DataPoint) => {
-    const ratio =
-      point[MetricFieldKeys.headwayTimeSec] / point[BenchmarkFieldKeys.benchmarkHeadwayTimeSec];
-    if (ratio > 0.75 && ratio < 1.25) {
-      return 1;
-    }
-    return 0;
+const isBunchedHeadwayRatio = (ratio: number) => ratio <= BUNCHED_RATIO;
+
+/**
+ * Share of trips running no more than 25% over their scheduled travel time — the same threshold the
+ * chart legend uses for its "25%+ off" band. Running early isn't a failure here, so only the upper
+ * bound counts. Returns undefined when the line has no benchmark data to compare against.
+ */
+const getOnTimeTravelPercentage = (data: SingleDayDataPoint[]) => {
+  const comparable = data.filter((point) => {
+    const benchmark = point[BenchmarkFieldKeys.benchmarkTravelTimeSec];
+    return Boolean(benchmark) && Number.isFinite(point[MetricFieldKeys.travelTimeSec]);
   });
-  return onTimePoints.reduce((a, b) => a + b, 0) / data.length;
+  if (comparable.length === 0) return undefined;
+  const onTime = comparable.filter((point) => {
+    const travelTime = point[MetricFieldKeys.travelTimeSec];
+    const benchmark = point[BenchmarkFieldKeys.benchmarkTravelTimeSec];
+    return travelTime !== undefined && benchmark ? travelTime / benchmark <= 1.25 : false;
+  });
+  return onTime.length / comparable.length;
 };
 
 const getPeaks = (data: (number | undefined)[]) => {
   // Filter out undefined, null, NaN, and non-finite values
   const validData = data.filter(
-    (val) => val !== undefined && val !== null && typeof val === 'number' && Number.isFinite(val)
-  ) as number[];
+    (val): val is number => typeof val === 'number' && Number.isFinite(val)
+  );
 
   validData.sort((a, b) => a - b);
 
@@ -58,10 +77,13 @@ const getPeaks = (data: (number | undefined)[]) => {
     return { min: undefined, max: undefined, median: undefined, p10: undefined, p90: undefined };
   }
 
+  const mid = Math.floor(validData.length / 2);
+  const median = validData.length % 2 ? validData[mid] : (validData[mid - 1] + validData[mid]) / 2;
+
   return {
     min: validData[0],
     max: validData[validData.length - 1],
-    median: validData[Math.round(validData.length / 2)],
+    median,
     p10: validData[Math.floor(validData.length / 10)],
     p90: validData[Math.floor(9 * (validData.length / 10))],
   };
@@ -74,13 +96,17 @@ const getAggDataPointsOfInterest = (aggData: AggregateDataPoint[]) => {
   return { average, min, max, median, p10, p90 };
 };
 
-const getAggHeadwayDataPoints = (aggData: AggregateDataPoint[]) => {
-  const totalTrips = aggData.map((tt) => tt.count).reduce((a, b) => a + b, 0);
-  const bunchedTrips = aggData.map((tt) => tt.bunched).reduce((a = 0, b = 0) => a + b, 0) || 0;
-  const onTimeTrips = aggData.map((tt) => tt.on_time).reduce((a = 0, b = 0) => a + b, 0) || 0;
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-  const bunched = bunchedTrips / totalTrips;
-  const onTime = onTimeTrips / totalTrips;
+const getAggHeadwayDataPoints = (aggData: AggregateDataPoint[]) => {
+  // Counts are added up across days rather than averaging daily shares. Responses from before
+  // `scheduled` existed fall back to every headway, as the shares used to be counted.
+  const scheduledTrips = sum(aggData.map((tt) => tt.scheduled ?? tt.count));
+  const bunchedTrips = sum(aggData.map((tt) => tt.bunched ?? 0));
+  const onTimeTrips = sum(aggData.map((tt) => tt.on_time ?? 0));
+
+  const bunched = scheduledTrips ? bunchedTrips / scheduledTrips : undefined;
+  const onTime = scheduledTrips ? onTimeTrips / scheduledTrips : undefined;
 
   const { average, min, max, median, p10, p90 } = getAggDataPointsOfInterest(aggData);
   return { average, min, max, median, p10, p90, bunched, onTime };
@@ -107,10 +133,40 @@ const makeComparison = (
   current: number | undefined,
   other: number | undefined,
   label: string,
-  unit: WidgetComparison['unit']
+  unit: WidgetComparison['unit'],
+  higherIsBetter?: boolean
 ): WidgetComparison | undefined => {
   if (current === undefined || other === undefined) return undefined;
-  return { delta: current - other, label, unit };
+  return { delta: current - other, label, unit, higherIsBetter };
+};
+
+/**
+ * The Bunched and On time cells for a headway chart. They're left out when no headway had a
+ * scheduled headway to compare against, rather than showing 0%.
+ */
+const getHeadwayShareWidgets = (
+  bunched: number | undefined,
+  onTime: number | undefined,
+  comparison?: { bunched: number | undefined; onTime: number | undefined; label: string }
+): MiniWidgetObject[] => {
+  if (bunched === undefined || onTime === undefined) return [];
+  const label = comparison?.label ?? '';
+  return [
+    {
+      text: 'Bunched (≤50%)',
+      description: BUNCHED_HEADWAYS,
+      widgetValue: new PercentageWidgetValue(bunched),
+      type: 'data',
+      comparison: makeComparison(bunched, comparison?.bunched, label, 'percentage'),
+    },
+    {
+      text: 'On time (±25%)',
+      description: ON_TIME_HEADWAYS,
+      widgetValue: new PercentageWidgetValue(onTime),
+      type: 'data',
+      comparison: makeComparison(onTime, comparison?.onTime, label, 'percentage', true),
+    },
+  ];
 };
 
 export const getAggDataWidgets = (
@@ -124,7 +180,7 @@ export const getAggDataWidgets = (
 
   return [
     {
-      text: 'Avg',
+      text: 'Average',
       widgetValue: getWidget(type, average),
       type: 'data',
       comparison: comp ? makeComparison(average, comp.average, label, 'time') : undefined,
@@ -136,13 +192,13 @@ export const getAggDataWidgets = (
       comparison: comp ? makeComparison(median, comp.median, label, 'time') : undefined,
     },
     {
-      text: '10%',
+      text: '10th percentile',
       widgetValue: getWidget(type, p10),
       type: 'data',
       comparison: comp ? makeComparison(p10, comp.p10, label, 'time') : undefined,
     },
     {
-      text: '90%',
+      text: '90th percentile',
       widgetValue: getWidget(type, p90),
       type: 'data',
       comparison: comp ? makeComparison(p90, comp.p90, label, 'time') : undefined,
@@ -173,7 +229,7 @@ export const getAggHeadwayDataWidgets = (
 
   return [
     {
-      text: 'Avg',
+      text: 'Average',
       widgetValue: getWidget(type, average),
       type: 'data',
       comparison: comp ? makeComparison(average, comp.average, label, 'time') : undefined,
@@ -185,13 +241,13 @@ export const getAggHeadwayDataWidgets = (
       comparison: comp ? makeComparison(median, comp.median, label, 'time') : undefined,
     },
     {
-      text: '10%',
+      text: '10th percentile',
       widgetValue: getWidget(type, p10),
       type: 'data',
       comparison: comp ? makeComparison(p10, comp.p10, label, 'time') : undefined,
     },
     {
-      text: '90%',
+      text: '90th percentile',
       widgetValue: getWidget(type, p90),
       type: 'data',
       comparison: comp ? makeComparison(p90, comp.p90, label, 'time') : undefined,
@@ -208,18 +264,7 @@ export const getAggHeadwayDataWidgets = (
       type: 'data',
       comparison: comp ? makeComparison(max, comp.max, label, 'time') : undefined,
     },
-    {
-      text: 'Bunched Trips',
-      widgetValue: new PercentageWidgetValue(bunched),
-      type: 'data',
-      comparison: comp ? makeComparison(bunched, comp.bunched, label, 'percentage') : undefined,
-    },
-    {
-      text: 'On Time Trips',
-      widgetValue: new PercentageWidgetValue(onTime),
-      type: 'data',
-      comparison: comp ? makeComparison(onTime, comp.onTime, label, 'percentage') : undefined,
-    },
+    ...getHeadwayShareWidgets(bunched, onTime, comp && { ...comp, label }),
   ];
 };
 
@@ -227,10 +272,10 @@ const getSingleDayNumberArray = (
   data: SingleDayDataPoint[],
   type: 'traveltimes' | 'dwells' | 'headways' | 'speeds'
 ) => {
-  if (type === 'traveltimes') return data.map((data) => data.travel_time_sec);
-  if (type === 'speeds') return data.map((data) => data.speed_mph);
-  if (type === 'dwells') return data.map((data) => data.dwell_time_sec);
-  if (type === 'headways') return data.map((data) => data.headway_time_sec);
+  if (type === 'traveltimes') return data.map((point) => point.travel_time_sec);
+  if (type === 'speeds') return data.map((point) => point.speed_mph);
+  if (type === 'dwells') return data.map((point) => point.dwell_time_sec);
+  if (type === 'headways') return data.map((point) => point.headway_time_sec);
   return [];
 };
 
@@ -241,9 +286,7 @@ const getSingleDayPointsOfInterest = (
   const _data = getSingleDayNumberArray(data, type);
   const { max, min, median, p10, p90 } = getPeaks(_data);
   const average = getAverage(_data);
-  const onTimePercentage = getOnTimePercentage(data);
-  const bunchedPercentage = getBunchedPercentage(data);
-  return { max, min, median, average, p10, p90, onTimePercentage, bunchedPercentage };
+  return { max, min, median, average, p10, p90 };
 };
 
 function getWidget(type: string, value: number | undefined) {
@@ -258,29 +301,35 @@ export const getSingleDayWidgets = (
   data: SingleDayDataPoint[],
   type: 'traveltimes' | 'dwells' | 'headways' | 'speeds'
 ): MiniWidgetObject[] => {
-  const { max, min, median, average, p10, p90, onTimePercentage, bunchedPercentage } =
-    getSingleDayPointsOfInterest(data, type);
+  const { max, min, median, average, p10, p90 } = getSingleDayPointsOfInterest(data, type);
 
   const widgets: MiniWidgetObject[] = [
-    { text: 'Avg', widgetValue: getWidget(type, average), type: 'data' },
+    { text: 'Average', widgetValue: getWidget(type, average), type: 'data' },
     { text: 'Median', widgetValue: getWidget(type, median), type: 'data' },
-    { text: '10%', widgetValue: getWidget(type, p10), type: 'data' },
-    { text: '90%', widgetValue: getWidget(type, p90), type: 'data' },
+    { text: '10th percentile', widgetValue: getWidget(type, p10), type: 'data' },
+    { text: '90th percentile', widgetValue: getWidget(type, p90), type: 'data' },
     { text: 'Min', widgetValue: getWidget(type, min), type: 'data' },
     { text: 'Max', widgetValue: getWidget(type, max), type: 'data' },
   ];
 
+  if (type === 'traveltimes') {
+    const onTimeTravel = getOnTimeTravelPercentage(data);
+    if (onTimeTravel !== undefined) {
+      widgets.push({
+        text: 'On time',
+        widgetValue: new PercentageWidgetValue(onTimeTravel),
+        type: 'data',
+      });
+    }
+  }
+
   if (type === 'headways') {
-    widgets.push({
-      text: 'On Time Trips',
-      widgetValue: new PercentageWidgetValue(onTimePercentage),
-      type: 'data',
-    });
-    widgets.push({
-      text: 'Bunched Trips',
-      widgetValue: new PercentageWidgetValue(bunchedPercentage),
-      type: 'data',
-    });
+    widgets.push(
+      ...getHeadwayShareWidgets(
+        getHeadwayShare(data, isBunchedHeadwayRatio),
+        getHeadwayShare(data, isOnTimeHeadwayRatio)
+      )
+    );
   }
 
   return widgets;

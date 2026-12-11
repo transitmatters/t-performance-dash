@@ -1,0 +1,98 @@
+'use client';
+import { useState } from 'react';
+import { useBusSpeedLeaderboard } from '../../../common/api/hooks/busTripMetrics';
+import { ChartPlaceHolder } from '../../../common/components/graphics/ChartPlaceHolder';
+import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
+import { Button } from '../../../common/components/ui/button';
+import type { LeaderboardMetricConfig, Period } from '../types';
+import {
+  groupLeaderboardByBusRoute,
+  leaderboardScale,
+  periodDateRange,
+  poolSystemWide,
+  rankLeaderboard,
+  systemWideFigure,
+} from '../utils';
+import { BusSpeedRouteLeaderboard } from './BusSpeedRouteLeaderboard';
+import { LeaderboardSkeleton } from './LeaderboardSkeleton';
+
+const LEADERBOARD_PREVIEW_SIZE = 25;
+// The backend caches the full ranked list regardless of the requested limit (see
+// bus_speed_leaderboard's docstring), so fetching its max up front is free -- it lets "Show
+// all" expand instantly from data already in hand instead of firing a second request. It also
+// has to cover every raw route_id, since they're grouped into curated labels client-side.
+const LEADERBOARD_FETCH_LIMIT = 200;
+
+interface BusSpeedRouteLeaderboardSectionProps {
+  date: string | undefined;
+  period: Period;
+  metric: LeaderboardMetricConfig;
+  frequentRoutesOnly: boolean;
+}
+
+export const BusSpeedRouteLeaderboardSection = ({
+  date,
+  period,
+  metric,
+  frequentRoutesOnly,
+}: BusSpeedRouteLeaderboardSectionProps) => {
+  const [showAll, setShowAll] = useState(false);
+
+  const dateRange = date ? periodDateRange(date, period) : undefined;
+  const leaderboard = useBusSpeedLeaderboard(
+    { ...dateRange, limit: LEADERBOARD_FETCH_LIMIT },
+    Boolean(dateRange)
+  );
+
+  if (!date || !dateRange) return <p>Select a date to load the rankings.</p>;
+  if (leaderboard.isError) return <ChartPlaceHolder query={leaderboard} />;
+  if (!leaderboard.data)
+    return <LeaderboardSkeleton variant="route" rows={LEADERBOARD_PREVIEW_SIZE} />;
+
+  const grouped = groupLeaderboardByBusRoute(leaderboard.data, dateRange.end_date);
+  const routes = frequentRoutesOnly ? grouped.filter((entry) => entry.isFrequentRoute) : grouped;
+  if (routes.length < 1) return <NoDataNotice isLineMetric />;
+  // Sorted here rather than by the API, which only knows speed.
+  const ranked = rankLeaderboard(routes, metric);
+  const emptyNotice = <NoDataNotice isLineMetric filtered message={metric.emptyMessage} />;
+  if (ranked.length < 1) return emptyNotice;
+
+  const hasMore = ranked.length > LEADERBOARD_PREVIEW_SIZE;
+  const visible = showAll ? ranked : ranked.slice(0, LEADERBOARD_PREVIEW_SIZE);
+  const systemWide = systemWideFigure(
+    poolSystemWide(leaderboard.data, routes, dateRange.end_date),
+    metric
+  );
+  const scale = leaderboardScale(ranked, systemWide?.value);
+
+  return (
+    <>
+      {ranked.length > 0 ? (
+        <BusSpeedRouteLeaderboard
+          data={visible}
+          metric={metric}
+          systemWide={
+            systemWide && {
+              entry: systemWide,
+              label: frequentRoutesOnly ? 'All frequent bus routes' : 'All MBTA bus routes',
+            }
+          }
+          scale={scale}
+        />
+      ) : (
+        emptyNotice
+      )}
+      {hasMore && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3 self-center"
+          onClick={() => setShowAll(!showAll)}
+        >
+          {showAll ? `Show top ${LEADERBOARD_PREVIEW_SIZE}` : `Show all ${ranked.length} routes`}
+        </Button>
+      )}
+      {metric.note && <p className="text-xs text-muted-foreground">{metric.note}</p>}
+    </>
+  );
+};

@@ -1,58 +1,62 @@
 import { faArrowRight, faRightLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import classNames from 'classnames';
-import React from 'react';
 import { Button } from '../inputs/Button';
 import { StationSelector } from '../inputs/StationSelector';
-import { useDelimitatedRoute, useUpdateQuery } from '../../utils/router';
+import { usePageRoute, useUpdateQuery } from '../../utils/router';
 import {
-  getParentStationForStopId,
+  getStationInOptions,
   getStationForInvalidFromSelection,
   optionsStation,
   stopIdsForStations,
   findValidDefaultStations,
-  findNextValidStation,
 } from '../../utils/stations';
 import type { BusRoute, CommuterRailRoute, Line, FerryRoute } from '../../types/lines';
 import { LINE_OBJECTS } from '../../constants/lines';
 import type { Station } from '../../types/stations';
 
-interface StationSelectorWidgetProps {
+export interface StationSelectorWidgetProps {
   line: Line;
   busRoute: BusRoute | undefined;
   crRoute: CommuterRailRoute | undefined;
   ferryRoute: FerryRoute | undefined;
 }
 
-export const StationSelectorWidget: React.FC<StationSelectorWidgetProps> = ({
+/**
+ * The trip's two ends. The router has already put valid ones in the URL (`withCanonicalStations`);
+ * the defaults only cover the render before a redirect lands.
+ */
+export const useTripStations = ({
   line,
   busRoute,
   crRoute,
   ferryRoute,
-}) => {
-  const updateQueryParams = useUpdateQuery();
+}: StationSelectorWidgetProps) => {
   const lineShort = LINE_OBJECTS[line].short;
   const {
     query: { from, to },
-  } = useDelimitatedRoute();
+  } = usePageRoute();
 
   const stations = optionsStation(lineShort, busRoute, crRoute, ferryRoute);
   const { defaultFrom, defaultTo } = findValidDefaultStations(stations);
-  const toStation = to ? getParentStationForStopId(to, lineShort) : defaultTo;
-  const fromStation = from ? getParentStationForStopId(from, lineShort) : defaultFrom;
+  const toStation = getStationInOptions(to, stations) ?? defaultTo;
+  const fromStation = getStationInOptions(from, stations) ?? defaultFrom;
 
-  React.useEffect(() => {
-    if (fromStation && toStation && fromStation.station === toStation.station) {
-      const nextValidStation = findNextValidStation(fromStation, stations);
-      if (nextValidStation) {
-        const { fromStopIds, toStopIds } = stopIdsForStations(fromStation, nextValidStation);
-        updateQueryParams({ from: fromStopIds?.[0], to: toStopIds?.[0] });
-      }
-    } else {
-      const { fromStopIds, toStopIds } = stopIdsForStations(fromStation, toStation);
-      updateQueryParams({ from: fromStopIds?.[0], to: toStopIds?.[0] });
-    }
-  }, [fromStation, toStation, updateQueryParams, stations]);
+  return { stations, fromStation, toStation, lineShort };
+};
+
+export const StationSelectorWidget = ({
+  line,
+  busRoute,
+  crRoute,
+  ferryRoute,
+}: StationSelectorWidgetProps) => {
+  const updateQueryParams = useUpdateQuery();
+  const { stations, fromStation, toStation } = useTripStations({
+    line,
+    busRoute,
+    crRoute,
+    ferryRoute,
+  });
 
   const updateStations = (action: 'to' | 'from' | 'swap', newStation?: Station) => {
     switch (action) {
@@ -61,7 +65,6 @@ export const StationSelectorWidget: React.FC<StationSelectorWidgetProps> = ({
           {
             to: stopIdsForStations(fromStation, newStation).toStopIds?.[0],
           },
-          undefined,
           false
         );
         break;
@@ -71,15 +74,15 @@ export const StationSelectorWidget: React.FC<StationSelectorWidgetProps> = ({
           newStation.branches &&
           !newStation?.branches?.some((branch) => toStation?.branches?.includes(branch))
         ) {
-          // If `from` station is on a separate branch, set the `to` station to gov center for GL and Park for RL.
-          const newToStation = getStationForInvalidFromSelection(line, busRoute);
+          // The new `from` is on a branch the current `to` isn't: end the trip where the branches meet.
+          const newToStation = getStationForInvalidFromSelection(line, newStation, stations);
+          if (!newToStation) break;
           const stationIds = stopIdsForStations(newStation, newToStation);
           updateQueryParams(
             {
               from: stationIds?.fromStopIds?.[0],
               to: stationIds?.toStopIds?.[0],
             },
-            undefined,
             false
           );
           break;
@@ -88,14 +91,13 @@ export const StationSelectorWidget: React.FC<StationSelectorWidgetProps> = ({
           {
             from: stopIdsForStations(newStation, toStation).fromStopIds?.[0],
           },
-          undefined,
           false
         );
         break;
       }
       case 'swap': {
         const { fromStopIds, toStopIds } = stopIdsForStations(fromStation, toStation);
-        updateQueryParams({ from: toStopIds?.[0], to: fromStopIds?.[0] }, undefined, false);
+        updateQueryParams({ from: toStopIds?.[0], to: fromStopIds?.[0] }, false);
         break;
       }
     }
@@ -104,20 +106,20 @@ export const StationSelectorWidget: React.FC<StationSelectorWidgetProps> = ({
   if (!fromStation || !toStation) {
     return null;
   }
+  // Some stops are only served one way, so the reverse trip can have no stop to end at.
+  const reversed = stopIdsForStations(toStation, fromStation);
+  const canSwap = Boolean(reversed.fromStopIds?.length && reversed.toStopIds?.length);
   return (
-    <div
-      className={classNames(
-        'flex w-full flex-row items-center gap-1 overflow-hidden p-1 md:p-0 xl:w-auto'
-      )}
-    >
+    <div className="flex w-full min-w-0 flex-row items-center gap-1.5 md:w-auto">
       <StationSelector
         type={'from'}
         fromStation={fromStation}
         toStation={toStation}
         setStation={(newStation) => updateStations('from', newStation)}
       />
-      <div className="flex h-4 w-4 items-center justify-center">
-        <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4 text-white" />
+      <div className="flex h-4 w-4 shrink-0 items-center justify-center">
+        <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4" aria-hidden />
+        <span className="sr-only">to</span>
       </div>
       <StationSelector
         type={'to'}
@@ -127,10 +129,16 @@ export const StationSelectorWidget: React.FC<StationSelectorWidgetProps> = ({
       />
       <Button
         onClick={() => updateStations('swap')}
-        title={'Swap Stations'}
-        additionalClasses={'shrink-0 w-fit'}
+        disabled={!canSwap}
+        title={
+          canSwap
+            ? 'Reverse direction'
+            : `No trips run from ${toStation.stop_name} to ${fromStation.stop_name}`
+        }
+        aria-label={`Reverse direction: show ${toStation.stop_name} to ${fromStation.stop_name}`}
+        additionalClasses={'shrink-0 w-fit disabled:cursor-not-allowed disabled:opacity-50'}
       >
-        <FontAwesomeIcon icon={faRightLeft} className={'h-4 w-4'} />
+        <FontAwesomeIcon icon={faRightLeft} className={'h-4 w-4'} aria-hidden />
       </Button>
     </div>
   );

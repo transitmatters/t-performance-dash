@@ -1,31 +1,28 @@
 import classNames from 'classnames';
-import React from 'react';
-import {
-  buttonHighlightFocus,
-  lineColorDarkBackground,
-  lineColorLightBorder,
-} from '../../styles/general';
-import { useDelimitatedRoute } from '../../utils/router';
+import { forwardRef } from 'react';
+import type { ButtonHTMLAttributes, DetailedHTMLProps, ReactNode } from 'react';
+import { CONTROL_SURFACE, FOCUS_RING_ON_SURFACE } from '../../styles/general';
 
-interface ButtonProps extends React.DetailedHTMLProps<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
+interface ButtonProps extends DetailedHTMLProps<
+  ButtonHTMLAttributes<HTMLButtonElement>,
   HTMLButtonElement
 > {
-  children: React.ReactNode;
+  children: ReactNode;
   additionalClasses?: string;
 }
 
-export const Button: React.FC<ButtonProps> = ({ children, additionalClasses, ...props }) => {
-  const { line } = useDelimitatedRoute();
-
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { children, additionalClasses, ...props },
+  ref
+) {
   return (
     <button
+      ref={ref}
       type="button"
       className={classNames(
-        'flex items-center self-stretch rounded-md border px-3 py-1 text-sm font-medium text-white text-opacity-90 shadow-sm hover:bg-opacity-70 focus:bg-opacity-0 focus:outline-none',
-        line && buttonHighlightFocus[line],
-        line && lineColorDarkBackground[line],
-        line && lineColorLightBorder[line],
+        'flex items-center self-stretch rounded-md px-3 py-1 text-sm font-medium focus-visible:ring-offset-1',
+        CONTROL_SURFACE,
+        FOCUS_RING_ON_SURFACE,
         additionalClasses
       )}
       {...props}
@@ -33,4 +30,4 @@ export const Button: React.FC<ButtonProps> = ({ children, additionalClasses, ...
       {children}
     </button>
   );
-};
+});

@@ -1,74 +1,150 @@
-import React from 'react';
 import classNames from 'classnames';
-import type { BusRoute, CommuterRailRoute, Line, FerryRoute } from '../../types/lines';
-import type { DateStoreSection } from '../../constants/pages';
-import { lineColorBackground } from '../../styles/general';
-import { StationSelectorWidget } from '../widgets/StationSelectorWidget';
-import { DateControl } from './DateControl';
+import { useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faSliders } from '@fortawesome/free-solid-svg-icons';
+import { PeriodDateControl } from '../../../modules/busspeedmap/controls/PeriodDateControl';
+import { usePeriodDateLabel } from '../../../modules/busspeedmap/useBusSpeedParams';
+import { usePageControls } from '../../hooks/usePageControls';
+import { usePageHeading } from '../../hooks/usePageHeading';
+import { useDisplayOptions } from '../../state/displayStore';
+import { FOCUS_RING_ON_SURFACE, lineColorBackground, textOnLineColor } from '../../styles/general';
+import { ToggleSwitch } from '../inputs/ToggleSwitch';
+import { DateSelection } from '../inputs/DateSelection/DateSelection';
+import { useDateSummary } from '../inputs/DateSelection/useDateSummary';
+import type { StationSelectorWidgetProps } from '../widgets/StationSelectorWidget';
+import { StationSelectorWidget, useTripStations } from '../widgets/StationSelectorWidget';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '../ui/sheet';
+import { LabeledControl } from './LabeledControl';
+import { PageFilters } from './PageFilters';
+import { TripModeToggle } from './TripModeToggle';
 
-interface MobileControlPanelProps {
-  dateStoreSection: DateStoreSection;
-  busRoute: BusRoute | undefined;
-  crRoute: CommuterRailRoute | undefined;
-  line: Line | undefined;
-  ferryRoute: FerryRoute | undefined;
-}
+const DETAIL_TEXT = 'truncate text-xs text-stone-600 dark:text-stone-400';
 
-export const MobileControlPanel: React.FC<MobileControlPanelProps> = ({
-  dateStoreSection,
-  line,
-  busRoute,
-  crRoute,
-  ferryRoute,
-}) => {
-  const singleDate = dateStoreSection === 'singleTrips';
-  const getControls = () => {
-    if (line && (dateStoreSection === 'singleTrips' || dateStoreSection === 'multiTrips')) {
-      return (
-        <>
-          <div className="p-1 pb-0">
-            <DateControl
-              dateStoreSection={dateStoreSection}
-              queryType={singleDate ? 'single' : 'range'}
-            />
-          </div>
-          <div
-            className={classNames(
-              'flex flex-row items-center justify-center',
-              lineColorBackground[line ?? 'DEFAULT']
-            )}
-          >
-            <StationSelectorWidget
-              line={line}
-              busRoute={busRoute}
-              crRoute={crRoute}
-              ferryRoute={ferryRoute}
-            />
-          </div>
-        </>
-      );
-    }
-    if (
-      dateStoreSection === 'line' ||
-      dateStoreSection === 'overview' ||
-      dateStoreSection === 'system'
-    ) {
-      return (
-        <div className="p-1">
-          <DateControl dateStoreSection={dateStoreSection} queryType={'range'} />
-        </div>
-      );
-    }
-  };
+/** The trip's two ends by name. Also fills in default stations while the picker sits closed. */
+const TripStops = (props: StationSelectorWidgetProps) => {
+  const { fromStation, toStation } = useTripStations(props);
+  if (!fromStation || !toStation) return null;
+  return (
+    <span className={DETAIL_TEXT} title={`${fromStation.stop_name} → ${toStation.stop_name}`}>
+      {fromStation.stop_name} → {toStation.stop_name}
+    </span>
+  );
+};
+
+/**
+ * On phones the controls collapse to a one-line summary at the bottom of the screen; Change view opens
+ * them all in a sheet.
+ */
+export const MobileControlPanel = () => {
+  const [open, setOpen] = useState(false);
+  const {
+    line,
+    colorKey,
+    busRoute,
+    crRoute,
+    ferryRoute,
+    queryType,
+    showTripControls,
+    showDateControl,
+    showPeriodDate,
+    chartOverlays,
+  } = usePageControls();
+  const { presetName, dates } = useDateSummary(queryType);
+  const periodDate = usePeriodDateLabel();
+  const { lineName, pageTitle } = usePageHeading();
+  const displayOptions = useDisplayOptions(chartOverlays);
+  const stationProps =
+    showTripControls && line ? { line, busRoute, crRoute, ferryRoute } : undefined;
+
+  const dateHeadline = showPeriodDate ? periodDate : (presetName ?? dates);
+  const headline = showDateControl ? dateHeadline : pageTitle;
+  const detail = showDateControl && !showPeriodDate && presetName ? dates : undefined;
+  const lineButton = classNames(
+    'rounded-lg text-sm font-semibold focus-visible:ring-offset-2',
+    FOCUS_RING_ON_SURFACE,
+    lineColorBackground[colorKey ?? 'DEFAULT'],
+    textOnLineColor(colorKey)
+  );
 
   return (
-    <div
-      className={classNames(
-        'pb-safe fixed bottom-0 flex w-full flex-col justify-center rounded-t-sm',
-        lineColorBackground[line ?? 'DEFAULT']
-      )}
-    >
-      {getControls()}
-    </div>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <div className="fixed bottom-0 z-20 flex w-full flex-row items-center gap-3 border-t border-stone-200 bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-stone-900 shadow-[0_-2px_8px_rgba(0,0,0,0.06)] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+        <div className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate text-sm font-semibold" title={headline}>
+            {headline}
+          </span>
+          {stationProps ? (
+            <TripStops {...stationProps} />
+          ) : (
+            detail && (
+              <span className={DETAIL_TEXT} title={detail}>
+                {detail}
+              </span>
+            )
+          )}
+        </div>
+        <SheetTrigger
+          className={classNames('flex h-10 shrink-0 items-center gap-x-2 px-4', lineButton)}
+        >
+          <FontAwesomeIcon icon={faSliders} className="size-3.5" aria-hidden />
+          Change view
+        </SheetTrigger>
+      </div>
+      <SheetContent side="bottom" className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-lg">
+        <SheetHeader>
+          <SheetTitle>
+            {lineName} · {pageTitle}
+          </SheetTitle>
+          <SheetDescription className="sr-only">Change what this page shows.</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col gap-4 px-4">
+          {stationProps && (
+            <>
+              <LabeledControl label="Stations">
+                <StationSelectorWidget {...stationProps} />
+              </LabeledControl>
+              <LabeledControl label="Trip view">
+                <TripModeToggle />
+              </LabeledControl>
+            </>
+          )}
+          {showDateControl && (
+            <LabeledControl label="Dates">
+              {showPeriodDate ? <PeriodDateControl /> : <DateSelection type={queryType} />}
+            </LabeledControl>
+          )}
+          <div className="flex flex-col gap-4 empty:hidden">
+            <PageFilters />
+          </div>
+          {displayOptions.length > 0 && (
+            <LabeledControl label="Chart overlays">
+              <div className="flex flex-col gap-3">
+                {displayOptions.map(({ key, label, checked, setChecked }) => (
+                  <ToggleSwitch
+                    key={key}
+                    enabled={checked}
+                    setEnabled={setChecked}
+                    label={label}
+                    colorKey={colorKey}
+                  />
+                ))}
+              </div>
+            </LabeledControl>
+          )}
+        </div>
+        <SheetFooter>
+          <SheetClose className={classNames('h-11', lineButton)}>Done</SheetClose>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 };

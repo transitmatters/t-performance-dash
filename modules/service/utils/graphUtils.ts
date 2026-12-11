@@ -1,10 +1,13 @@
-import type { AnnotationOptions, AnnotationTypeRegistry } from 'chartjs-plugin-annotation';
+import type { AnnotationOptions } from 'chartjs-plugin-annotation';
 import dayjs from 'dayjs';
+import type { Block } from '../../../common/components/charts/TimeSeriesChart';
 import { CHART_COLORS } from '../../../common/constants/colors';
-import type { AlertForModal } from '../../../common/types/alerts';
-import { hexWithAlpha } from '../../../common/utils/general';
-import type { DeliveredTripMetrics } from '../../../common/types/dataPoints';
-import { TODAY, OVERVIEW_TRAIN_MIN_DATE } from '../../../common/constants/dates';
+import {
+  TODAY,
+  OVERVIEW_TRAIN_MIN_DATE,
+  DATE_FORMAT,
+  PRETTY_DATE_FORMAT,
+} from '../../../common/constants/dates';
 
 const shuttlingAnnotationBlockStyle = {
   backgroundColor: CHART_COLORS.BLOCKS,
@@ -17,11 +20,6 @@ const shuttlingAnnotationBlockStyle = {
   },
 };
 
-const alertAnnotationBlockStyle = {
-  backgroundColor: hexWithAlpha('#fef08a', 0.5),
-  borderColor: 'transparent',
-};
-
 /*
  * This function return ChartJS annotations for date ranges where we do not have data.
  * The range is the datapoint before and after the dates we do not have data, since that makes the block align visually.
@@ -32,15 +30,14 @@ const alertAnnotationBlockStyle = {
  * line's service metrics while other metrics may still have been measured on the
  * branches that kept running.
  */
-export const getShuttlingBlockAnnotations = (
-  data: DeliveredTripMetrics[],
-  hasData: (datapoint: DeliveredTripMetrics) => boolean = (datapoint) =>
-    Boolean(datapoint.miles_covered)
-): AnnotationOptions<keyof AnnotationTypeRegistry>[] => {
+export const getShuttlingBlockAnnotations = <T extends { date: string; miles_covered?: number }>(
+  data: T[],
+  hasData: (datapoint: T) => boolean = (datapoint) => Boolean(datapoint.miles_covered)
+): AnnotationOptions[] => {
   let xMin: string | undefined;
   let xMax: string | undefined;
   let insideShuttlingBlock = false;
-  const dateBlocks: AnnotationOptions<keyof AnnotationTypeRegistry>[] = [];
+  const dateBlocks: AnnotationOptions[] = [];
   data.forEach((datapoint, index) => {
     if (!hasData(datapoint)) {
       if (!insideShuttlingBlock) xMin = index > 0 ? data[index - 1].date : undefined;
@@ -67,7 +64,7 @@ export const getShuttlingBlockAnnotations = (
 export const getRemainingBlockAnnotation = (
   xMin: string | undefined = OVERVIEW_TRAIN_MIN_DATE,
   xMax: string | undefined = TODAY.toString()
-): AnnotationOptions<keyof AnnotationTypeRegistry>[] => {
+): AnnotationOptions[] => {
   return [
     {
       type: 'box',
@@ -78,22 +75,81 @@ export const getRemainingBlockAnnotation = (
   ];
 };
 
-export const getAlertAnnotations = (alerts: AlertForModal[], date: string) => {
-  const dateBlocks: AnnotationOptions<keyof AnnotationTypeRegistry>[] = [];
-  const ESTDate = dayjs(date);
-  alerts.forEach((alert) => {
-    const from = dayjs(alert.valid_from).isBefore(ESTDate.set('hour', 5).set('minute', 30))
-      ? ESTDate.set('hour', 5).set('minute', 30).format('YYYY-MM-DDTHH:mm:ss')
-      : alert.valid_from;
-    const to = dayjs(alert.valid_to).isAfter(ESTDate.add(1, 'day').set('hour', 1).set('minute', 0))
-      ? ESTDate.add(1, 'day').set('hour', 1).set('minute', 0).format('YYYY-MM-DDTHH:mm:ss')
-      : alert.valid_to;
+// Data normally trails today by up to a couple of days of processing.
+const EXPECTED_LAG_DAYS = 2;
+
+/*
+ * The latest date, but only when the data stops short of `end` by more than one bucket plus the
+ * usual lag, so data that is just catching up doesn't get a sliver of "No data" at the edge.
+ * The bucket is the spacing of the last two dates, which covers daily, weekly and monthly data.
+ */
+const getStaleLatestDate = (dates: string[], end: string) => {
+  const sorted = [...new Set(dates)].toSorted();
+  const latest = sorted.at(-1);
+  if (!latest) return undefined;
+  const previous = sorted.at(-2);
+  const bucketDays = previous ? Math.max(dayjs(latest).diff(previous, 'day'), 1) : 1;
+  return dayjs(end).diff(latest, 'day') > bucketDays + EXPECTED_LAG_DAYS ? latest : undefined;
+};
+
+/*
+ * A "No data" block from the latest datapoint through today when the data has fallen behind,
+ * so it reads as not yet available rather than a line that just stops.
+ * Pass `until` to stop the block early, e.g. where a "Service ended" block takes over.
+ */
+export const getNoDataSinceLatestAnnotation = (
+  dates: string[],
+  until?: string,
+  today: string = TODAY.format(DATE_FORMAT)
+) => {
+  const latest = getStaleLatestDate(dates, until ?? today);
+  if (!latest) return [];
+  return getRemainingBlockAnnotation(latest, until);
+};
+
+// The same block, for TimeSeriesChart.
+export const getNoDataSinceLatestBlock = (
+  dates: string[],
+  today: string = TODAY.format(DATE_FORMAT)
+): Block[] => {
+  const latest = getStaleLatestDate(dates, today);
+  return latest ? [{ from: latest, to: today }] : [];
+};
+
+/*
+ * This function returns ChartJS annotations covering the parts of a date range before a route's
+ * service started or after it ended, so those gaps read as expected rather than as missing data.
+ */
+export const getServiceDatesBlockAnnotations = (
+  startDate: string,
+  endDate: string,
+  serviceStart: string | undefined,
+  serviceEnd: string | undefined
+): AnnotationOptions[] => {
+  const dateBlocks: AnnotationOptions[] = [];
+  if (serviceStart && dayjs(serviceStart).isAfter(startDate)) {
     dateBlocks.push({
       type: 'box',
-      xMin: alert ? from : undefined,
-      xMax: alert ? to : undefined,
-      ...alertAnnotationBlockStyle,
+      xMin: startDate,
+      xMax: dayjs(serviceStart).isBefore(endDate) ? serviceStart : endDate,
+      ...shuttlingAnnotationBlockStyle,
+      label: {
+        ...shuttlingAnnotationBlockStyle.label,
+        content: `Service began ${dayjs(serviceStart).format(PRETTY_DATE_FORMAT)}`,
+      },
     });
-  });
+  }
+  if (serviceEnd && dayjs(serviceEnd).isBefore(endDate)) {
+    dateBlocks.push({
+      type: 'box',
+      xMin: dayjs(serviceEnd).isAfter(startDate) ? serviceEnd : startDate,
+      xMax: endDate,
+      ...shuttlingAnnotationBlockStyle,
+      label: {
+        ...shuttlingAnnotationBlockStyle.label,
+        content: `Service ended ${dayjs(serviceEnd).format(PRETTY_DATE_FORMAT)}`,
+      },
+    });
+  }
   return dateBlocks;
 };

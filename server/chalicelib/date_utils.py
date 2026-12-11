@@ -9,17 +9,20 @@ from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-
-DATE_FORMAT_MASSDOT = "%Y-%m-%d %H:%M:%S"
-DATE_FORMAT_TIMEZONE = "%Y-%m-%d %H:%M:%S%z"
-# Gobble's Commuter Rail terminal arrivals from 2026-10-04 carry microseconds
-DATE_FORMAT_TIMEZONE_FRACTIONAL = "%Y-%m-%d %H:%M:%S.%f%z"
 DATE_FORMAT_OUT = "%Y-%m-%dT%H:%M:%S"
-EASTERN_TIME = ZoneInfo("US/Eastern")
+EASTERN_TIME = ZoneInfo("America/New_York")
+
+# Service days run from 3 AM to 3 AM Eastern, the same cutoff as gobble, data-ingestion and mbta-performance,
+# which write and summarize the events this backend reads. Routes 15 and 28 leave as early as 3:20 AM, so a
+# later cutoff would file those trips under the day before.
+SERVICE_DAY_START = timedelta(hours=3)
 
 # The most recent date for which we have monthly data
-MAX_MONTH_DATA_DATE = "2026-06-30"
-MAX_FERRY_MONTH_DATA_DATE = "2026-03-31"
+MAX_MONTH_DATA_DATE = "2026-09-30"
+MAX_FERRY_MONTH_DATA_DATE = "2026-09-30"
+
+# The earliest date for which LAMP bus data is published
+LAMP_BUS_START_DATE = "2025-07-30"
 
 
 def get_max_monthly_data_date():
@@ -34,9 +37,35 @@ def get_max_monthly_data_date():
     return datetime.strptime(MAX_MONTH_DATA_DATE, "%Y-%m-%d").date()
 
 
+def get_lamp_bus_start_date():
+    """Return the first date for which LAMP bus data is available.
+
+    Bus dates on or after this value can be served from the LAMP S3 path.
+    Earlier dates skip LAMP and read the monthly archive or Gobble.
+
+    Returns:
+        ``datetime.date`` of the LAMP bus data start.
+    """
+    return datetime.strptime(LAMP_BUS_START_DATE, "%Y-%m-%d").date()
+
+
 def get_max_ferry_monthly_data_date():
     """Return the cutoff date between monthly ferry archives and daily Gobble ferry data."""
     return datetime.strptime(MAX_FERRY_MONTH_DATA_DATE, "%Y-%m-%d").date()
+
+
+def current_service_date(now: datetime | None = None) -> date:
+    """Return today's service date in Boston. Service days start at ``SERVICE_DAY_START``.
+
+    Args:
+        now: The moment to check, for tests. Defaults to the current time.
+
+    Returns:
+        ``datetime.date`` of the current service day.
+    """
+    now = (now or datetime.now(EASTERN_TIME)).astimezone(EASTERN_TIME)
+    # Aware datetime arithmetic moves the wall clock, so this holds across DST changes
+    return (now - SERVICE_DAY_START).date()
 
 
 def parse_event_date(date_str: str):
@@ -44,9 +73,10 @@ def parse_event_date(date_str: str):
 
     Handles three formats:
 
-    - 19-character strings (``YYYY-MM-DD HH:MM:SS``) — assumed Eastern Time.
-    - Longer strings with timezone offset (``YYYY-MM-DD HH:MM:SS±HHMM``).
-    - The same with fractional seconds (``YYYY-MM-DD HH:MM:SS.ffffff±HHMM``).
+    - ``YYYY-MM-DD HH:MM:SS`` with no offset — assumed Eastern Time.
+    - The same with a timezone offset (``YYYY-MM-DD HH:MM:SS±HH:MM``).
+    - The same with fractional seconds (``YYYY-MM-DD HH:MM:SS.ffffff±HH:MM``), which Gobble's
+      Commuter Rail terminal arrivals carry from 2026-10-04.
 
     Args:
         date_str: Timestamp string from an event CSV.
@@ -54,12 +84,10 @@ def parse_event_date(date_str: str):
     Returns:
         Timezone-aware ``datetime`` object.
     """
-    if len(date_str) == 19:
-        return datetime.strptime(date_str, DATE_FORMAT_MASSDOT).replace(tzinfo=EASTERN_TIME)
-    elif "." in date_str:
-        return datetime.strptime(date_str, DATE_FORMAT_TIMEZONE_FRACTIONAL)
-    else:
-        return datetime.strptime(date_str, DATE_FORMAT_TIMEZONE)
+    parsed = datetime.fromisoformat(date_str)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=EASTERN_TIME)
+    return parsed
 
 
 @lru_cache(maxsize=4096)
@@ -96,8 +124,8 @@ def fix_dst_eve_event_time(event_time: str, next_day_offset: timedelta) -> str:
     Returns:
         The corrected local time in the same format.
     """
-    instant = (datetime.strptime(event_time, DATE_FORMAT_MASSDOT) - next_day_offset).replace(tzinfo=timezone.utc)
-    return instant.astimezone(EASTERN_TIME).strftime(DATE_FORMAT_MASSDOT)
+    instant = (datetime.fromisoformat(event_time) - next_day_offset).replace(tzinfo=timezone.utc)
+    return instant.astimezone(EASTERN_TIME).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def return_formatted_date(date: datetime):

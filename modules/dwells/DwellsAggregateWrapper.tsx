@@ -1,31 +1,31 @@
-import React, { useMemo, useState } from 'react';
-import type { UseQueryResult } from '@tanstack/react-query';
-import type { AggregateDataResponse, DayFilter } from '../../common/types/charts';
+import { useMemo } from 'react';
+import type { ChunkedAggregateQueryResult, DayFilter } from '../../common/types/charts';
 import type { Station } from '../../common/types/stations';
 import { ChartPlaceHolder } from '../../common/components/graphics/ChartPlaceHolder';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
-import { MiniWidgetCreator } from '../../common/components/widgets/MiniWidgetCreator';
-import { CarouselGraphDiv } from '../../common/components/charts/CarouselGraphDiv';
+import { PartialDataNotice } from '../../common/components/notices/PartialDataNotice';
+import { StatStrip } from '../../common/components/widgets/StatStrip';
+import { ChartStack } from '../../common/components/charts/ChartStack';
 import { filterByDayType, getAggDataWidgets, getComparisonData } from '../../common/utils/widgets';
-import { ButtonGroup } from '../../common/components/general/ButtonGroup';
-import { useDelimitatedRoute } from '../../common/utils/router';
+import { useDateRange } from '../../common/hooks/usePageParams';
 import { DwellsAggregateChart } from './charts/DwellsAggregateChart';
 import { DwellsTerminusNotice } from './DwellsTerminusNotice';
 
 interface DwellsAggregateWrapperProps {
-  query: UseQueryResult<AggregateDataResponse>;
+  query: ChunkedAggregateQueryResult;
   toStation: Station;
   fromStation: Station;
+  /** Owned by the parent, whose card header renders the day-filter control. */
+  dayFilter: DayFilter;
 }
 
-export const DwellsAggregateWrapper: React.FC<DwellsAggregateWrapperProps> = ({
+export const DwellsAggregateWrapper = ({
   query,
   toStation,
   fromStation,
-}) => {
-  const { line } = useDelimitatedRoute();
-  const [dayFilter, setDayFilter] = useState<DayFilter>('all');
-
+  dayFilter,
+}: DwellsAggregateWrapperProps) => {
+  const { startDate, endDate } = useDateRange();
   const allData = useMemo(
     () => query.data?.by_date.filter((datapoint) => datapoint.peak === 'all') ?? [],
     [query.data]
@@ -43,34 +43,26 @@ export const DwellsAggregateWrapper: React.FC<DwellsAggregateWrapperProps> = ({
   const dataReady = !query.isError && query.data && toStation && fromStation;
   if (!dataReady) return <ChartPlaceHolder query={query} />;
 
-  if (dwellsData.length < 1) return <NoDataNotice />;
+  if (dwellsData.length < 1)
+    return <NoDataNotice shutdownScope="trip" metric="dwells" filtered={allData.length > 0} />;
 
   const widgetObjects = getAggDataWidgets(dwellsData, 'times', comparisonData);
 
   return (
     <>
-      <CarouselGraphDiv>
+      <ChartStack>
         <DwellsAggregateChart
+          startDate={startDate}
+          endDate={endDate}
           dwells={query.data}
           toStation={toStation}
           fromStation={fromStation}
           dayFilter={dayFilter}
+          loadingRanges={query.chunks?.pendingRanges}
         />
-        <MiniWidgetCreator widgetObjects={widgetObjects} />
-      </CarouselGraphDiv>
-      <div className={'flex w-full justify-center pt-2'}>
-        <ButtonGroup
-          line={line}
-          pressFunction={setDayFilter}
-          options={[
-            ['all', 'All days'],
-            ['weekday', 'Weekdays only'],
-            ['weekend', 'Weekends & holidays'],
-          ]}
-          additionalDivClass="md:w-auto"
-          additionalButtonClass="md:w-fit"
-        />
-      </div>
+        {!query.chunks?.pending && <StatStrip widgetObjects={widgetObjects} />}
+        <PartialDataNotice query={query} />
+      </ChartStack>
     </>
   );
 };

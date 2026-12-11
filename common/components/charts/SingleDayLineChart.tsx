@@ -1,94 +1,58 @@
-import { Line } from 'react-chartjs-2';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
-import React, { useMemo, useRef } from 'react';
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import type { DataPoint } from '../../types/dataPoints';
-import { CHART_COLORS, COLORS } from '../../constants/colors';
-import { useAlertStore } from '../../../modules/tripexplorer/AlertStore';
-import type { SingleDayLineProps } from '../../types/charts';
-import { getAlertAnnotations } from '../../../modules/service/utils/graphUtils';
+import { useMemo, useRef } from 'react';
+import type { MetricField, SingleDayDataPoint, SingleDayLineProps } from '../../types/charts';
+import {
+  TEMPERATURE_SCALE,
+  getHourlyTemperatureSeries,
+  temperatureAt,
+  temperatureColor,
+  temperatureGradient,
+} from '../../../modules/weather/utils/temperatureDataset';
 import { prettyDate } from '../../utils/date';
-import { DownloadButton } from '../buttons/DownloadButton';
-import { SaveChartImageButton } from '../buttons/SaveChartImageButton';
+import { TripEmbedButton } from '../../../modules/tripexplorer/TripEmbedButton';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
-import { watermarkLayout } from '../../constants/charts';
-import { writeError } from '../../utils/chartError';
-import { getFormattedTimeString } from '../../utils/time';
-import { AlertsDisclaimer } from '../general/AlertsDisclaimer';
-import { FIVE_MINUTES } from '../../constants/time';
+import {
+  BUNCHED_RATIO,
+  SEVERITY_COLORS,
+  isOnTimeHeadwayRatio,
+  severityForRatio,
+  severityPointStyle,
+  useChartTheme,
+} from '../../utils/chartTheme';
+import { CHART_COLORS } from '../../constants/colors';
+import { formatMinutesTick, getFormattedTimeString } from '../../utils/time';
+import { consistHoverContent } from '../../utils/occupancy';
+import type { HoverCardContent } from './hoverCard/types';
 import { LegendSingleDay } from './Legend';
 import { ChartDiv } from './ChartDiv';
-import { ChartBorder } from './ChartBorder';
+import { ChartStack } from './ChartStack';
+import { ChartActions } from './ChartActions';
+import { ContextTrack } from './contextTrack/ContextTrack';
+import { useChartLayers } from './contextTrack/useChartLayers';
+import { singleDayAxisBounds } from './contextTrack/segments';
 
-const pointColors = (
-  data: DataPoint[],
-  metric_field: string,
+const MBTA_BENCHMARK_LABEL = 'MBTA benchmark';
+const TM_BENCHMARK_LABEL = 'TransitMatters benchmark';
+
+/** Each point's severity against its benchmark, or undefined with no benchmark to judge it by. */
+const pointTones = (
+  data: SingleDayDataPoint[],
+  metricField: MetricField,
   effectiveBenchmark: (number | null)[],
   showUnderRatio?: boolean
-) => {
-  return data.map((point: DataPoint, idx: number) => {
+) =>
+  data.map((point, idx) => {
     const benchmarkValue = effectiveBenchmark[idx];
-    if (
-      benchmarkValue === null ||
-      benchmarkValue === undefined ||
-      typeof benchmarkValue !== 'number' ||
-      !Number.isFinite(benchmarkValue)
-    ) {
-      return CHART_COLORS.GREY;
-    }
-    const ratio = point[metric_field] / benchmarkValue;
-    if (!Number.isFinite(ratio)) {
-      return CHART_COLORS.GREY;
-    } else if (ratio <= 0.05 && showUnderRatio) {
-      // Not actually 100% off, but we want to show it as an extreme
-      return CHART_COLORS.PURPLE;
-    } else if (ratio <= 0.5 && showUnderRatio) {
-      return CHART_COLORS.RED;
-    } else if (ratio <= 0.75 && showUnderRatio) {
-      return CHART_COLORS.YELLOW;
-    } else if (ratio <= 1.25) {
-      return CHART_COLORS.GREEN;
-    } else if (ratio <= 1.5) {
-      return CHART_COLORS.YELLOW;
-    } else if (ratio <= 2.0) {
-      return CHART_COLORS.RED;
-    } else if (ratio > 2.0) {
-      return CHART_COLORS.PURPLE;
-    }
-    return CHART_COLORS.GREY;
+    const value = point[metricField];
+    if (typeof benchmarkValue !== 'number' || !Number.isFinite(benchmarkValue)) return undefined;
+    if (value === undefined) return undefined;
+    return severityForRatio(value / benchmarkValue, showUnderRatio)?.tone;
   });
-};
 
-const departureFromNormalString = (
-  metric: number,
-  benchmark: number,
-  showUnderRatio?: boolean,
-  referenceWord: 'schedule' | 'benchmark' = 'schedule'
-) => {
-  // Handle invalid benchmark values
-  if (!benchmark || typeof benchmark !== 'number' || !Number.isFinite(benchmark)) {
-    return '';
-  }
-  const ratio = metric / benchmark;
-  if (showUnderRatio && ratio <= 0.5) {
-    return `50%+ under ${referenceWord}`;
-  } else if (showUnderRatio && ratio <= 0.75) {
-    return `25%+ under ${referenceWord}`;
-  } else if (!isFinite(ratio) || ratio <= 1.25) {
-    return '';
-  } else if (ratio <= 1.5) {
-    return `25%+ over ${referenceWord}`;
-  } else if (ratio <= 2.0) {
-    return `50%+ over ${referenceWord}`;
-  } else if (ratio > 2.0) {
-    return `100%+ over ${referenceWord}`;
-  }
-  return '';
-};
-
-export const SingleDayLineChart: React.FC<SingleDayLineProps> = ({
+export const SingleDayLineChart = ({
   chartId,
   data,
   date,
@@ -103,12 +67,34 @@ export const SingleDayLineChart: React.FC<SingleDayLineProps> = ({
   showLegend = true,
   showUnderRatio = false,
   chartTitle,
-}) => {
-  const ref = useRef();
-  const alerts = useAlertStore((store) => store.alerts)?.filter((alert) => alert.applied);
-  const alertAnnotations = date && alerts ? getAlertAnnotations(alerts, date) : [];
+  fill = false,
+  embedChart,
+  alerts,
+}: SingleDayLineProps) => {
+  const ref = useRef(null);
+  const chartTheme = useChartTheme();
+  const {
+    layers,
+    annotations: layerAnnotations,
+    temperatureEnabled: tempEnabled,
+    geometryPlugin,
+    weatherAt,
+  } = useChartLayers({
+    startDate: date,
+    endDate: date,
+    granularity: 'hourly',
+    // Embeds have no track, so they skip the request
+    enabled: !fill,
+    alerts,
+  });
+  const { weather } = layers;
+  const temperaturePoints = useMemo(
+    () => (tempEnabled && weather ? getHourlyTemperatureSeries(weather) : []),
+    [tempEnabled, weather]
+  );
   const isMobile = !useBreakpoint('md');
-  const labels = useMemo(() => data.map((item) => item[pointField]), [data, pointField]);
+  const labels = useMemo(() => data.map((item) => item[pointField] ?? ''), [data, pointField]);
+  const xBounds = useMemo(() => singleDayAxisBounds(date, labels), [date, labels]);
 
   // Per-point MBTA scheduled benchmark.
   const mbtaBenchmarkData = data.map((datapoint) => {
@@ -146,12 +132,58 @@ export const SingleDayLineChart: React.FC<SingleDayLineProps> = ({
   );
 
   const convertedData = data.map((datapoint) =>
-    ((datapoint[metricField] as number) * multiplier).toFixed(2)
+    ((datapoint[metricField] ?? NaN) * multiplier).toFixed(2)
   );
 
+  const tones = pointTones(data, metricField, effectiveBenchmarkData, showUnderRatio);
+  const pointColors = tones.map((tone) => (tone ? SEVERITY_COLORS[tone] : chartTheme.neutralPoint));
+
+  const datasets: Array<Record<string, unknown>> = [
+    {
+      label: `Actual`,
+      fill: false,
+      borderColor: chartTheme.benchmarkLine,
+      pointBackgroundColor: pointColors,
+      pointHoverRadius: 3,
+      pointHoverBackgroundColor: pointColors,
+      pointStyle: tones.map(severityPointStyle),
+      pointRadius: 3,
+      pointHitRadius: 10,
+      data: convertedData,
+    },
+    {
+      // Dataset label switches based on whether any point on this
+      // chart uses the TM value. The tooltip overrides this per
+      // point to get the exact name right for each hover.
+      label: usingTmBenchmark ? TM_BENCHMARK_LABEL : MBTA_BENCHMARK_LABEL,
+      backgroundColor: chartTheme.benchmarkFill,
+      data: effectiveBenchmarkFormatted,
+      pointRadius: 0,
+      pointHoverRadius: 3,
+      fill: true,
+      hidden: !displayBenchmarkData,
+    },
+  ];
+
+  if (temperaturePoints.length > 0) {
+    datasets.push({
+      label: 'Temperature',
+      data: temperaturePoints,
+      yAxisID: 'yTemp',
+      borderColor: temperatureGradient(),
+      borderWidth: 2,
+      pointRadius: 0,
+      // Hovering matches trips by index, which would light up an unrelated hour
+      pointHoverRadius: 0,
+      fill: false,
+      tension: 0.3,
+      spanGaps: true,
+    });
+  }
+
   return (
-    <ChartBorder>
-      <ChartDiv isMobile={isMobile}>
+    <ChartStack className={fill ? 'h-full' : undefined}>
+      <ChartDiv isMobile={isMobile} fill={fill}>
         <Line
           id={chartId}
           ref={ref}
@@ -159,120 +191,109 @@ export const SingleDayLineChart: React.FC<SingleDayLineProps> = ({
           redraw={true}
           data={{
             labels,
-            datasets: [
-              {
-                label: `Actual`,
-                fill: false,
-                borderColor: '#a0a0a030',
-                pointBackgroundColor: pointColors(
-                  data,
-                  metricField,
-                  effectiveBenchmarkData,
-                  showUnderRatio
-                ),
-                pointHoverRadius: 3,
-                pointHoverBackgroundColor: pointColors(
-                  data,
-                  metricField,
-                  effectiveBenchmarkData,
-                  showUnderRatio
-                ),
-                pointRadius: 3,
-                pointHitRadius: 10,
-                data: convertedData,
-              },
-              {
-                // Dataset label switches based on whether any point on this
-                // chart uses the TM value. The tooltip overrides this per
-                // point to get the exact name right for each hover.
-                label: usingTmBenchmark ? `TransitMatters Benchmark` : `MBTA Benchmark`,
-                backgroundColor: '#a0a0a030',
-                data: effectiveBenchmarkFormatted,
-                pointRadius: 0,
-                pointHoverRadius: 3,
-                fill: true,
-                hidden: !displayBenchmarkData,
-              },
-            ],
+            // @ts-expect-error mixed data shapes (string[] and {x,y}[]) in one chart
+            datasets,
           }}
           options={{
             responsive: true,
             maintainAspectRatio: false,
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
                 position: 'nearest',
                 callbacks: {
-                  label: (tooltipItem) => {
-                    const datasetLabel = tooltipItem.dataset.label ?? '';
-                    const isBenchmark =
-                      datasetLabel === 'MBTA Benchmark' ||
-                      datasetLabel === 'TransitMatters Benchmark';
-                    if (!tooltipItem.parsed.y || (tooltipItem.parsed.y === 0 && isBenchmark)) {
-                      return '';
-                    }
-                    // Per-point label: a chart in "TM mode" can still have
-                    // individual points that fell back to MBTA; name each
-                    // point's benchmark source honestly.
-                    const displayLabel = isBenchmark
-                      ? tmBenchmarkData[tooltipItem.dataIndex] != null
-                        ? 'TransitMatters Benchmark'
-                        : 'MBTA Benchmark'
-                      : datasetLabel;
-                    return `${displayLabel}: ${
+                  hoverCard: (items) => {
+                    const actual = items.find((item) => item.dataset.label === 'Actual');
+                    const benchmark = items.find(
+                      (item) =>
+                        item.dataset.label === MBTA_BENCHMARK_LABEL ||
+                        item.dataset.label === TM_BENCHMARK_LABEL
+                    );
+                    const format = (value: number) =>
                       units === 'Minutes'
-                        ? getFormattedTimeString(tooltipItem.parsed.y, 'minutes')
-                        : `${tooltipItem.parsed.y} ${units}`
-                    }`;
-                  },
-                  afterBody: (tooltipItems) => {
-                    const result: string[] = [];
+                        ? getFormattedTimeString(value, 'minutes')
+                        : `${Number(value.toFixed(1))} ${units}`;
+                    const content: HoverCardContent = { rows: [] };
 
-                    const benchmarkItem = tooltipItems.find(
-                      (t) =>
-                        t.dataset.label === 'MBTA Benchmark' ||
-                        t.dataset.label === 'TransitMatters Benchmark'
-                    );
-                    const departureInfo = departureFromNormalString(
-                      tooltipItems[0].parsed.y ?? 0,
-                      benchmarkItem?.parsed.y ?? 0,
-                      showUnderRatio,
-                      usingTmBenchmark ? 'benchmark' : 'schedule'
-                    );
-                    if (departureInfo) {
-                      result.push(departureInfo);
+                    const actualValue = actual?.parsed.y;
+                    const benchmarkValue = benchmark?.parsed.y;
+                    const severity =
+                      actualValue && benchmarkValue
+                        ? severityForRatio(actualValue / benchmarkValue, showUnderRatio)
+                        : null;
+                    if (actualValue) {
+                      content.hero = {
+                        value: format(actualValue),
+                        caption: 'Actual',
+                        color: severity ? SEVERITY_COLORS[severity.tone] : chartTheme.neutralPoint,
+                      };
                     }
-
-                    // Add vehicle consist information if available
-                    const { dataIndex } = tooltipItems[0];
-                    const dataPoint = data[dataIndex];
-                    if (dataPoint?.vehicle_consist) {
-                      const arrNums = dataPoint.vehicle_consist.split('|').map(Number);
-                      if (arrNums.length > 1) {
-                        result.push(
-                          `Vehicle Numbers: ${dataPoint.vehicle_consist.replaceAll('|', ', ')}`
-                        );
-                      } else {
-                        result.push(`Vehicle Number: ${dataPoint.vehicle_consist}`);
+                    if (benchmark && benchmarkValue) {
+                      // A chart in "TM mode" can still have points that fell back to MBTA, so
+                      // name each point's benchmark source honestly.
+                      const referenceWord = usingTmBenchmark ? 'benchmark' : 'schedule';
+                      content.rows?.push({
+                        label:
+                          tmBenchmarkData[benchmark.dataIndex] != null
+                            ? TM_BENCHMARK_LABEL
+                            : MBTA_BENCHMARK_LABEL,
+                        value: format(benchmarkValue),
+                        color: CHART_COLORS.ANNOTATIONS,
+                      });
+                      if (actualValue && severity) {
+                        const delta = actualValue - benchmarkValue;
+                        const deltaText = `${delta < 0 ? '−' : '+'}${format(Math.abs(delta))}`;
+                        // Headway dots name the stat they count toward under the chart
+                        const ratio = actualValue / benchmarkValue;
+                        const headwayStatus = !showUnderRatio
+                          ? null
+                          : ratio <= BUNCHED_RATIO
+                            ? 'Bunched'
+                            : isOnTimeHeadwayRatio(ratio)
+                              ? 'On time'
+                              : null;
+                        content.badge = {
+                          tone: severity.tone,
+                          text: headwayStatus
+                            ? `${headwayStatus} · ${deltaText} vs ${referenceWord}`
+                            : severity.label
+                              ? `${deltaText} · ${severity.label} ${referenceWord}`
+                              : `${deltaText} vs ${referenceWord}`,
+                        };
                       }
+                    } else if (showUnderRatio && actualValue) {
+                      content.notes = [
+                        'No scheduled headway, but still counted in the “Bunched” and “On time” totals',
+                      ];
                     }
-                    if (dataPoint?.vehicle_label) {
-                      if (dataPoint?.vehicle_consist) {
-                        const arrNums = dataPoint.vehicle_consist.split('|').map(Number);
-                        const consistHead = arrNums[0];
-                        if (consistHead === parseInt(dataPoint.vehicle_label)) {
-                          //pass
-                        } else {
-                          result.push(`Vehicle Label: ${dataPoint.vehicle_label}`);
-                        }
-                      } else {
-                        result.push(`Vehicle Label: ${dataPoint.vehicle_label}`);
-                      }
+                    // Read by time, as the hourly readings don't line up with the trips
+                    const hoveredTime = (actual ?? items[0]).parsed.x;
+                    const temperature =
+                      hoveredTime === null
+                        ? undefined
+                        : temperatureAt(temperaturePoints, hoveredTime);
+                    if (temperature !== undefined) {
+                      content.rows?.push({
+                        label: 'Outdoor temperature',
+                        value: `${Math.round(temperature)} °F`,
+                        color: temperatureColor(temperature),
+                      });
                     }
+                    const weatherRow = hoveredTime === null ? undefined : weatherAt(hoveredTime);
+                    if (weatherRow) content.rows?.push(weatherRow);
 
-                    return result;
+                    const dataPoint = data[(actual ?? items[0]).dataIndex];
+                    const { train, chips, load } = consistHoverContent(dataPoint);
+                    if (load) content.rows?.push(load);
+                    content.train = train;
+                    content.chips = chips;
+                    // The label usually just repeats the lead car's number
+                    const label = dataPoint?.vehicle_label;
+                    const leadCar = dataPoint?.vehicle_consist?.split('|')[0];
+                    if (label && Number(leadCar) !== parseInt(label)) {
+                      content.notes = [...(content.notes ?? []), `Vehicle label: ${label}`];
+                    }
+                    return content;
                   },
                 },
               },
@@ -281,34 +302,55 @@ export const SingleDayLineChart: React.FC<SingleDayLineProps> = ({
               },
               annotation: {
                 // Add your annotations here
-                annotations: alertAnnotations,
+                annotations: layerAnnotations,
               },
             },
             scales: {
               y: {
                 display: true,
+                border: { display: false },
+                grid: { color: chartTheme.grid },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                   callback: (value) => {
                     return units === 'Minutes' && typeof value === 'number'
-                      ? getFormattedTimeString(value, 'minutes')
+                      ? formatMinutesTick(value)
                       : value.toLocaleString();
                   },
                 },
                 title: {
                   display: true,
                   text: units,
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
+                },
+              },
+              yTemp: {
+                type: 'linear',
+                position: 'right',
+                display: tempEnabled,
+                suggestedMin: TEMPERATURE_SCALE.min,
+                suggestedMax: TEMPERATURE_SCALE.max,
+                title: {
+                  display: true,
+                  text: '°F',
+                  color: chartTheme.tick,
+                },
+                grid: {
+                  drawOnChartArea: false,
                 },
               },
               x: {
                 type: 'time',
+                // Vertical rules add noise without helping readers compare values.
+                grid: { display: false },
+                border: { color: chartTheme.axisBorder },
                 time: {
                   unit: 'hour',
                   tooltipFormat: 'h:mm:ss a', // locale time with seconds
+                  displayFormats: { hour: 'h a' },
                 },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                 },
                 adapters: {
                   date: {
@@ -318,65 +360,38 @@ export const SingleDayLineChart: React.FC<SingleDayLineProps> = ({
                 display: true,
                 title: {
                   display: true,
-                  text: date ? prettyDate(date, true) : 'No date selected',
-                  color: COLORS.design.subtitleGrey,
+                  text: prettyDate(date, true),
+                  color: chartTheme.tick,
                 },
-                afterDataLimits: (axis) => {
-                  const today = new Date(`${date}T00:00:00`);
-                  const low = new Date(today);
-                  low.setHours(6);
-                  axis.min = Math.min(axis.min - FIVE_MINUTES, low.valueOf());
-                  const high = new Date(today);
-                  high.setDate(high.getDate() + 1);
-                  high.setHours(1);
-                  high.setMinutes(15);
-                  axis.max = Math.max(axis.max, high.valueOf());
-                },
+                min: xBounds.min,
+                max: xBounds.max,
               },
             },
           }}
-          plugins={[
-            {
-              id: 'customTitle',
-              afterDraw: (chart) => {
-                if (date === undefined || date.length === 0 || data.length === 0) {
-                  writeError(chart);
-                }
-              },
-            },
-            ChartjsPluginWatermark,
-          ]}
+          plugins={[geometryPlugin]}
         />
       </ChartDiv>
+      <ContextTrack layers={layers} chartRef={ref} />
       <div className="flex flex-col">
-        {alerts && <AlertsDisclaimer alerts={alerts} />}
-        <div className="flex flex-row items-end gap-4">
+        <div className="flex flex-row flex-wrap items-end justify-between gap-x-6 gap-y-2">
           {showLegend && benchmarkField ? (
             <LegendSingleDay showUnderRatio={showUnderRatio} usingTmBenchmark={usingTmBenchmark} />
           ) : (
             <div className="w-full" />
           )}
-          {date && (
-            <>
-              <SaveChartImageButton
-                chartRef={ref}
-                datasetName={fname}
-                location={location}
-                includeBothStopsForLocation={includeBothStopsForLocation}
-                startDate={date}
-                chartTitle={chartTitle}
-              />
-              <DownloadButton
-                data={data}
-                datasetName={fname}
-                location={location}
-                includeBothStopsForLocation={includeBothStopsForLocation}
-                startDate={date}
-              />
-            </>
-          )}
+          <ChartActions
+            datasetName={fname}
+            chartRef={ref}
+            location={location}
+            includeBothStopsForLocation={includeBothStopsForLocation}
+            csv={data}
+            startDate={date}
+            chartTitle={chartTitle}
+            embed={embedChart && <TripEmbedButton page="single" chart={embedChart} />}
+            className="ml-auto shrink-0 whitespace-nowrap"
+          />
         </div>
       </div>
-    </ChartBorder>
+    </ChartStack>
   );
 };

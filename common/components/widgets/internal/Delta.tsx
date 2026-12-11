@@ -1,4 +1,3 @@
-import React from 'react';
 import classNames from 'classnames';
 import type { WidgetValueInterface } from '../../../types/basicWidgets';
 import type { SentimentDirection } from './BasicWidgetDataLayout';
@@ -9,11 +8,11 @@ interface DeltaProps {
   usePercentChange?: boolean;
 }
 
-export const Delta: React.FC<DeltaProps> = ({
+export const Delta = ({
   widgetValue,
   sentimentDirection = 'negativeOnIncrease',
   usePercentChange = false,
-}) => {
+}: DeltaProps) => {
   const changingValue = usePercentChange ? widgetValue.percentChange : widgetValue.delta;
   const formattedChangingValue = usePercentChange
     ? widgetValue.getFormattedPercentChange()
@@ -31,7 +30,12 @@ export const Delta: React.FC<DeltaProps> = ({
         changingValue ? bgColor : 'bg-gray-100'
       )}
     >
-      <p className={classNames('text-xs sm:text-sm', changingValue ? textColor : 'text-rb-800')}>
+      <p
+        className={classNames(
+          'text-xs tabular-nums sm:text-sm',
+          changingValue ? textColor : 'text-rb-800'
+        )}
+      >
         {formattedChangingValue}
       </p>
     </div>

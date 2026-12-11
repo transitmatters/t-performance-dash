@@ -1,6 +1,13 @@
-import React, { useMemo } from 'react';
-import { Line as LineChart } from 'react-chartjs-2';
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
+import { useMemo } from 'react';
+import type { RefObject } from 'react';
+import type { Chart, TooltipItem } from 'chart.js';
+import { Line as LineChart } from '@chartjs-components';
+import Annotation from 'chartjs-plugin-annotation';
+import type { PartialEventContext } from 'chartjs-plugin-annotation';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
+import 'chartjs-adapter-date-fns';
+
+import { enUS } from 'date-fns/locale';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -15,17 +22,16 @@ import {
   BarElement,
   BarController,
   LineController,
-} from 'chart.js';
-import Annotation from 'chartjs-plugin-annotation';
-import ChartDataLabels from 'chartjs-plugin-datalabels';
-import 'chartjs-adapter-date-fns';
-
-import { enUS } from 'date-fns/locale';
+} from '@chartjs-utils';
 import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { ChartDiv } from '../ChartDiv';
+import { annotationTooltip } from '../annotationTooltip';
+import type { HoverCardContent } from '../hoverCard/types';
 import { CHART_COLORS, COLORS } from '../../../constants/colors';
+import { LABEL_FONT_SIZE } from '../../../constants/typography';
 
-import { watermarkLayout } from '../../../constants/charts';
+import type { MajorEvent } from '../../../constants/majorEvents';
+import { getMajorEventAnnotations } from '../../../utils/majorEvents';
 import type {
   AppliedDisplayStyle,
   Benchmark,
@@ -63,16 +69,26 @@ ChartJS.register(
   Legend
 );
 
+/** The Chart.js chart this draws: a line chart of `{ x: date or time, y: value }` points. */
+type TimeSeriesChartJS = Chart<'line', { x: string; y: number | null }[]>;
+
 interface Props<Data extends Dataset[]> {
   data: Data;
   benchmarks?: Benchmark[];
   blocks?: Block[];
+  events?: MajorEvent[];
   legend?: LegendOptions;
   grid?: GridOptions;
   style?: Partial<DisplayStyle<Data[number]['data'][number]>>;
   timeAxis?: Partial<ProvidedTimeAxis>;
   valueAxis: ValueAxis;
   height?: number;
+  /** Take the parent's height instead of a fixed one, as an embed does. */
+  fill?: boolean;
+  // Structured hover card content; without it the card is built from each style's tooltipLabel
+  hoverCard?: (items: TooltipItem<'line'>[]) => HoverCardContent | null;
+  /** Receives the Chart.js chart, for saving it as a PNG. */
+  chartRef?: RefObject<TimeSeriesChartJS | null>;
 }
 
 export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
@@ -83,9 +99,13 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
     valueAxis,
     benchmarks = [],
     blocks = [],
+    events = [],
     grid = { zIndex: 0 },
     legend = { visible: true },
     height,
+    hoverCard,
+    fill = false,
+    chartRef,
   } = props;
 
   const isMobile = !useBreakpoint('md');
@@ -99,6 +119,8 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
     return styles;
   }, [data, globalStyle]);
 
+  const hasBars = data.some((dataset) => appliedStyles.get(dataset)?.bar);
+
   const chartJsData = useMemo(() => {
     const datasets = data.map((dataset) => {
       const style = appliedStyles.get(dataset)!;
@@ -106,7 +128,17 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
         x: 'date' in point ? point.date : point.time,
         y: point.value,
       }));
-      const { color, width, pointRadius, pointHitRadius, stepped, tension } = style;
+      const { color, width, pointRadius, pointHitRadius, stepped, tension, bar } = style;
+      if (bar) {
+        return {
+          type: 'bar' as const,
+          label: dataset.label,
+          backgroundColor: color,
+          borderColor: color,
+          borderWidth: 0,
+          data: pointData,
+        };
+      }
       return {
         label: dataset.label,
         borderColor: color,
@@ -121,13 +153,14 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
         ...getFillProps(style),
       };
     });
+    const noPoints: { x: string; y: number | null }[] = [];
     const benchmarkDummyDatasets = benchmarks.map((benchmark) => {
       const color = benchmark.color || CHART_COLORS.ANNOTATIONS;
       return {
         label: benchmark.label,
         backgroundColor: 'transparent',
         borderColor: color,
-        data: null as unknown as { x: string; y: number }[],
+        data: noPoints,
       };
     });
     return { datasets: [...datasets, ...benchmarkDummyDatasets] };
@@ -144,6 +177,7 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
   }, [providedTimeAxis]);
 
   const scales = useMemo(() => {
+    const { renderTickLabel } = valueAxis;
     const unit = timeAxis.axisUnit ?? timeAxis.granularity;
     const time = unit !== 'time' && {
       unit,
@@ -159,6 +193,8 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
         max: timeAxis.to,
         display: true,
         type: 'time' as const,
+        // Keeps the first and last bars whole instead of cut off at the axis edges
+        offset: hasBars,
         adapters: {
           date: {
             locale: enUS,
@@ -183,30 +219,60 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
         },
         ticks: {
           color: COLORS.design.subtitleGrey,
-          callback: valueAxis.renderTickLabel,
+          callback: renderTickLabel
+            ? (value: string | number) =>
+                typeof value === 'number' ? renderTickLabel(value) : value
+            : undefined,
         },
         grid: {
           z: grid.zIndex,
         },
       },
     };
-  }, [timeAxis, valueAxis, grid.zIndex]);
+  }, [timeAxis, valueAxis, grid.zIndex, hasBars]);
 
   const chartJsOptions = useMemo(() => {
     const benchmarkAnnotations = benchmarks.map((benchmark, index) => {
       const datasetIndex = data.length + index;
+      const color = benchmark.color || CHART_COLORS.ANNOTATIONS;
       return {
         type: 'line' as const,
         yMin: benchmark.value,
         yMax: benchmark.value,
-        borderColor: benchmark.color || CHART_COLORS.ANNOTATIONS,
-        display: (ctx) => ctx.chart.isDatasetVisible(datasetIndex),
+        borderColor: color,
+        display: (ctx: PartialEventContext) => ctx.chart.isDatasetVisible(datasetIndex),
         borderWidth: 2,
+        label: {
+          display: Boolean(benchmark.goodSide),
+          content: benchmark.label,
+          position: 'start' as const,
+          backgroundColor: 'transparent',
+          color,
+          font: { size: LABEL_FONT_SIZE, weight: 600 },
+          // Just under the line, so it stays inside the plot when the target is the axis max
+          yAdjust: 10,
+        },
       };
+    });
+    const targetZoneAnnotations = benchmarks.flatMap((benchmark, index) => {
+      if (!benchmark.goodSide) return [];
+      const datasetIndex = data.length + index;
+      return [
+        {
+          type: 'box' as const,
+          ...(benchmark.goodSide === 'below'
+            ? { yMax: benchmark.value }
+            : { yMin: benchmark.value }),
+          backgroundColor: CHART_COLORS.TARGET_ZONE,
+          borderWidth: 0,
+          drawTime: 'beforeDatasetsDraw' as const,
+          display: (ctx: PartialEventContext) => ctx.chart.isDatasetVisible(datasetIndex),
+        },
+      ];
     });
 
     const blockAnnotations = blocks.map((block) => {
-      const { from, to, fillColor, textColor, label } = block;
+      const { from, to, fillColor, textColor, textStrokeColor, label, tooltip } = block;
       return {
         type: 'box' as const,
         xMin: from,
@@ -214,11 +280,14 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
         backgroundColor: fillColor || CHART_COLORS.BLOCKS_SOLID,
         borderWidth: 0,
         label: {
-          content: label || 'No data',
+          content: label ?? 'No data',
           rotation: -90,
           color: textColor || 'white',
-          display: true,
+          textStrokeColor,
+          textStrokeWidth: textStrokeColor ? 3 : 0,
+          display: label !== '',
         },
+        ...(tooltip ? annotationTooltip(tooltip) : {}),
       };
     });
 
@@ -229,7 +298,6 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
       interaction: {
         intersect: false,
       },
-      watermark: watermarkLayout(isMobile),
       plugins: {
         datalabels: {
           display: false,
@@ -238,14 +306,15 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
           mode: 'index' as const,
           position: 'nearest' as const,
           callbacks: {
-            title: (datasets) => {
+            hoverCard,
+            title: (datasets: TooltipItem<'line'>[]) => {
               const { label } = datasets[0];
               if (timeAxis.granularity === 'week') {
                 return `Week of ${label}`;
               }
               return label;
             },
-            label: (context) => {
+            label: (context: TooltipItem<'line'>) => {
               const dataset = data[context.datasetIndex];
               const style = appliedStyles.get(dataset)!;
               const point = dataset.data[context.dataIndex];
@@ -265,7 +334,12 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
           },
         },
         annotation: {
-          annotations: [...benchmarkAnnotations, ...blockAnnotations],
+          annotations: [
+            ...targetZoneAnnotations,
+            ...benchmarkAnnotations,
+            ...blockAnnotations,
+            ...getMajorEventAnnotations(events),
+          ],
         },
       },
     };
@@ -274,29 +348,35 @@ export const TimeSeriesChart = <Data extends Dataset[]>(props: Props<Data>) => {
     data,
     benchmarks,
     blocks,
+    events,
     timeAxis.granularity,
     legend.align,
     legend.position,
     legend.visible,
     appliedStyles,
-    isMobile,
+    hoverCard,
   ]);
 
   const chartJsPlugins = useMemo(() => {
-    return [Annotation, ChartjsPluginWatermark];
+    return [Annotation];
   }, []);
 
   const chart = useMemo(() => {
     return (
       <LineChart
         redraw
+        ref={chartRef}
         height={height ?? (isMobile ? 200 : 240)}
         data={chartJsData}
         options={chartJsOptions}
         plugins={chartJsPlugins}
       />
     );
-  }, [height, isMobile, chartJsData, chartJsOptions, chartJsPlugins]);
+  }, [height, isMobile, chartJsData, chartJsOptions, chartJsPlugins, chartRef]);
 
-  return <ChartDiv isMobile={isMobile}>{chart}</ChartDiv>;
+  return (
+    <ChartDiv isMobile={isMobile} fill={fill}>
+      {chart}
+    </ChartDiv>
+  );
 };

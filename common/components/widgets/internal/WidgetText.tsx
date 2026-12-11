@@ -1,12 +1,13 @@
 import classNames from 'classnames';
-import React from 'react';
 
 export interface WidgetTextProps {
   text: string;
   isLarge?: boolean;
 }
-export const WidgetText: React.FC<WidgetTextProps> = ({ text, isLarge = false }) => {
+export const WidgetText = ({ text, isLarge = false }: WidgetTextProps) => {
   return (
-    <span className={classNames('text-gray-900', isLarge ? 'text-2xl' : 'text-sm')}>{text}</span>
+    <span className={classNames('text-card-foreground', isLarge ? 'figure text-2xl' : 'text-sm')}>
+      {text}
+    </span>
   );
 };

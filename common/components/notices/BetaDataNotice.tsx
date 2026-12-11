@@ -1,55 +1,64 @@
-import React from 'react';
-import Link from 'next/link';
-import classNames from 'classnames';
-import { ExclamationTriangleIcon } from '@heroicons/react/20/solid';
-import { useDelimitatedRoute } from '../../utils/router';
-import { lineColorTextHover } from '../../styles/general';
+import dayjs from 'dayjs';
+import { Link } from '../general/Link';
+import { FERRY_ARCHIVE_MAX_DATE, PRETTY_DATE_FORMAT } from '../../constants/dates';
+import { useLinePage, usePageDates } from '../../hooks/usePageParams';
+import { asDateRange } from '../../utils/pageParams';
+import { includesGobbleFerryDay } from './GobbleDataNotice';
 
-export const BetaDataNotice: React.FC = () => {
-  const { line, linePath } = useDelimitatedRoute();
+const Collection = () => (
+  <>
+    TransitMatters collects this data using the{' '}
+    <Link
+      href="https://www.mbta.com/developers/v3-api/streaming"
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      MBTA’s V3 API
+    </Link>
+    . It isn’t cleaned or filtered before display, so we may occasionally miss trips or stops.
+    Confirm anything you see here against official MBTA sources when possible. See our{' '}
+    <Link href="https://github.com/transitmatters/gobble" rel="noopener noreferrer" target="_blank">
+      GitHub repository
+    </Link>{' '}
+    for technical details.
+  </>
+);
 
-  if (line === 'line-commuter-rail' || linePath === 'commuter-rail') {
+/**
+ * The data caveat for data TransitMatters records itself: Commuter Rail always, and ferry days after
+ * the MBTA's monthly archive ends. Beta status, how the data is collected, and its known gaps.
+ * Renders as plain prose for embedding inside the "About this data" accordion (see TripDataNotes).
+ */
+export const BetaDataNotice = () => {
+  const { line } = useLinePage();
+  const { startDate, endDate } = asDateRange(usePageDates());
+
+  if (line === 'line-commuter-rail') {
     return (
-      <div className="rounded-md bg-yellow-50 p-4">
-        <div className="flex">
-          <div className="flex-shrink-0">
-            <ExclamationTriangleIcon className="h-5 w-5 text-yellow-400" aria-hidden="true" />
-          </div>
-          <div className="ml-3">
-            <h3 className="text-sm font-medium text-yellow-800">
-              Real-time Commuter Rail data is in beta
-            </h3>
-            <div className="mt-2 text-sm text-yellow-700">
-              <p>
-                TransitMatters collects this data using the{' '}
-                <Link
-                  href="https://www.mbta.com/developers/v3-api/streaming"
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  className={classNames(lineColorTextHover[line ?? 'DEFAULT'])}
-                >
-                  MBTA's V3 API
-                </Link>
-                . Unlike data from other sources, it is not cleaned or filtered before display.
-                Please expect reduced accuracy.
-              </p>
-              <p>
-                Technical details of our data collection are available in our{' '}
-                <Link
-                  href="https://github.com/transitmatters/gobble"
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  className={classNames(lineColorTextHover[line ?? 'DEFAULT'])}
-                >
-                  GitHub repository
-                </Link>
-                .
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <>
+        <p className="font-medium text-foreground">How Commuter Rail data is collected</p>
+        <p>
+          <Collection />
+        </p>
+        <p>
+          Benchmarks start on October 4, 2026, when we began comparing each train to its own
+          schedule. Before then they were often another train’s, so we don’t show them.
+        </p>
+      </>
     );
   }
+
+  if (line === 'line-ferry' && includesGobbleFerryDay(startDate, endDate)) {
+    return (
+      <>
+        <p className="font-medium text-foreground">How ferry data is collected</p>
+        <p>
+          Through {dayjs(FERRY_ARCHIVE_MAX_DATE).format(PRETTY_DATE_FORMAT)}, ferry data comes from
+          the MBTA’s official archive. After that, <Collection />
+        </p>
+      </>
+    );
+  }
+
   return null;
 };

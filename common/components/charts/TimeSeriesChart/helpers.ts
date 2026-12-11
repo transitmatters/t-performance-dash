@@ -17,9 +17,7 @@ import {
   defaultWeekAxis,
 } from './defaults';
 
-export const getDefaultTimeAxis = <Unit extends Granularity>(
-  unit: null | Unit
-): ResolvedTimeAxis => {
+export const getDefaultTimeAxis = (unit: null | Granularity): ResolvedTimeAxis => {
   if (unit === 'time') {
     return defaultTimeAxis;
   }
@@ -45,35 +43,38 @@ export const getGranularityForAgg = (agg: AggType): Granularity => {
   return 'month';
 };
 
-export const getLabelsForData = <Data extends Dataset[]>(data: Data) => {
+export const getLabelsForData = (data: Dataset[]) => {
   const allPoints = data
-    .map((dataset) => dataset.data.map((point) => ('date' in point ? point.date : point.time)))
-    .flat();
-  const uniqueAndSortedPoints = [...new Set(allPoints)].sort();
+    // Gaps (null values) aren't data, so they don't move the "no data since" mark.
+    .flatMap((dataset) =>
+      dataset.data
+        .filter((point) => point.value != null)
+        .map((point) => ('date' in point ? point.date : point.time))
+    );
+  const uniqueAndSortedPoints = [...new Set(allPoints)].toSorted();
   return uniqueAndSortedPoints;
 };
 
-export const mergeAndApplyStyles = <
-  Point extends DataPoint,
-  Styles extends Partial<DisplayStyle<Point>>,
->(
-  styles: (undefined | Styles)[],
+export const mergeAndApplyStyles = <Point extends DataPoint>(
+  styles: (undefined | Partial<DisplayStyle<Point>>)[],
   data: Point[]
 ): AppliedDisplayStyle<Point> => {
-  return styles.reduce((merged, style) => {
-    const entries = Object.entries(style ?? {}).map(([key, value]) => {
-      if (typeof value === 'object' && value && 'byPoint' in value) {
-        const dataByPoint = data.map((point) => value.byPoint(point));
-        return [key, dataByPoint];
-      }
-      return [key, value];
-    });
-    const appliedStyle: Partial<AppliedDisplayStyle<Point>> = Object.fromEntries(entries);
-    return {
-      ...merged,
-      ...appliedStyle,
-    };
-  }, defaultStyle as AppliedDisplayStyle<Point>);
+  const merged: AppliedDisplayStyle<Point> = { ...defaultStyle };
+  styles.forEach((style) => {
+    if (!style) return;
+    const { pointColor, ...rest } = style;
+    Object.assign(merged, rest);
+    // pointColor is the one style that can be given per point
+    if ('pointColor' in style) {
+      Object.assign(merged, {
+        pointColor:
+          typeof pointColor === 'object' && pointColor
+            ? data.map((point) => pointColor.byPoint(point))
+            : pointColor,
+      });
+    }
+  });
+  return merged;
 };
 
 export const getFillProps = (style: AppliedDisplayStyle<DataPoint>) => {

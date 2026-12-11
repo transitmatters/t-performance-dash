@@ -1,15 +1,17 @@
-import classNames from 'classnames';
-import React from 'react';
+import type { ReactNode } from 'react';
+import { cn } from '../../utils/cn';
+import { Card } from '../ui/card';
 
 interface WidgetDivProps {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }
 
-export const WidgetDiv: React.FC<WidgetDivProps> = ({ children, className }) => {
-  return (
-    <div className={classNames(className, 'h-full rounded-lg bg-white p-3 shadow-dataBox sm:p-4')}>
-      {children}
-    </div>
-  );
+/**
+ * The dashboard's chart card. Built on the shadcn `Card` so it shares one surface, one radius and
+ * one spacing token with every other card. `Card` pads vertically via `--card-spacing`; the horizontal half is added here so
+ * every child lines up without carrying padding of its own.
+ */
+export const WidgetDiv = ({ children, className }: WidgetDivProps) => {
+  return <Card className={cn('h-full px-(--card-spacing)', className)}>{children}</Card>;
 };

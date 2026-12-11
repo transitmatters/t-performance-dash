@@ -1,8 +1,14 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from chalicelib.date_utils import EASTERN_TIME, dst_eve_next_day_offset, fix_dst_eve_event_time, parse_event_date
+from chalicelib.date_utils import (
+    EASTERN_TIME,
+    current_service_date,
+    dst_eve_next_day_offset,
+    fix_dst_eve_event_time,
+    parse_event_date,
+)
 
 
 @pytest.mark.parametrize(
@@ -19,6 +25,24 @@ from chalicelib.date_utils import EASTERN_TIME, dst_eve_next_day_offset, fix_dst
 )
 def test_parse_event_date(date_str, expected):
     assert parse_event_date(date_str) == expected
+
+
+@pytest.mark.parametrize(
+    "now, expected",
+    [
+        (datetime(2026, 10, 25, 2, 59, tzinfo=EASTERN_TIME), date(2026, 10, 24)),
+        (datetime(2026, 10, 25, 3, 0, tzinfo=EASTERN_TIME), date(2026, 10, 25)),
+        # 2am Eastern is 6am UTC, which is still the previous service day
+        (datetime(2026, 10, 25, 6, 0, tzinfo=timezone.utc), date(2026, 10, 24)),
+        # 7:30am UTC is 3:30am Eastern, a new service day
+        (datetime(2026, 10, 25, 7, 30, tzinfo=timezone.utc), date(2026, 10, 25)),
+        # The night clocks fall back: 1:30am EST comes after 1:30am EDT and is still the day before
+        (datetime(2026, 11, 1, 1, 30, fold=1, tzinfo=EASTERN_TIME), date(2026, 10, 31)),
+        (datetime(2026, 11, 1, 3, 0, tzinfo=EASTERN_TIME), date(2026, 11, 1)),
+    ],
+)
+def test_current_service_date(now, expected):
+    assert current_service_date(now) == expected
 
 
 @pytest.mark.parametrize(

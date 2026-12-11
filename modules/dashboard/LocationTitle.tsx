@@ -1,31 +1,42 @@
-import React from 'react';
-import classNames from 'classnames';
 import type { Location } from '../../common/types/charts';
-import type { Line } from '../../common/types/lines';
-import { lineColorText } from '../../common/styles/general';
+import type { LineColorKey } from '../../common/types/lines';
+import { LINE_TEXT_COLORS } from '../../common/constants/colors';
 
 interface LocationTitleProps {
   location: Location;
   both: boolean;
-  line?: Line;
+  line?: LineColorKey;
 }
 
-export const LocationTitle: React.FC<LocationTitleProps> = ({ location, both, line }) => {
-  if (both) {
-    return (
-      <p className="flex w-full gap-1 overflow-hidden text-sm md:justify-end">
-        <b className={classNames('truncate', lineColorText[line ?? 'DEFAULT'])}>
-          {location['from']}
-        </b>
-        <span className="text-stone-800">to</span>
-        <b className={classNames('truncate', lineColorText[line ?? 'DEFAULT'])}>{location['to']}</b>
-      </p>
-    );
-  }
+/**
+ * Station names take the line's colour, toned for contrast against the card, or the TransitMatters
+ * red when there's no line.
+ */
+export const LocationTitle = ({ location, both, line }: LocationTitleProps) => {
+  const textColor = line ? LINE_TEXT_COLORS[line] : undefined;
+  const style = textColor
+    ? { '--station-light': textColor.light, '--station-dark': textColor.dark }
+    : undefined;
+  const stationClass = textColor
+    ? 'truncate text-(--station-light) dark:text-(--station-dark)'
+    : 'truncate text-tm-red dark:text-red-400';
+
   return (
-    <p className="flex w-full gap-1 overflow-hidden text-sm md:justify-end">
-      <b className={classNames('truncate', lineColorText[line ?? 'DEFAULT'])}>{location['from']}</b>
-      <span className="text-stone-800">{location['direction']}</span>
+    <p
+      className="flex w-full gap-1 overflow-hidden text-sm font-semibold md:justify-end"
+      style={style}
+    >
+      <span className={stationClass} title={location['from']}>
+        {location['from']}
+      </span>
+      <span className="font-normal text-stone-500 dark:text-stone-400">
+        {both ? 'to' : location['direction']}
+      </span>
+      {both && (
+        <span className={stationClass} title={location['to']}>
+          {location['to']}
+        </span>
+      )}
     </p>
   );
 };

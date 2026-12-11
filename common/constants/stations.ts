@@ -1,6 +1,6 @@
-import type { BusRoute, CommuterRailRoute, FerryRoute, LineShort } from '../types/lines';
+import type { BusRoute, CommuterRailRoute, FerryRoute } from '../types/lines';
 import { COMMUTER_RAIL_ROUTES } from '../types/lines';
-import type { LineMap, StationMap } from '../types/stations';
+import type { LineMap, RapidTransitLineShort, StationMap } from '../types/stations';
 import stations_json from './stations.json';
 import bus_1 from './bus_constants/1.json';
 import bus_4 from './bus_constants/4.json';
@@ -129,6 +129,7 @@ import bus_SL1SL2SL3SLW from './bus_constants/SL1-SL2-SL3-SLW.json';
 import bus_SL4SL5 from './bus_constants/SL4-5.json';
 import legacy_85 from './bus_constants/85-legacy.json';
 import legacy_86 from './bus_constants/86-legacy.json';
+import legacy_110 from './bus_constants/110-legacy.json';
 import cr_lowell from './cr_constants/cr-lowell.json';
 import cr_fitchburg from './cr_constants/cr-fitchburg.json';
 import cr_franklin from './cr_constants/cr-franklin.json';
@@ -142,6 +143,7 @@ import cr_newbedford from './cr_constants/cr-newbedford.json';
 import cr_newburyport from './cr_constants/cr-newburyport.json';
 import cr_needham from './cr_constants/cr-needham.json';
 import cr_providence from './cr_constants/cr-providence.json';
+import cr_capeflyer from './cr_constants/cr-capeflyer.json';
 
 import ferry_f1 from './ferry_constants/ferry_f1.json';
 import ferry_f2h from './ferry_constants/ferry_f2h.json';
@@ -152,9 +154,7 @@ import ferry_f10 from './ferry_constants/ferry_f10.json';
 import ferry_eastboston from './ferry_constants/ferry_eastboston.json';
 import ferry_lynn from './ferry_constants/ferry_lynn.json';
 
-export const rtStations: {
-  [key in Exclude<LineShort, 'Bus' | 'Commuter Rail' | 'Ferry' | 'The RIDE'>]: LineMap;
-} = stations_json;
+export const rtStations: { [key in RapidTransitLineShort]: LineMap } = stations_json;
 
 export const busStations: { [key in BusRoute]: LineMap } = {
   ...bus_1,
@@ -242,6 +242,7 @@ export const busStations: { [key in BusRoute]: LineMap } = {
   ...bus_108,
   ...bus_109,
   ...bus_110,
+  ...legacy_110,
   ...bus_111,
   ...bus_112,
   ...bus_114,
@@ -306,6 +307,7 @@ export const crStations: { [key in CommuterRailRoute]: LineMap } = {
   ...cr_newburyport,
   ...cr_needham,
   ...cr_providence,
+  ...cr_capeflyer,
 };
 
 export const ferryStations: { [key in FerryRoute]: LineMap } = {

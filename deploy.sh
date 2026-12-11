@@ -74,8 +74,8 @@ CF_STACK_NAME=datadashboard$ENV_SUFFIX
 configurationArray=("$CHALICE_STAGE" "$BACKEND_BUCKET" "$FRONTEND_HOSTNAME" "$CF_STACK_NAME" "$FRONTEND_CERT_ARN" "$BACKEND_CERT_ARN")
 for i in ${!configurationArray[@]}; do
     if [ -z "${configurationArray[$i]}" ]; then
-        echo "Failed: index [$i] in configuration array is null or empty";
-        exit;
+        echo "Failed: index [$i] in configuration array is null or empty" 1>&2
+        exit 1
     fi
 done
 
@@ -85,8 +85,20 @@ echo "Frontend hostname: $FRONTEND_HOSTNAME"
 echo "Backend hostname: $BACKEND_HOSTNAME"
 echo "CloudFormation stack name: $CF_STACK_NAME"
 
+# Datadog RUM is beta only, so prod builds never get the RUM IDs
+if $PRODUCTION; then
+    DD_RUM_APPLICATION_ID=""
+    DD_RUM_CLIENT_TOKEN=""
+elif [[ -z "$DD_RUM_APPLICATION_ID" || -z "$DD_RUM_CLIENT_TOKEN" ]]; then
+    echo "DD_RUM_APPLICATION_ID or DD_RUM_CLIENT_TOKEN not set; beta will deploy without RUM" 1>&2
+fi
+
 # build frontend
-npm run build
+VITE_GIT_VERSION=$GIT_VERSION \
+VITE_FRONTEND_HOST=$FRONTEND_HOSTNAME \
+VITE_DD_RUM_APPLICATION_ID=$DD_RUM_APPLICATION_ID \
+VITE_DD_RUM_CLIENT_TOKEN=$DD_RUM_CLIENT_TOKEN \
+    npm run build
 
 # Copy constants JSON files into server/chalicelib for deployment
 # This ensures the route manifest JSON files are included in the Lambda package
@@ -103,6 +115,8 @@ cp -r common/constants/ferry_constants server/chalicelib/common/constants/
 pushd server/ > /dev/null
 uv export --no-hashes --no-dev > requirements.txt
 uv run chalice package --stage $CHALICE_STAGE --merge-template cloudformation.json cfn/
+source ../devops/helpers.sh
+check_package_size
 aws cloudformation package --template-file cfn/sam.json --s3-bucket $BACKEND_BUCKET --output-template-file cfn/packaged.yaml
 aws cloudformation deploy --template-file cfn/packaged.yaml --s3-bucket $BACKEND_BUCKET --stack-name $CF_STACK_NAME --capabilities CAPABILITY_IAM \
     --tags service=t-performance-dash env=$ENV_TAG version=$GIT_VERSION team=tm-labs \
@@ -125,16 +139,18 @@ popd > /dev/null
 echo "Cleaning up copied constants directory..."
 rm -rf server/chalicelib/common
 
-aws s3 sync out/ s3://$FRONTEND_HOSTNAME \
+# Files with a hash or version in their path (Vite's assets/ and the maplibre worker under
+# maplibre-gl/<version>/) never change, so browsers can cache them forever. They go up first so new
+# HTML never points at files not yet uploaded, and they're never deleted, so a browser still holding
+# the previous deploy's HTML can load its JS. Everything else must be revalidated, because a
+# CloudFront invalidation doesn't reach browser caches. That sync deletes whatever the build no
+# longer has, so removed pages stop serving old code, but it skips static/: data-ingestion and the
+# og card job write it between deploys.
+aws s3 sync out/ s3://$FRONTEND_HOSTNAME --exclude "*" --include "assets/*" --include "maplibre-gl/*" \
   --cache-control "public, max-age=31536000, immutable"
-aws s3 cp out/index.html s3://$FRONTEND_HOSTNAME/index.html \
+aws s3 sync out/ s3://$FRONTEND_HOSTNAME --delete \
+  --exclude "assets/*" --exclude "maplibre-gl/*" --exclude "static/*" \
   --cache-control "no-cache, must-revalidate"
-
-# Band-aid the fact that v3 doesn't have trailing slashes on its path, but v4 does,
-#  so we need /THING to be a valid path in addition to the actual /THING/.
-aws s3 cp v3_to_v4_slash_trick/trick.html s3://$FRONTEND_HOSTNAME/rapidtransit --no-guess-mime-type --content-type="text/html" --cache-control "no-cache, must-revalidate"
-aws s3 cp v3_to_v4_slash_trick/trick.html s3://$FRONTEND_HOSTNAME/bus --no-guess-mime-type --content-type="text/html" --cache-control "no-cache, must-revalidate"
-aws s3 cp v3_to_v4_slash_trick/trick.html s3://$FRONTEND_HOSTNAME/slowzones --no-guess-mime-type --content-type="text/html" --cache-control "no-cache, must-revalidate"
 
 # Grab the cloudfront ID and invalidate its cache
 CLOUDFRONT_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?Aliases.Items!=null] | [?contains(Aliases.Items, '$FRONTEND_HOSTNAME')].Id | [0]" --output text)
@@ -143,6 +159,22 @@ aws cloudfront create-invalidation --distribution-id $CLOUDFRONT_ID --paths "/*"
 # Drop cached API responses so backend changes are live immediately
 BACKEND_CLOUDFRONT_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?Aliases.Items!=null] | [?contains(Aliases.Items, '$BACKEND_HOSTNAME')].Id | [0]" --output text)
 aws cloudfront create-invalidation --distribution-id $BACKEND_CLOUDFRONT_ID --paths "/*"
+
+# Draw the link-preview cards for this build's pages now instead of at the next morning's run.
+# Chalice's schedule handler only accepts an EventBridge-shaped event, hence the payload.
+OG_CARDS_RESULT=$(mktemp)
+if OG_CARDS_FUNCTION=$(aws cloudformation describe-stack-resource --stack-name $CF_STACK_NAME \
+      --logical-resource-id RenderOgCards --query StackResourceDetail.PhysicalResourceId --output text) \
+    && OG_CARDS_ERROR=$(aws lambda invoke --function-name $OG_CARDS_FUNCTION \
+      --cli-binary-format raw-in-base64-out --payload file://devops/schedule-event.json \
+      --query FunctionError --output text $OG_CARDS_RESULT) \
+    && [ "$OG_CARDS_ERROR" = "None" ]; then
+    echo "Drew the link-preview cards with $OG_CARDS_FUNCTION"
+else
+    echo "Warning: the og card job failed; cards update at its next scheduled run" 1>&2
+    cat $OG_CARDS_RESULT 1>&2
+fi
+rm -f $OG_CARDS_RESULT
 
 echo
 echo

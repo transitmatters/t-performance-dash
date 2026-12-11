@@ -1,22 +1,10 @@
+import type { Schemas } from './apiSchemas';
 import type { Line, LineShort } from './lines';
 import type { Station } from './stations';
 
 export interface DataPoint {
   route_id: string;
   direction: number;
-}
-
-export interface TravelTimePoint extends DataPoint {
-  dep_dt: string;
-  arr_dt: string;
-  travel_time_sec: number;
-  benchmark_travel_time_sec: number;
-  tm_benchmark_travel_time_sec?: number | null;
-  threshold_flag_1?: string;
-  threshold_flag_2?: string;
-  threshold_flag_3?: string;
-  vehicle_consist?: string;
-  vehicle_label?: string;
 }
 
 export interface HeadwayPoint extends DataPoint {
@@ -29,14 +17,8 @@ export interface HeadwayPoint extends DataPoint {
   threshold_flag_2?: string;
   threshold_flag_3?: string;
   vehicle_consist?: string;
-  vehicle_label?: string;
-}
-
-export interface DwellPoint extends DataPoint {
-  arr_dt: string;
-  dep_dt: string;
-  dwell_time_sec: number;
-  vehicle_consist?: string;
+  occupancy_status?: string | null;
+  occupancy_percentage?: string | null;
   vehicle_label?: string;
 }
 
@@ -46,6 +28,7 @@ export interface DayDelayTotals {
   Orange: number;
   Red: number;
   Green: number;
+  Mattapan: number;
 }
 
 export type Direction = 'northbound' | 'southbound';
@@ -110,24 +93,66 @@ export interface SlowZoneDailyDelaysResponse {
   updated_on: string;
 }
 
-export interface SpeedDataPoint {
-  count: number;
+/** Per-fleet shares, `fleet_mix_<type>`. The spec describes them but can't list keys that vary by line. */
+export type FleetMix = { [key: `fleet_mix_${string}`]: number | undefined };
+
+/** What the fleet charts read from any mode's trip metrics. Each mode fills in its own fields. */
+export interface FleetMetrics extends FleetMix {
   date: string;
-  line: Line;
-  value: number;
+  fleet_trips?: number | null;
+  avg_car_age?: number | null;
+  pct_new_trips?: number | null;
+  avg_bus_age?: number | null;
+  pct_battery_trips?: number | null;
+  avg_cab_car_age?: number | null;
 }
 
-export interface DeliveredTripMetrics {
-  line: Line;
+/** What the speed charts read from any mode's trip metrics. */
+export interface SpeedTripMetrics {
   date: string;
   miles_covered: number;
   total_time: number;
   count: number;
   miles_per_hour?: string;
-  avg_car_age?: number;
-  pct_new_trips?: number;
-  [key: `fleet_mix_${string}`]: number | undefined;
 }
+
+export type DeliveredTripMetrics = Schemas['TripMetricsEntry'] &
+  FleetMix & {
+    line: Line;
+    avg_car_age?: number;
+    pct_new_trips?: number;
+    miles_per_hour?: string;
+  };
+
+/**
+ * Speed metrics for a bus route, from the DeliveredTripMetricsBus table. Unlike rail,
+ * miles_covered/total_time are summed directly from observed segments rather than extrapolated,
+ * but the mph formula (miles_covered / (total_time / 3600)) is the same.
+ */
+export type DeliveredTripMetricsBus = Schemas['BusTripMetricsEntry'] &
+  FleetMix & { miles_per_hour?: string };
+
+export type BusBandTotals = Schemas['BusBandTotals'];
+
+/**
+ * Every trip LAMP scheduled, and the ones with no observed stop (an estimate of trips dropped, since
+ * a bus that ran untracked looks the same). From 2025-12-24, whole day only, and left off when not
+ * measured rather than sent as zero.
+ */
+export interface BusTripCounts {
+  scheduled_trips?: number | null;
+  unobserved_trips?: number | null;
+}
+
+/** Commuter Rail cab-car fleet stats for one route, or `all`, from DeliveredTripMetricsCR. */
+export type DeliveredTripMetricsCR = Schemas['CrTripMetricsEntry'] & FleetMix;
+
+/**
+ * One route's totals over a date range, as ranked by /api/busspeedleaderboard. mph is derived
+ * client-side the same way as everywhere else (miles_covered / (total_time / 3600)) from figures
+ * summed across the range, not averaged day-by-day.
+ */
+export type BusSpeedLeaderboardEntry = Schemas['BusSpeedLeaderboardEntry'];
 
 export type LineSegmentData = {
   duration: number;
@@ -142,64 +167,65 @@ export type LineSegmentData = {
   color: string;
 };
 
-export type SpeedRestriction = {
-  id: string;
-  line: Exclude<LineShort, 'Bus'>;
-  description: string;
-  reason: string;
-  fromStopId: null | string;
-  toStopId: null | string;
-  reported: string;
-  speedMph: number;
-  trackFeet: number;
-  lineId: Line;
+/** A speed restriction zone, with when its data is from (`currentAsOf`) and was fetched (`validAsOf`). */
+export type SpeedRestriction = Schemas['SpeedRestrictionZone'] & {
   currentAsOf: Date;
   validAsOf: Date;
 };
 
-export interface TimePrediction {
-  mode: 'subway' | 'bus';
-  arrival_departure: string;
-  route_id: string;
-  bin: PredictionBin;
-  weekly: string;
-  num_accurate_predictions: number;
-  num_predictions: number;
-  accuracy_percentage?: string;
-}
+/** One week's predictions in one bin (`0-3 min`, `3-6 min`, `6-12 min` or `12-30 min`). */
+export type TimePrediction = Schemas['TimePredictionBucket'];
 
-export type PredictionBin = '0-3 min' | '3-6 min' | '6-12 min' | '12-30 min';
-
-export interface TimePredictionWeek {
-  week: string;
-  prediction: TimePrediction[];
-  routeId: string;
-}
+export type TimePredictionWeek = Schemas['TimePredictionWeek'];
 
 export type DayKind = 'weekday' | 'saturday' | 'sunday';
 
-export type ServiceLevels = {
-  [key in DayKind]: {
-    date: string;
-    service_levels: number[] | undefined;
-  };
-};
+/** A day kind is missing or null when the range has none of it. */
+export type ServiceLevels = Schemas['ServiceLevelsByDayKind'];
 
-export type ScheduledService = {
-  start_date: string;
-  end_date: string;
-  start_date_service_levels: ServiceLevels;
-  end_date_service_levels: ServiceLevels;
-  counts: { date: string; count: number }[];
-};
+export type ScheduledService = Schemas['GetScheduledServiceResponse'];
 
-export type ServiceHours = {
-  date: string;
-  scheduled: number;
-  delivered: number;
-};
+export type ServiceHours = Schemas['ServiceHoursEntry'];
 
-export type RidershipCount = {
-  date: string;
-  count: number;
-};
+export type RidershipCount = Schemas['RidershipEntry'];
+
+/** One week of average weekday fare validations at each gated station on a line, by parent stop ID */
+export type StationRidershipWeek = Schemas['StationRidershipEntry'];
+
+/** Average weekday riders at one bus stop, in one direction and season */
+export type BusStopRidershipStop = Schemas['BusStopRidershipStop'];
+
+export type BusStopRidershipDirection = Schemas['BusStopRidershipDirection'];
+
+/** A bus route's ridership by stop, from the MBTA's seasonal counts of every trip */
+export type BusStopRidership = Schemas['BusStopRidershipResponse'];
+
+// The spec marks the schema nullable because `peak` and `offPeak` can be null, and OpenAPI 3.0
+// can't mark a reference nullable; the counts themselves never are.
+export type ReliabilityCounts = NonNullable<Schemas['ReliabilityCounts']>;
+
+/** Headways by their ratio to the scheduled headway: ≤50%, 50–75%, 75–125% (exclusive), 125–150%, ≥150%. */
+export type HeadwayCounts = Schemas['HeadwayCounts'];
+
+/** One day, week, or month of reliability counts; see server/chalicelib/reliability.py. */
+export type ReliabilityEntry = Schemas['ReliabilityEntry'];
+
+/**
+ * Riders and their passenger-weighted minutes, summed over a period; see
+ * server/chalicelib/reliability.py. Divide minutes by riders for per-rider averages.
+ */
+export type ExcessTripTimeSums = Schemas['ExcessTripTimeSums'];
+
+/** Sums for both directions or one, with the same sums per service period. */
+export type ExcessTripTimeScope = Schemas['ExcessTripTimeScope'];
+
+export type ExcessTripTimePeriod = keyof ExcessTripTimeScope['byPeriod'];
+
+/** One day, week, or month of the MBTA's excess trip time for a subway line. */
+export type ExcessTripTimeEntry = Schemas['ExcessTripTimeEntry'];
+
+/** One direction's schedule, measured at its Boston terminal; see server/chalicelib/regional_rail.py. */
+export type ScorecardDirection = Schemas['CrScorecardDirection'];
+
+/** A period of one line's schedule (with `date`), or a line's summary over the range (with `routeId`). */
+export type CrScorecardEntry = Schemas['CrScorecardEntry'];

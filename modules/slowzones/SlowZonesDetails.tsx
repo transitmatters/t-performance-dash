@@ -1,56 +1,48 @@
 'use client';
-
-import React, { useState } from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 
-import Link from 'next/link';
-import { isArray } from 'lodash';
-import { useDelimitatedRoute } from '../../common/utils/router';
-import { WidgetTitle } from '../../common/components/widgets/WidgetTitle';
-import { ChartPlaceHolder } from '../../common/components/graphics/ChartPlaceHolder';
+import { Link } from '../../common/components/general/Link';
+import { useDateRange, useLinePage } from '../../common/hooks/usePageParams';
 import {
   useSlowzoneAllData,
   useSlowzoneDelayTotalData,
   useSlowzoneZoneDelays,
   useSpeedRestrictionData,
 } from '../../common/api/hooks/slowzones';
-import { WidgetDiv } from '../../common/components/widgets/WidgetDiv';
-import type { Direction } from '../../common/types/dataPoints';
-import { ButtonGroup } from '../../common/components/general/ButtonGroup';
-import { PageWrapper } from '../../common/layouts/PageWrapper';
+import { Widget } from '../../common/components/widgets';
+import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
+import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
+import { getFormattedTimeString } from '../../common/utils/time';
+import { useChartToggle } from '../../common/hooks/useChartToggle';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
-import { Layout } from '../../common/layouts/layoutTypes';
 import { useBreakpoint } from '../../common/hooks/useBreakpoint';
+import { formatDateTodayCheck } from '../../common/state/utils/dateStoreUtils';
 import { GreenLineSlowZoneNotice } from '../../common/components/notices/GreenLineSlowZoneNotice';
 import { SlowZonesSegmentsWrapper } from './SlowZonesSegmentsWrapper';
 import { TotalSlowTimeWrapper } from './TotalSlowTimeWrapper';
 import { SlowZonesMap } from './map';
-import { DirectionObject } from './constants/constants';
-import { SlowZonesWidgetTitle } from './SlowZonesWidgetTitle';
+import { DIRECTION_OPTIONS } from './constants/constants';
+import { getSlowZoneStats, slowTimeBadge, zonesBadge } from './utils';
 
 dayjs.extend(utc);
 
 export function SlowZonesDetails() {
-  const [direction, setDirection] = useState<Direction>('northbound');
+  const { value: direction, control: directionControl } = useChartToggle(
+    'northbound',
+    DIRECTION_OPTIONS
+  );
 
-  const {
-    lineShort,
-    linePath,
-    line,
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
+  const { lineShort, linePath, line } = useLinePage();
+  const { startDate, endDate } = useDateRange();
 
   const delayTotals = useSlowzoneDelayTotalData();
   const allSlow = useSlowzoneAllData();
   const zoneDelays = useSlowzoneZoneDelays(lineShort);
-  const speedRestrictions = useSpeedRestrictionData({ lineId: line!, date: endDate! });
+  const speedRestrictions = useSpeedRestrictionData({ lineId: line, date: endDate });
 
-  const startDateUTC = startDate ? dayjs.utc(startDate).startOf('day') : undefined;
-  const endDateUTC = endDate ? dayjs.utc(endDate).startOf('day') : undefined;
-  const totalSlowTimeReady =
-    !delayTotals.isError && delayTotals.data && startDateUTC && endDateUTC && lineShort && line;
-  const segmentsReady = !allSlow.isError && allSlow.data && startDateUTC && lineShort;
+  const startDateUTC = dayjs.utc(startDate).startOf('day');
+  const endDateUTC = dayjs.utc(endDate).startOf('day');
   const canShowSlowZonesMap =
     lineShort === 'Red' ||
     lineShort === 'Blue' ||
@@ -59,89 +51,100 @@ export function SlowZonesDetails() {
     lineShort === 'Mattapan';
   const isDesktop = useBreakpoint('lg');
 
-  if (!endDateUTC || !startDateUTC) {
-    return (
-      <p>
-        Select a date <b>range</b> to load Slow Zone graphs.
-      </p>
-    );
-  }
+  const stats =
+    delayTotals.data && allSlow.data && canShowSlowZonesMap
+      ? getSlowZoneStats(delayTotals.data.data, allSlow.data, startDateUTC, endDateUTC, lineShort)
+      : null;
 
   return (
-    <PageWrapper pageTitle={'Slow zones'}>
+    <>
       <ChartPageDiv>
         <GreenLineSlowZoneNotice />
-        <WidgetDiv>
-          <WidgetTitle title="Total slow time" />
-          <Link
-            href="https://transitmatters.org/blog/slowzonesupdate"
-            target="_blank"
-            className="whitespace-nowrap text-sm italic text-stone-600"
-          >
-            Time over Baseline across Line
-          </Link>
-
-          <div className="relative flex flex-col">
-            {totalSlowTimeReady && lineShort !== 'Commuter Rail' && lineShort !== 'Bus' ? (
-              <TotalSlowTimeWrapper
-                data={delayTotals.data.data}
-                startDateUTC={startDateUTC}
-                endDateUTC={endDateUTC}
-                line={line}
-                lineShort={lineShort}
-              />
-            ) : (
-              <div className="relative flex h-full">
-                <ChartPlaceHolder query={delayTotals} />
-              </div>
-            )}
-          </div>
-        </WidgetDiv>
-        <WidgetDiv>
-          <SlowZonesWidgetTitle />
-          <div className="relative flex flex-col">
-            {allSlow.data && speedRestrictions.data && canShowSlowZonesMap ? (
-              <SlowZonesMap
-                key={lineShort}
-                slowZones={allSlow.data}
-                zoneDelays={zoneDelays.data}
-                speedRestrictions={speedRestrictions.data}
-                lineName={lineShort}
-                direction={isDesktop ? 'horizontal' : 'vertical'}
-              />
-            ) : (
-              <div className="relative flex h-full">
-                <ChartPlaceHolder query={delayTotals} />
-              </div>
-            )}
-          </div>
-        </WidgetDiv>
-        {/* Not Using WidgetDiv here - removed the padding so the chart goes to the edge of the widget on mobile. */}
-        <div className="h-full rounded-lg bg-white p-0 shadow-dataBox sm:p-4">
-          <div className="flex flex-col p-4 sm:p-0 lg:flex-row">
-            <WidgetTitle title={`${DirectionObject[direction]} segments`} />
-            <div className="lg:ml-2">
-              <ButtonGroup pressFunction={setDirection} options={Object.entries(DirectionObject)} />
-            </div>
-          </div>
-          <div className="relative flex flex-col">
-            {segmentsReady ? (
-              <SlowZonesSegmentsWrapper
-                data={isArray(allSlow.data) ? allSlow.data : allSlow.data.data}
-                lineShort={lineShort}
-                linePath={linePath}
-                endDateUTC={endDateUTC}
-                startDateUTC={startDateUTC}
-                direction={direction}
-              />
-            ) : (
-              <ChartPlaceHolder query={allSlow} />
-            )}
-          </div>
-        </div>
+        {stats && Number.isFinite(stats.currentSlowTime) && (
+          <StatCardGrid>
+            <StatCard
+              label="Current slow time"
+              value={getFormattedTimeString(stats.currentSlowTime)}
+              delta={slowTimeBadge(stats)}
+            />
+            <StatCard
+              label="Active slow zones"
+              value={`${stats.activeZones}`}
+              unit="zones"
+              delta={zonesBadge(stats)}
+            />
+            <StatCard
+              label="Worst segment"
+              value={stats.worstSegment ? stats.worstSegment.title : '—'}
+              unit={
+                stats.worstSegment ? getFormattedTimeString(stats.worstSegment.delay) : undefined
+              }
+            />
+          </StatCardGrid>
+        )}
+        {/* The map first, next to the stats above, so the two charts over time sit together */}
+        <Widget
+          title="Line map"
+          // The segment tooltip opens above the map and would be cut off by the card
+          className="overflow-visible"
+          subtitle={`As of ${formatDateTodayCheck(endDate).replace('Today', 'today')}`}
+          ready={[allSlow, speedRestrictions]}
+        >
+          {canShowSlowZonesMap ? (
+            <SlowZonesMap
+              key={lineShort}
+              slowZones={allSlow.data!}
+              zoneDelays={zoneDelays.data}
+              speedRestrictions={speedRestrictions.data}
+              lineName={lineShort}
+              direction={isDesktop ? 'horizontal' : 'vertical'}
+            />
+          ) : (
+            <NoDataNotice isLineMetric />
+          )}
+        </Widget>
+        <Widget
+          title="Total slow time"
+          subtitle={
+            <Link href="https://transitmatters.org/blog/slowzonesupdate" target="_blank">
+              Time over baseline across the line
+            </Link>
+          }
+          ready={[delayTotals]}
+        >
+          {/* Children are built before Widget checks `ready`, so guard the data here too —
+              `delayTotals.data!` alone throws on the first client render. */}
+          {canShowSlowZonesMap && delayTotals.data ? (
+            <TotalSlowTimeWrapper
+              data={delayTotals.data.data}
+              startDateUTC={startDateUTC}
+              endDateUTC={endDateUTC}
+              line={line}
+              lineShort={lineShort}
+              embedLine={linePath}
+            />
+          ) : (
+            <NoDataNotice isLineMetric />
+          )}
+        </Widget>
+        <Widget
+          title="Slow zone timeline"
+          subtitle="Time over baseline, by segment"
+          action={directionControl}
+          ready={[allSlow]}
+        >
+          {allSlow.data && (
+            <SlowZonesSegmentsWrapper
+              data={allSlow.data.data}
+              lineShort={lineShort}
+              linePath={linePath}
+              endDateUTC={endDateUTC}
+              startDateUTC={startDateUTC}
+              direction={direction}
+            />
+          )}
+        </Widget>
       </ChartPageDiv>
-    </PageWrapper>
+    </>
   );
 }
-
-SlowZonesDetails.Layout = Layout.Dashboard;

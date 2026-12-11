@@ -6,23 +6,13 @@ server/chalicelib/__pycache__
 server/chalicelib/common
 cfn/
 public/static/
-Pipfile
-Pipfile.lock
-attribution.txt
 .ruff_cache
-
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 node_modules
-/.pnp
-.pnp.js
 
 # testing
 /coverage
-
-# production
-build
 
 # misc
 .DS_Store
@@ -30,30 +20,35 @@ build
 .env.development.local
 .env.test.local
 .env.production.local
-.eslintcache
 .envrc
 
 **/data
 
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 .idea
 *~
 *.pyc
 
-
-# next.js
-/.next/
+# build output
 /out/
-
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # storybook
 storybook-static
+
+# Local-only bus speed segment fixtures. Served from public/ during development so the
+# speed map works before the /businsights CloudFront behaviour is deployed; must never be
+# committed, since public/ is synced to the frontend bucket at deploy time.
+public/businsights
+
+# maplibre-gl's worker module, vended into public/maplibre-gl/<version>/ by
+# copy-maplibre-worker.js (see scripts/copy-maplibre-worker.js for why). Copied fresh from
+# node_modules on every `npm install`, so it should never be committed. The pattern also
+# covers the loose public/maplibre-gl-*.mjs copies that older checkouts still have.
+public/maplibre-gl*
+
+# Playwright MCP snapshots, screenshots and console logs
+.playwright-mcp/

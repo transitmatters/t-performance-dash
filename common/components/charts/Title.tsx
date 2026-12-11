@@ -1,10 +1,12 @@
 import type { Chart } from 'chart.js';
+import { FONT_SANS } from '../../constants/typography';
+import { getChartTheme } from '../../utils/chartTheme';
 
 const titleColor = 'gray';
 
+/** The title role (DESIGN.md): 16px, medium weight. */
 function font(size_px = 16) {
-  // This is the default from chartjs, but now we can adjust size.
-  return `bold ${size_px}px "Helvetica Neue", "Helvetica", "Arial", sans-serif`;
+  return `500 ${size_px}px ${FONT_SANS}`;
 }
 
 export const drawSimpleTitle = (title: string, chart: Chart) => {
@@ -33,5 +35,18 @@ export const drawSimpleTitle = (title: string, chart: Chart) => {
     ctx.fillStyle = titleColor;
     ctx.fillText(title, leftMargin, vpos_row2);
   }
+  ctx.restore();
+};
+
+/** Clears the canvas and centers a muted message in it, for a chart with nothing to plot. */
+export const drawEmptyChartMessage = (chart: Chart, message = 'No data for these dates') => {
+  const { ctx, width, height } = chart;
+  chart.clear();
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `14px ${FONT_SANS}`;
+  ctx.fillStyle = getChartTheme().tick;
+  ctx.fillText(message, width / 2, height / 2);
   ctx.restore();
 };

@@ -1,53 +1,89 @@
-import React from 'react';
+import type { ReactNode } from 'react';
 import classNames from 'classnames';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { Link } from '../general/Link';
+import type { Href } from '../general/Link';
 import type { Location } from '../../types/charts';
 import type { Line } from '../../types/lines';
-import { useBreakpoint } from '../../hooks/useBreakpoint';
-import { useDelimitatedRoute } from '../../utils/router';
-import { getSelectedDates } from '../../state/utils/dateStoreUtils';
+import { useLineColorKey } from '../../utils/router';
+import { LINE_COLORS } from '../../constants/colors';
+import { mbtaTextConfig } from '../../styles/general';
 import { LocationTitle } from '../../../modules/dashboard/LocationTitle';
+import { CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { BusRouteBadge } from './BusRouteBadge';
 
 interface WidgetTitle {
-  title: React.ReactNode;
-  subtitle?: React.ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
   location?: Location;
   both?: boolean;
   line?: Line;
+  /** A control that acts on this card's chart — a view switch or a filter. */
+  action?: ReactNode;
+  /** When set, the title becomes a chevron link to this href, colored by line. */
+  titleHref?: null | Href;
 }
 
-export const WidgetTitle: React.FC<WidgetTitle> = ({
+/** Type comes from CardTitle; only the wrapping behaviour is ours. */
+const titleClassName = 'text-balance md:whitespace-nowrap';
+
+export const WidgetTitle = ({
   title,
   subtitle,
   both = false,
   location,
   line,
-}) => {
-  const isMobile = !useBreakpoint('md');
-  const { query } = useDelimitatedRoute();
-  const date = getSelectedDates({
-    startDate: query.startDate ? query.startDate : query.date,
-    endDate: query.endDate,
-    view: query.view,
-  });
-  return (
-    <div className="flex w-full flex-col items-baseline justify-between gap-x-4 gap-y-1 pb-1 text-base md:flex-row md:text-xl">
-      <div className="flex w-full flex-col md:w-auto">
-        <div className="flex w-full flex-row items-baseline justify-between">
-          <h2 className="whitespace-nowrap leading-tight text-stone-800">{title}</h2>
-          {isMobile && <p className="text-xs italic text-stone-700">{date}</p>}
-        </div>
-        {subtitle && (
-          <h2
-            className={classNames('whitespace-nowrap text-sm italic leading-tight text-stone-600')}
-          >
-            {subtitle}
-          </h2>
+  action,
+  titleHref,
+}: WidgetTitle) => {
+  const colorKey = useLineColorKey(line);
+  const linkHref = titleHref ?? null;
+
+  const titleElement = linkHref ? (
+    <Link href={linkHref} className="flex items-center">
+      <CardTitle
+        as="h2"
+        className={classNames(
+          titleClassName,
+          colorKey ? mbtaTextConfig[colorKey] : 'text-card-foreground'
         )}
+      >
+        {title}
+      </CardTitle>
+      <FontAwesomeIcon
+        icon={faChevronRight}
+        style={colorKey ? { color: LINE_COLORS[colorKey] } : undefined}
+        className={classNames('h-4 w-auto pl-2', !colorKey && 'text-card-foreground')}
+      />
+    </Link>
+  ) : (
+    <CardTitle as="h2" className={classNames(titleClassName, 'text-card-foreground')}>
+      {title}
+    </CardTitle>
+  );
+
+  return (
+    // CardHeader supplies the slot and the horizontal padding token; the grid it ships with places
+    // an action in a fixed second column, which cannot wrap, so the layout stays flex here.
+    <CardHeader className="flex w-full flex-col items-baseline justify-between gap-x-4 gap-y-1 px-0 md:flex-row">
+      <div className="flex w-full flex-col gap-1 md:w-auto">
+        {/* Wraps on phones so a long combined route (SL1/SL2/SL3/SLW) can sit above the title; on
+            desktop it stays on one line, like the title itself. */}
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 md:flex-nowrap">
+          <BusRouteBadge />
+          {titleElement}
+        </div>
+        {subtitle && <CardDescription className="md:whitespace-nowrap">{subtitle}</CardDescription>}
       </div>
-      <div className="flex w-full flex-shrink flex-col overflow-hidden md:items-end">
-        {!isMobile && <p className="text-xs italic text-stone-700">{date}</p>}
-        {location && line && <LocationTitle location={location} line={line} both={both} />}
+      <div className="flex w-full min-w-0 shrink flex-col gap-y-1 md:items-end">
+        {action && (
+          <div className="flex w-full min-w-0 flex-row flex-wrap items-center gap-x-2 gap-y-1 md:justify-end">
+            {action}
+          </div>
+        )}
+        {location && <LocationTitle location={location} both={both} line={colorKey} />}
       </div>
-    </div>
+    </CardHeader>
   );
 };

@@ -1,114 +1,151 @@
-import React, { useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+import type { TooltipItem } from 'chart.js';
 
-import { useDelimitatedRoute } from '../../common/utils/router';
+import { useLinePage } from '../../common/hooks/usePageParams';
 import { useScheduledServiceBaseline } from '../../common/api/hooks/baselines';
 import type { DeliveredTripMetrics, ScheduledService } from '../../common/types/dataPoints';
 import type { ParamsType } from '../speed/constants/speeds';
-import { ChartBorder } from '../../common/components/charts/ChartBorder';
-import { DownloadButton } from '../../common/components/buttons/DownloadButton';
-import { indexByProperty } from '../../common/utils/array';
+import { ChartStack } from '../../common/components/charts/ChartStack';
+import { ChartActions } from '../../common/components/charts/ChartActions';
+import { explainGapBlocks, usePageShutdowns } from '../shutdowns';
+import { hexWithAlpha } from '../../common/utils/general';
+import { formatShare } from '../../common/utils/percent';
+import type { HoverCardContent } from '../../common/components/charts/hoverCard/types';
+import type { DataPoint } from '../../common/components/charts/TimeSeriesChart/types';
+import { hideBlocksExplainedByEvents, useMajorEvents } from '../../common/utils/majorEvents';
 import { ScheduledAndDeliveredGraph } from './ScheduledAndDeliveredGraph';
-import { getShuttlingBlockAnnotations } from './utils/graphUtils';
+import { getNoDataSinceLatestBlock, getShuttlingBlockAnnotations } from './utils/graphUtils';
+import { getScheduledAndDeliveredRoundTrips } from './utils/utils';
+import { ServiceEmbedButton } from './ServiceEmbedButton';
 
 interface ServiceGraphProps {
   config: ParamsType;
   data: DeliveredTripMetrics[];
-  predictedData: ScheduledService;
+  predictedData: Pick<ScheduledService, 'counts'>;
   startDate: string;
   endDate: string;
+  fill?: boolean;
 }
 
-export const ServiceGraph: React.FC<ServiceGraphProps> = (props: ServiceGraphProps) => {
-  const { data, predictedData, startDate, endDate, config } = props;
-  const { line } = useDelimitatedRoute();
+export const ServiceGraph = (props: ServiceGraphProps) => {
+  const { data, predictedData, startDate, endDate, config, fill = false } = props;
+  const { line, color: lineColor } = useLinePage();
+  const ref = useRef(null);
 
   const peak = useScheduledServiceBaseline(line);
 
   const benchmarks = useMemo(() => {
-    const label = `Historical maximum (${peak} round trips)`;
+    const label = `Best (${peak} round trips)`;
     return [{ label, value: peak }];
   }, [peak]);
 
+  const shutdowns = usePageShutdowns('line', startDate, endDate);
+
+  const hoverCard = useCallback(
+    (items: TooltipItem<'line'>[]): HoverCardContent | null => {
+      const valueOf = (datasetIndex: number) =>
+        items.find((item) => item.datasetIndex === datasetIndex)?.parsed.y ?? undefined;
+      const scheduledValue = valueOf(0);
+      const deliveredValue = valueOf(1);
+      if (!deliveredValue && !scheduledValue) return null;
+      return {
+        hero: deliveredValue
+          ? { value: `${deliveredValue}`, unit: 'round trips', color: lineColor }
+          : undefined,
+        meter:
+          deliveredValue && peak > 0
+            ? {
+                fraction: deliveredValue / peak,
+                label: `${formatShare(deliveredValue / peak)} of best (${peak})`,
+                color: lineColor,
+              }
+            : undefined,
+        rows: scheduledValue
+          ? [
+              {
+                label: 'Scheduled',
+                value: `${scheduledValue}`,
+                detail: peak > 0 ? `${formatShare(scheduledValue / peak)} of best` : undefined,
+                color: hexWithAlpha(lineColor, 0.4),
+                borderColor: lineColor,
+              },
+            ]
+          : [],
+      };
+    },
+    [peak, lineColor]
+  );
+
+  const events = useMajorEvents(line, startDate, endDate);
+
   const blocks = useMemo(() => {
-    const shuttlingBlocks = getShuttlingBlockAnnotations(data);
-    return shuttlingBlocks.map((block) => ({
-      from: block.xMin as string,
-      to: block.xMax as string,
+    const shuttlingBlocks = getShuttlingBlockAnnotations(data).map((block) => ({
+      from: typeof block.xMin === 'string' ? block.xMin : undefined,
+      to: typeof block.xMax === 'string' ? block.xMax : undefined,
     }));
-  }, [data]);
+    return [
+      ...hideBlocksExplainedByEvents(
+        explainGapBlocks(shuttlingBlocks, shutdowns, { startDate, endDate, agg: config.agg }),
+        events
+      ),
+      ...getNoDataSinceLatestBlock(data.map((point) => point.date)),
+    ];
+  }, [data, shutdowns, startDate, endDate, config.agg, events]);
 
-  const allDates = [
-    ...new Set([
-      ...predictedData.counts.map((point) => point.date),
-      ...data.map((point) => point.date),
-    ]),
-  ].sort((a, b) => (a > b ? 1 : -1));
-
-  const scheduledDataByDate = indexByProperty(predictedData.counts, 'date');
-  const deliveredDataByDate = indexByProperty(data, 'date');
+  const roundTrips = useMemo(
+    () => getScheduledAndDeliveredRoundTrips(data, predictedData, config.agg),
+    [data, predictedData, config.agg]
+  );
 
   const scheduled = useMemo(() => {
     return {
       label: 'Scheduled round trips',
-      data: allDates.map((date) => {
-        const scheduledToday = scheduledDataByDate[date];
-        const deliveredToday = deliveredDataByDate[date];
-        const anyDeliveredToday = deliveredToday && deliveredToday.miles_covered > 0;
-        const value =
-          scheduledToday?.count && anyDeliveredToday ? Math.round(scheduledToday?.count) / 2 : 0;
-        return { date, value };
-      }),
+      data: roundTrips.map(({ date, scheduled: count }) => ({ date, value: count })),
       style: {
         fillPattern: 'striped' as const,
-        tooltipLabel: (point) => {
-          const percentOfPeak = `${((100 * point.value) / peak).toFixed(1)}%`;
-          return `Scheduled: ${point.value} (${percentOfPeak} of peak)`;
+        tooltipLabel: (point: DataPoint) => {
+          return `Scheduled: ${point.value} (${formatShare((point.value ?? 0) / peak)} of peak)`;
         },
       },
     };
-  }, [allDates, deliveredDataByDate, peak, scheduledDataByDate]);
+  }, [roundTrips, peak]);
 
   const delivered = useMemo(() => {
     return {
       label: 'Daily round trips',
-      data: allDates.map((date) => {
-        const deliveredToday = deliveredDataByDate[date];
-        const value = deliveredToday?.miles_covered ? Math.round(deliveredToday.count) : 0;
-        return { date, value };
-      }),
+      data: roundTrips.map(({ date, delivered: count }) => ({ date, value: count })),
       style: {
-        tooltipLabel: (point) => {
-          const percentOfPeak = `${((100 * point.value) / peak).toFixed(1)}%`;
-          return `Actual: ${point.value} (${percentOfPeak} of peak)`;
+        tooltipLabel: (point: DataPoint) => {
+          return `Actual: ${point.value} (${formatShare((point.value ?? 0) / peak)} of peak)`;
         },
       },
     };
-  }, [data, peak]);
+  }, [roundTrips, peak]);
 
   return (
-    <ChartBorder>
+    <ChartStack className={fill ? 'h-full' : undefined}>
       <ScheduledAndDeliveredGraph
         valueAxisLabel="Round trips"
         scheduled={scheduled}
         delivered={delivered}
         blocks={blocks}
         benchmarks={benchmarks}
+        hoverCard={hoverCard}
         startDate={startDate}
         endDate={endDate}
         agg={config.agg}
+        fill={fill}
+        chartRef={ref}
       />
 
-      <div className="flex flex-row items-end justify-end gap-4">
-        {startDate && (
-          <DownloadButton
-            data={data}
-            datasetName="service"
-            includeBothStopsForLocation={false}
-            startDate={startDate}
-            endDate={endDate}
-          />
-        )}
-      </div>
-    </ChartBorder>
+      <ChartActions
+        datasetName="service"
+        chartRef={ref}
+        csv={data}
+        startDate={startDate}
+        endDate={endDate}
+        embed={<ServiceEmbedButton chart="round-trips" />}
+      />
+    </ChartStack>
   );
 };

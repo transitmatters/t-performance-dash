@@ -1,7 +1,8 @@
 import type { BusRoute, CommuterRailRoute, Line, LineShort, FerryRoute } from '../types/lines';
-import { type Station } from '../types/stations';
+import { BUS_ROUTES, COMMUTER_RAIL_ROUTES } from '../types/lines';
+import type { LineMap, RapidTransitLineShort, Station } from '../types/stations';
 import type { Location } from '../types/charts';
-import type { Direction, Distance } from '../types/dataPoints';
+import { DIRECTIONS } from '../types/charts';
 import {
   stations,
   rtStations,
@@ -9,29 +10,41 @@ import {
   crStations,
   ferryStations,
 } from '../constants/stations';
-import { station_distances } from '../constants/station_distances';
+import { getBusRouteDisplayName, getBusRouteIds } from '../constants/lines';
 import type { Tab } from '../types/router';
+import { hasKey } from './hasKey';
+import { isOneOf } from './objects';
 
 // Type guards for line types
 const isBusLine = (line: LineShort): line is 'Bus' => line === 'Bus';
 const isCommuterRailLine = (line: LineShort): line is 'Commuter Rail' => line === 'Commuter Rail';
 const isFerryLine = (line: LineShort): line is 'Ferry' => line === 'Ferry';
-const isRapidTransitLine = (
-  line: LineShort
-): line is Exclude<LineShort, 'Bus' | 'Commuter Rail' | 'Ferry'> =>
-  !isBusLine(line) && !isCommuterRailLine(line) && !isFerryLine(line);
+const isRapidTransitLine = (line: LineShort): line is RapidTransitLineShort =>
+  !isBusLine(line) && !isCommuterRailLine(line) && !isFerryLine(line) && line !== 'The RIDE';
+const isCommuterRailRoute = (route: BusRoute | CommuterRailRoute): route is CommuterRailRoute =>
+  COMMUTER_RAIL_ROUTES.some((crRoute) => crRoute === route);
+
+const getRouteLineMap = (
+  tab: 'Bus' | 'Commuter Rail',
+  route: BusRoute | CommuterRailRoute
+): LineMap | undefined => {
+  if (isCommuterRailRoute(route)) {
+    return tab === 'Commuter Rail' ? stations['Commuter Rail'][route] : undefined;
+  }
+  return tab === 'Bus' ? stations.Bus[route] : undefined;
+};
+
+/** What riders call the places a line serves: buses and ferries have stops, rail has stations. */
+export const stopNoun = (line: LineShort | undefined): 'stop' | 'station' =>
+  line && (isBusLine(line) || isFerryLine(line)) ? 'stop' : 'station';
 
 // Helper function to safely get stations for a line
 const getStationsForLine = (
   line: LineShort,
   route?: BusRoute | CommuterRailRoute
 ): Station[] | undefined => {
-  if (isBusLine(line) && route) {
-    return stations.Bus[route]?.stations;
-  }
-
-  if (isCommuterRailLine(line) && route) {
-    return stations['Commuter Rail'][route]?.stations;
+  if ((isBusLine(line) || isCommuterRailLine(line)) && route) {
+    return getRouteLineMap(line, route)?.stations;
   }
 
   // For rapid transit lines (Red, Orange, Green, Blue, Mattapan)
@@ -61,6 +74,7 @@ export const optionsForField = (
       return true;
     });
   }
+  return undefined;
 };
 
 export const optionsStation = (
@@ -69,7 +83,7 @@ export const optionsStation = (
   crRoute?: CommuterRailRoute,
   ferryRoute?: FerryRoute
 ): Station[] | undefined => {
-  if (!line || !stations[line]) {
+  if (!line || line === 'The RIDE') {
     return undefined;
   }
 
@@ -78,7 +92,7 @@ export const optionsStation = (
       return undefined;
     }
 
-    return stations[line][busRoute].stations.sort((a, b) => a.order - b.order);
+    return stations[line][busRoute].stations.toSorted((a, b) => a.order - b.order);
   }
 
   if (isCommuterRailLine(line)) {
@@ -86,12 +100,11 @@ export const optionsStation = (
       return undefined;
     }
 
-    return stations[line][crRoute].stations.sort((a, b) => a.order - b.order);
+    return stations[line][crRoute].stations.toSorted((a, b) => a.order - b.order);
   }
 
-  // Fixed: Access rtStations directly for rapid transit lines
   if (isRapidTransitLine(line)) {
-    return rtStations[line].stations.sort((a, b) => a.order - b.order);
+    return rtStations[line].stations.toSorted((a, b) => a.order - b.order);
   }
 
   if (isFerryLine(line)) {
@@ -99,7 +112,7 @@ export const optionsStation = (
       return undefined;
     }
 
-    return ferryStations[ferryRoute].stations.sort((a, b) => a.order - b.order);
+    return ferryStations[ferryRoute].stations.toSorted((a, b) => a.order - b.order);
   }
 
   return undefined;
@@ -132,19 +145,24 @@ const createParentStationIndex = () => {
   return index;
 };
 
-const createStationDistanceIndex = () => {
-  const index: Record<string, Distance> = {};
-
-  for (const [key, value] of Object.entries(station_distances)) {
-    index[key] = value;
-  }
-
+/** What each stop's line calls its two directions: westbound on the Green Line, inbound on a bus. */
+const createDirectionNamesIndex = () => {
+  const index: Record<string, LineMap['direction']> = {};
+  Object.values({ ...rtStations, ...busStations, ...crStations, ...ferryStations }).forEach(
+    (line) => {
+      line.stations.forEach((station) => {
+        [...station.stops['0'], ...station.stops['1']].forEach((stopId) => {
+          index[stopId] = line.direction;
+        });
+      });
+    }
+  );
   return index;
 };
 
 const stationIndex = createStationIndex();
 const parentStationIndex = createParentStationIndex();
-const stationDistanceIndex = createStationDistanceIndex();
+const directionNamesIndex = createDirectionNamesIndex();
 
 export const getStationById = (stationStopId: string) => {
   return stationIndex[stationStopId];
@@ -157,8 +175,8 @@ export const getParentStationForStopId = (stopId: string, line?: LineShort) => {
   if (line && isRapidTransitLine(line)) {
     const stationsData = getStationsForLine(line);
     const station = stationsData?.find(
-      (station: Station) =>
-        station.stops['0'].includes(stopId) || station.stops['1'].includes(stopId)
+      (candidate: Station) =>
+        candidate.stops['0'].includes(stopId) || candidate.stops['1'].includes(stopId)
     );
     if (station) {
       return station;
@@ -168,65 +186,55 @@ export const getParentStationForStopId = (stopId: string, line?: LineShort) => {
   return parentStationIndex[stopId];
 };
 
-export const getStationDistance = (fromStationId: string, toStationId: string) => {
-  return stationDistanceIndex[fromStationId][toStationId];
+/** The station serving a stop, if it is one of `options`; a stop from another line or route is not. */
+export const getStationInOptions = (stopId: string | undefined, options: Station[] | undefined) =>
+  stopId
+    ? options?.find(
+        (station) => station.stops['0'].includes(stopId) || station.stops['1'].includes(stopId)
+      )
+    : undefined;
+
+const sharesBranch = (a: Station, b: Station) =>
+  !a.branches || !b.branches || a.branches.some((branch) => b.branches?.includes(branch));
+
+/** Whether a trip from `from` to `to` exists in the direction their order implies. */
+const connects = (from: Station, to: Station) => {
+  const { fromStopIds, toStopIds } = stopIdsForStations(from, to);
+  return Boolean(fromStopIds?.length && toStopIds?.length) && sharesBranch(from, to);
 };
+
+/**
+ * Where the trip should end when the new `from` station is on a branch the current `to` isn't:
+ * the station on the most branches it shares a trip with (the trunk), nearest first.
+ */
+const getTrunkStationFor = (from: Station, lineStations: Station[] | undefined) =>
+  lineStations
+    ?.filter((station) => station.station !== from.station && connects(from, station))
+    .toSorted(
+      (a, b) =>
+        (b.branches?.length ?? 0) - (a.branches?.length ?? 0) ||
+        Math.abs(a.order - from.order) - Math.abs(b.order - from.order)
+    )[0];
 
 export const getStationForInvalidFromSelection = (
   line: Line,
-  busRoute?: BusRoute,
-  ferryRoute?: FerryRoute
-): Station => {
+  from: Station,
+  lineStations: Station[] | undefined
+): Station | undefined => {
   if (line === 'line-green') return getParentStationForStopId('70202'); // Gov. Center
   if (line === 'line-red') return getParentStationForStopId('70076'); // Park St.
-  if (line === 'line-bus') {
-    if (busRoute === '17/19') return getParentStationForStopId('17-1-323');
-    if (busRoute === '34') return getParentStationForStopId('34-1-10642'); // Forest Hills
-    if (busRoute === '24/27/33') return getParentStationForStopId('24-1-185'); // Mattapan Station
-    if (busRoute === '40/50') return getParentStationForStopId('40-1-36466'); // Cleary Square
-    // 52/59 have no overlaps
-    if (busRoute === '60/65-legacy') return getParentStationForStopId('65-1-1555'); // Brookline Village
-    if (busRoute === '61/70/170') return getParentStationForStopId('70-1-86944'); // Moody & Carter Streets (Central Square, Waltham)
-    if (busRoute === '62/76') return getParentStationForStopId('76-1-8629'); // Five Forks
-    // 67/79 79 does not appear in manifest
-    if (busRoute === '72/74/75') return getParentStationForStopId('75-1-2137'); // Belmont Center Station
-    // 78/84 84 does not appear in manifest
-    if (busRoute === '104/109') return getParentStationForStopId('109-1-5488'); // Glendale Square
-    if (busRoute === '114/116/117') return getParentStationForStopId('116-1-5740'); // Maverick Square (East Boston)
-    if (busRoute === '120/121') return getParentStationForStopId('121-1-5666'); // Wood Island Station
-    if (busRoute === '131/132') return getParentStationForStopId('131-1-9328'); // Oak Grove Station
-    // 136/137 137 does not appear in manifest
-    if (busRoute === '201/202') return getParentStationForStopId('201-1-3078'); // Adams & Gallivan Boulevard
-    if (busRoute === '210/211/212') return getParentStationForStopId('210-1-32005'); //Quincy Center
-    // 214/216 216 does not appear in manifest
-    if (busRoute === '217/245') return getParentStationForStopId('217-1-32005'); // Quincy Center
-    if (busRoute === '220/221/222') return getParentStationForStopId('221-1-3616'); // Bicknell Square
-    if (busRoute === '220/221/222-legacy') return getParentStationForStopId('221-1-3616'); // Bicknell Square
-    if (busRoute === '225/226') return getParentStationForStopId('226-1-3824'); // Weymouth Landing
-    if (busRoute === '350/351') return getParentStationForStopId('350-1-49848'); // Third Avenue (Burlington)
-    if (busRoute === '411/430') return getParentStationForStopId('411-1-8336'); // Kennedy Dr (Granada)
-    if (busRoute === '426/428') return getParentStationForStopId('426-1-7394'); // East Saugus
-    if (busRoute === '434/435/436') return getParentStationForStopId('424-1-14748'); // Central Square, Lynn (Busway)
-    if (busRoute === '434/435/436-legacy') return getParentStationForStopId('424-1-14748'); // Central Square, Lynn (Busway)
-    if (busRoute === '439/441/442') return getParentStationForStopId('439-1-14748'); // Central Square, Lynn (Busway)
-    // 501/503 503 does not appear in manifest
-    // 502/504 502 does not appear in manifest
-    if (busRoute === '505/553/554') return getParentStationForStopId('505-1-903'); // Newton Corner
-    if (busRoute === '556/558') return getParentStationForStopId('556-1-903'); // Newton Corner
-    if (busRoute === '712/713') return getParentStationForStopId('712-1-109853'); //Point Shirley
-    if (busRoute === 'CT3/171') return getParentStationForStopId('CT3-1-13'); //Andrew
-    if (busRoute === 'SL1/SL2/SL3/SLW') return getParentStationForStopId('SL1-1-74617'); // South Station (Silver Line)
-    if (busRoute === 'SL4/SL5') return getParentStationForStopId('SL4-1-64'); // Nubian Station
-  }
-  if (line === 'line-ferry' && ferryRoute) {
-    // Return the first ferry station for the route
-    const { stations } = ferryStations[ferryRoute];
-    return stations[0];
-  }
-  throw new Error('There should be no other lines with invalid from station selections.');
+  return getTrunkStationFor(from, lineStations);
 };
 
-export const stopIdsForStations = (from: Station | undefined, to: Station | undefined) => {
+export function stopIdsForStations(
+  from: Station,
+  to: Station
+): { fromStopIds: string[]; toStopIds: string[] };
+export function stopIdsForStations(
+  from: Station | undefined,
+  to: Station | undefined
+): { fromStopIds: string[] | undefined; toStopIds: string[] | undefined };
+export function stopIdsForStations(from: Station | undefined, to: Station | undefined) {
   if (to === undefined || from === undefined) {
     return { fromStopIds: undefined, toStopIds: undefined };
   }
@@ -237,10 +245,18 @@ export const stopIdsForStations = (from: Station | undefined, to: Station | unde
     fromStopIds: from.stops[directionKey],
     toStopIds: to.stops[directionKey],
   };
-};
+}
 
-const travelDirection = (from: Station, to: Station): Direction => {
-  return from.order < to.order ? 'southbound' : 'northbound';
+/**
+ * Names the direction the way the trip's own line does. Station order runs the way of the stops
+ * keyed "1" (see stopIdsForStations), and each line names that key itself: southbound on Red,
+ * westbound on Green, inbound on buses, Commuter Rail and ferries.
+ */
+const travelDirection = (from: Station, to: Station): Location['direction'] => {
+  const key = from.order < to.order ? '1' : '0';
+  const [stopId] = [...from.stops[key], ...from.stops[key === '1' ? '0' : '1']];
+  const name = stopId ? directionNamesIndex[stopId]?.[key] : undefined;
+  return isOneOf(DIRECTIONS, name) ? name : key === '1' ? 'southbound' : 'northbound';
 };
 
 export const getLocationDetails = (
@@ -249,8 +265,8 @@ export const getLocationDetails = (
 ): Location => {
   if (to === undefined || from === undefined) {
     return {
-      to: to?.stop_name || 'Loading...',
-      from: from?.stop_name || 'Loading...',
+      to: to?.stop_name || 'Loading…',
+      from: from?.stop_name || 'Loading…',
       direction: 'southbound',
     };
   }
@@ -274,12 +290,12 @@ export const getStationKeysFromStations = (
   return stationsData.map((station: Station) => station.station);
 };
 
-export const findValidDefaultStations = (stations: Station[] | undefined) => {
-  if (!stations?.length) return { defaultFrom: undefined, defaultTo: undefined };
+export const findValidDefaultStations = (lineStations: Station[] | undefined) => {
+  if (!lineStations?.length) return { defaultFrom: undefined, defaultTo: undefined };
 
-  if (stations.length === 2) {
-    const defaultFrom = stations[0];
-    const defaultTo = stations[1];
+  if (lineStations.length === 2) {
+    const defaultFrom = lineStations[0];
+    const defaultTo = lineStations[1];
 
     //if defaultFrom && defaultTo are not null and defaultFrom is not equal to defaultTo
     if (defaultFrom && defaultTo && defaultFrom.station !== defaultTo.station) {
@@ -287,13 +303,19 @@ export const findValidDefaultStations = (stations: Station[] | undefined) => {
     }
   }
 
-  for (const dir of ['1', '0']) {
-    const validStations = stations.filter((s) => s.stops[dir]?.length > 0);
-    if (validStations.length >= 2) {
-      const [defaultFrom, defaultTo] = validStations.slice(1, 3);
-      if (defaultFrom && defaultTo && defaultFrom.station !== defaultTo.station) {
-        return { defaultFrom, defaultTo };
-      }
+  // The second stop to the next one along that a trip runs between. On a combined route the next
+  // stop in order can be on another branch, so it has to share one.
+  for (const dir of ['1', '0'] as const) {
+    const validStations = lineStations.filter((s) => s.stops[dir]?.length > 0);
+    const ordered = dir === '1' ? validStations : [...validStations].toReversed();
+    for (const defaultFrom of [ordered[1], ordered[0]]) {
+      if (!defaultFrom) continue;
+      const defaultTo = ordered.find(
+        (s) =>
+          (dir === '1' ? s.order > defaultFrom.order : s.order < defaultFrom.order) &&
+          connects(defaultFrom, s)
+      );
+      if (defaultTo) return { defaultFrom, defaultTo };
     }
   }
   return { defaultFrom: undefined, defaultTo: undefined };
@@ -301,23 +323,70 @@ export const findValidDefaultStations = (stations: Station[] | undefined) => {
 
 export const findNextValidStation = (
   station: Station,
-  stations: Station[] | undefined
+  lineStations: Station[] | undefined
 ): Station | undefined =>
-  stations?.find(
+  lineStations?.find(
     (s) =>
       s.order > station.order &&
       s.station !== station.station &&
       s.stops[station.stops['1']?.length ? '1' : '0']?.length > 0
   );
 
+/**
+ * The closest station that a trip runs to from `station` (`end: 'from'`) or from it to `station`
+ * (`end: 'to'`). Stations sharing its order are skipped, since order is what sets the direction.
+ */
+export const findNearestConnectingStation = (
+  station: Station,
+  lineStations: Station[] | undefined,
+  end: 'from' | 'to'
+): Station | undefined =>
+  lineStations
+    ?.filter(
+      (s) =>
+        s.order !== station.order && (end === 'from' ? connects(station, s) : connects(s, station))
+    )
+    .toSorted((a, b) => Math.abs(a.order - station.order) - Math.abs(b.order - station.order))[0];
+
+/**
+ * The GTFS stop_ids our station list has for a bus route, e.g. '29005' from '747-1-29005'. They
+ * outlast the route itself, which drops out of MBTA's current feed once it's retired.
+ */
+export const getBusRouteStopIds = (busRoute: string): string[] =>
+  (hasKey(stations.Bus, busRoute) ? stations.Bus[busRoute].stations : []).flatMap(({ stops }) =>
+    [...(stops['0'] ?? []), ...(stops['1'] ?? [])].map(
+      (stopId) => stopId.split('-').pop() ?? stopId
+    )
+  );
+
 export const getMinMaxDatesForRoute = (
   tab: Tab,
-  route?: BusRoute | CommuterRailRoute
+  route?: string
 ): { minDate: string | undefined; maxDate: string | undefined } => {
-  if ((tab === 'Commuter Rail' || tab === 'Bus') && route) {
-    const minDate = stations[tab][route].service_start;
-    const maxDate = stations[tab][route].service_end;
-    return { minDate, maxDate };
-  }
-  return { minDate: undefined, maxDate: undefined };
+  const lineMap = !route
+    ? undefined
+    : tab === 'Commuter Rail' && hasKey(crStations, route)
+      ? crStations[route]
+      : tab === 'Bus' && hasKey(busStations, route)
+        ? busStations[route]
+        : undefined;
+  return { minDate: lineMap?.service_start, maxDate: lineMap?.service_end };
 };
+
+/**
+ * The curated BusRoute label a raw GTFS route_id is shown under on `date`, e.g. '751' -> 'SL4/SL5'.
+ * Bus trip-metrics data is keyed by raw route_ids, but everywhere else the dashboard presents
+ * the curated labels, so anything ranking or listing routes should group by this to stay
+ * consistent. A route_id can move between labels over time (BNRD split 104/109 into 104 and
+ * 109 on 2024-12-15), so only labels whose service window covers `date` count. Route_ids with
+ * no curated label fall back to their display name, which getBusRouteIds still resolves.
+ */
+export const getBusRouteGroup = (routeId: string, date: string): string =>
+  BUS_ROUTES.find((busRoute) => {
+    const { service_start, service_end } = stations.Bus[busRoute] ?? {};
+    return (
+      getBusRouteIds(busRoute).includes(routeId) &&
+      (!service_start || service_start <= date) &&
+      (!service_end || date <= service_end)
+    );
+  }) ?? getBusRouteDisplayName(routeId);

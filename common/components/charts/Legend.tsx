@@ -1,8 +1,7 @@
-import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Disclosure } from '@headlessui/react';
-import React from 'react';
-import { useDelimitatedRoute } from '../../utils/router';
+import { useThemeStore } from '../../state/themeStore';
+import { SEVERITY_COLORS } from '../../utils/chartTheme';
+import type { SeverityTone } from '../../utils/chartTheme';
+import { cn } from '../../utils/cn';
 
 interface LegendProps {
   showUnderRatio?: boolean;
@@ -14,100 +13,70 @@ interface LegendLongTermProps {
   onToggleTrendline: () => void;
 }
 
-export const LegendSingleDay: React.FC<LegendProps> = ({ showUnderRatio, usingTmBenchmark }) => {
-  const { line } = useDelimitatedRoute();
+// The Commuter Rail data caveat lives once at the page level (BetaDataNotice),
+// so it is intentionally not repeated inside every chart legend here.
+export const LegendSingleDay = ({ showUnderRatio, usingTmBenchmark }: LegendProps) => {
   return (
-    <Disclosure>
-      {({ open }) => (
-        <div className="flex w-full flex-col rounded-md border border-stone-100 text-stone-700 shadow-sm">
-          <Disclosure.Button className="">
-            <div className="flex flex-row items-center justify-between px-4 py-1">
-              <p className="text-xs italic">Legend</p>
-              <FontAwesomeIcon icon={open ? faChevronUp : faChevronDown} className="" />
-            </div>
-          </Disclosure.Button>
-          <Disclosure.Panel>
-            <div
-              className={
-                'grid w-full grid-cols-2 items-baseline p-1 px-4 text-left text-xs lg:flex lg:flex-row lg:gap-4'
-              }
-            >
-              <LegendSingle showUnderRatio={showUnderRatio} usingTmBenchmark={usingTmBenchmark} />
-            </div>
-
-            <div
-              className={
-                'mx-1 mb-1 grid w-full grid-cols-2 items-baseline p-1 px-4 text-left text-xs text-gray-500 lg:flex lg:flex-row lg:gap-4'
-              }
-            >
-              {line === 'line-commuter-rail' && (
-                <p>
-                  Due to how we collect data for Commuter Rail, we may occasionally miss trips or
-                  stops. This can lead to inaccuracies in headways numbers and gaps in travel time
-                  data. Confirm data you see here with official MBTA sources when possible.
-                </p>
-              )}
-            </div>
-          </Disclosure.Panel>
-        </div>
-      )}
-    </Disclosure>
+    <div className="flex min-w-0 flex-col gap-y-1 text-muted-foreground">
+      <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        <LegendSingle showUnderRatio={showUnderRatio} usingTmBenchmark={usingTmBenchmark} />
+      </div>
+    </div>
   );
 };
 
-const LegendSingle: React.FC<LegendProps> = ({
-  showUnderRatio = false,
-  usingTmBenchmark = false,
-}) => {
+const SEVERITY_LEGEND: { label: string; tone: SeverityTone }[] = [
+  { label: 'On time', tone: 'onTime' },
+  { label: '25%+ off', tone: 'off25' },
+  { label: '50%+ off', tone: 'off50' },
+  { label: '100%+ off', tone: 'off100' },
+];
+
+// The CSS twin of severityPointStyle, so the legend shows the shapes colorblind mode draws.
+const SEVERITY_SWATCH_SHAPE: Record<SeverityTone, string> = {
+  onTime: 'rounded-full',
+  off25: '[clip-path:polygon(50%_0,100%_100%,0_100%)]',
+  off50: 'rotate-45 scale-90',
+  off100: '',
+};
+
+const LegendSingle = ({ usingTmBenchmark = false }: LegendProps) => {
+  const colorblind = useThemeStore((state) => state.colorblind);
   return (
     <>
-      <div className="col-span-2 flex flex-row items-baseline gap-2 pb-1 italic lg:pb-0">
-        <p>
-          Compare to{' '}
-          <span className="top-[1px] inline-block h-2.5 w-2.5 items-center border-t-2 border-[#bbb] bg-[#ddd] shadow-sm"></span>{' '}
-          {usingTmBenchmark ? 'TransitMatters' : 'MBTA'} benchmark:
+      <p className="flex flex-row items-center gap-x-1">
+        <span className="inline-block h-0 w-3 border-t-2 border-muted-foreground align-middle" />
+        Compared with the {usingTmBenchmark ? 'TransitMatters' : 'MBTA'} benchmark:
+      </p>
+      {SEVERITY_LEGEND.map(({ label, tone }) => (
+        <p key={label} className="flex flex-row items-center gap-x-1.5">
+          <span
+            className={cn(
+              'inline-block h-2.5 w-2.5',
+              colorblind ? SEVERITY_SWATCH_SHAPE[tone] : 'rounded-full ring-1 ring-foreground/25'
+            )}
+            style={{ backgroundColor: SEVERITY_COLORS[tone] }}
+          />
+          {label}
         </p>
-      </div>
-      <p>
-        <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full border border-[#57945B] bg-[#64b96a]"></span>
-        {'On time'}
-      </p>
-      <p>
-        <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full border border-[#D9D31E] bg-[#f5ed00]"></span>
-        {'25%+ off'}
-      </p>
-      <p>
-        <span
-          className={`mr-1 inline-block h-2.5 w-2.5 rounded-full border border-[#A1384A] bg-[#c33149]`}
-        ></span>{' '}
-        {'50%+ off'}
-      </p>
-      <p>
-        <span
-          className={`mr-1 inline-block h-2.5 w-2.5 rounded-full border border-[#925396] bg-[#bb5cc1]`}
-        ></span>{' '}
-        {'100%+ off'}
-      </p>
+      ))}
     </>
   );
 };
 
-export const LegendLongTerm: React.FC<LegendLongTermProps> = ({
-  isTrendlineVisible,
-  onToggleTrendline,
-}) => {
+export const LegendLongTerm = ({ isTrendlineVisible, onToggleTrendline }: LegendLongTermProps) => {
   return (
-    <div className="flex w-full flex-row items-baseline gap-2 p-1 text-left text-xs sm:gap-4">
+    <div className="flex w-full flex-row items-baseline gap-2 p-1 text-left text-xs text-muted-foreground sm:gap-4">
       <p>
-        <span className={'mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#000]'}></span> Median
+        <span className={'mr-1 inline-block h-2.5 w-2.5 rounded-full bg-foreground'}></span> Median
       </p>
       <p>
-        <span className={'mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#C8CCD2]'}></span>{' '}
+        <span className={'mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-muted-foreground/50'}></span>{' '}
         Interquartile range
       </p>
       <button onClick={onToggleTrendline} className="flex items-center hover:opacity-80">
         <span
-          className={`mr-1 inline-block h-2.5 w-2.5 border-2 border-dashed ${isTrendlineVisible ? `border-tm-red` : 'border-gray-300'}`}
+          className={`mr-1 inline-block h-2.5 w-2.5 border-2 border-dashed ${isTrendlineVisible ? `border-tm-red` : 'border-muted-foreground/50'}`}
         />
         Trendline
       </button>

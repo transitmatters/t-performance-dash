@@ -1,7 +1,4 @@
-"""Tests for dwell calculation in s3_historical.py.
-
-Each scenario is modeled on events seen in the real S3 data.
-"""
+"""Tests for per-car occupancy passing through s3_historical."""
 
 from datetime import date
 
@@ -9,144 +6,125 @@ import pytest
 
 from chalicelib import s3_historical
 
-DAY = date(2026, 5, 1)
+DAY = date(2026, 10, 23)
 
 
-def _event(event_type, time, trip_id, stop_id="70154", vehicle="3600-3800"):
+def _event(event_type, event_time, trip_id, **extra):
     return {
-        "service_date": "2026-05-01",
-        "route_id": "Green-B",
+        "service_date": "2026-10-23",
+        "route_id": "Red",
         "trip_id": trip_id,
         "direction_id": "0",
-        "stop_id": stop_id,
         "event_type": event_type,
-        "event_time": f"2026-05-01 {time}",
-        "vehicle_label": vehicle,
+        "event_time": f"2026-10-23 {event_time}-04:00",
+        "vehicle_label": "1932",
+        "vehicle_consist": "1932|1933|1913",
+        **extra,
     }
+
+
+MIXED = {
+    "occupancy_status": "FEW_SEATS_AVAILABLE|NO_DATA_AVAILABLE|STANDING_ROOM_ONLY",
+    "occupancy_percentage": "8.0||19.0",
+}
+BLANK = {"occupancy_status": "", "occupancy_percentage": ""}
 
 
 @pytest.fixture
 def events(monkeypatch):
-    """Serve the given events from download_events, sorted by time like the real thing."""
-    served = []
-    monkeypatch.setattr(
-        s3_historical.s3,
-        "download_events",
-        lambda start, end, stops, event_types=None: sorted(served, key=lambda row: row["event_time"]),
-    )
-    return served
+    """Serve the same event rows for every stop list."""
+    rows = []
+    monkeypatch.setattr(s3_historical.s3, "download_events", lambda *args, **kwargs: rows)
+    # Reads the TM benchmarks archive from S3
+    monkeypatch.setattr(s3_historical.tm_benchmarks, "resolve_travel_time_benchmark", lambda *args: None)
+    return rows
 
 
-def _dwells(events, *rows):
-    events.extend(rows)
-    return [(d["arr_dt"][11:19], d["dep_dt"][11:19], d["dwell_time_sec"]) for d in s3_historical.dwells([], DAY, DAY)]
+def _occupancy(record):
+    return record["occupancy_status"], record["occupancy_percentage"]
 
 
-def test_simple_dwell(events):
-    dwells = _dwells(events, _event("ARR", "06:15:45", "t1"), _event("DEP", "06:16:28", "t1"))
+def test_headways_pass_occupancy_through(events):
+    # The first departure has blank occupancy, the second reports it, the third predates the columns
+    events += [
+        _event("DEP", "06:00:00", "t1", **BLANK),
+        _event("DEP", "06:05:00", "t2", **MIXED),
+        _event("DEP", "06:10:00", "t3"),
+    ]
 
-    assert dwells == [("06:15:45", "06:16:28", 43)]
+    headways = s3_historical.headways(["70061"], DAY, DAY, single_day=True)
+
+    assert [_occupancy(h) for h in headways] == [
+        ("FEW_SEATS_AVAILABLE|NO_DATA_AVAILABLE|STANDING_ROOM_ONLY", "8.0||19.0"),
+        (None, None),
+    ]
 
 
-def test_overlapping_trains_both_get_dwells(events):
-    # Copley, 2026-05-01: a second train arrives before the first has left
-    dwells = _dwells(
+def _departure(route_id, service_date, event_time, trip_id):
+    # A full timestamp, since a train after midnight belongs to the previous service date
+    return {**_event("DEP", "", trip_id, route_id=route_id, service_date=service_date), "event_time": event_time}
+
+
+def _headways(events, *departures):
+    events += departures
+    headways = s3_historical.headways(["stop"], date(2026, 9, 1), date(2026, 9, 30))
+    return [(h["current_dep_dt"][11:19], h["headway_time_sec"]) for h in headways]
+
+
+def test_commuter_rail_headways_skip_the_overnight_gap(events):
+    # Commuter Rail is exempt from the 120-minute cutoff, so the 7-hour gap used to count as a headway
+    headways = _headways(
         events,
-        _event("ARR", "06:17:35", "t1"),
-        _event("ARR", "06:18:29", "t2"),
-        _event("DEP", "06:18:33", "t1"),
-        _event("DEP", "06:19:17", "t2"),
+        _departure("CR-Fairmount", "2026-09-05", "2026-09-05 22:40:00-04:00", "t1"),
+        _departure("CR-Fairmount", "2026-09-05", "2026-09-06 00:10:00-04:00", "t2"),
+        _departure("CR-Fairmount", "2026-09-06", "2026-09-06 07:10:00-04:00", "t3"),
+        _departure("CR-Fairmount", "2026-09-06", "2026-09-06 08:40:00-04:00", "t4"),
     )
 
-    assert dwells == [("06:17:35", "06:18:33", 58), ("06:18:29", "06:19:17", 48)]
+    assert headways == [("00:10:00", 5400), ("08:40:00", 5400)]
 
 
-def test_train_recorded_at_two_platforms(events):
-    # Park St westbound, 2026-05-03: one train shows up at two berths
-    dwells = _dwells(
+def test_bus_headways_skip_an_overnight_gap_under_two_hours(events):
+    # Route 28 runs until about 2 AM and starts again around 3 AM, inside the 120-minute cutoff
+    headways = _headways(
         events,
-        _event("ARR", "18:52:46", "t1", stop_id="70197"),
-        _event("ARR", "18:52:52", "t1", stop_id="70198"),
-        _event("DEP", "18:53:56", "t1", stop_id="70197"),
+        _departure("28", "2026-09-01", "2026-09-02 01:44:51-04:00", "t1"),
+        _departure("28", "2026-09-02", "2026-09-02 03:02:10-04:00", "t2"),
+        _departure("28", "2026-09-02", "2026-09-02 03:20:10-04:00", "t3"),
     )
 
-    assert dwells == [("18:52:46", "18:53:56", 70)]
+    assert headways == [("03:20:10", 1080)]
 
 
-def test_quick_rearrival_is_one_stop(events):
-    # Tufts northbound, 2019-10-01: departs, arrives again 4s later, departs again
-    dwells = _dwells(
-        events,
-        _event("ARR", "09:20:46", "t1"),
-        _event("DEP", "09:21:32", "t1"),
-        _event("ARR", "09:21:36", "t1"),
-        _event("ARR", "09:21:57", "t2"),
-        _event("DEP", "09:22:11", "t1"),
-        _event("DEP", "09:22:24", "t2"),
-    )
+def test_dwells_use_the_departure_reading(events):
+    events += [
+        _event(
+            "ARR",
+            "06:00:00",
+            "t1",
+            occupancy_status="MANY_SEATS_AVAILABLE|MANY_SEATS_AVAILABLE|MANY_SEATS_AVAILABLE",
+            occupancy_percentage="1.0|2.0|3.0",
+        ),
+        _event("DEP", "06:01:00", "t1", **MIXED),
+    ]
 
-    assert dwells == [("09:20:46", "09:22:11", 85), ("09:21:57", "09:22:24", 27)]
+    [dwell] = s3_historical.dwells(["70063"], DAY, DAY, single_day=True)
 
-
-def test_quick_rearrival_without_departure_keeps_first_departure(events):
-    dwells = _dwells(
-        events,
-        _event("ARR", "09:20:46", "t1"),
-        _event("DEP", "09:21:32", "t1"),
-        _event("ARR", "09:21:36", "t1"),
-    )
-
-    assert dwells == [("09:20:46", "09:21:32", 46)]
+    assert _occupancy(dwell) == (MIXED["occupancy_status"], MIXED["occupancy_percentage"])
 
 
-def test_trip_id_reused_later_in_the_day_is_a_new_stop(events):
-    # Gov Ctr westbound, 2026-10-13: the same trip_id comes through two hours later
-    dwells = _dwells(
-        events,
-        _event("ARR", "14:42:33", "t1"),
-        _event("DEP", "14:42:52", "t1"),
-        _event("ARR", "16:45:06", "t1"),
-        _event("DEP", "16:45:25", "t1"),
-    )
+def test_travel_times_use_the_origin_departure_reading(events):
+    # The stub serves both stop lists, so t1's DEP pairs with its own later ARR
+    events += [
+        _event("DEP", "06:00:00", "t1", **MIXED),
+        _event("ARR", "06:04:00", "t1", **BLANK),
+        _event("DEP", "06:10:00", "t2", **BLANK),
+        _event("ARR", "06:14:00", "t2", **MIXED),
+    ]
 
-    assert dwells == [("14:42:33", "14:42:52", 19), ("16:45:06", "16:45:25", 19)]
+    travel_times = s3_historical.travel_times(["70061"], ["70063"], DAY, DAY, single_day=True)
 
-
-def test_second_departure_without_rearrival_is_ignored(events):
-    # Park St westbound, 2026-10-14: LAMP also ends this dwell at the first departure
-    dwells = _dwells(
-        events,
-        _event("ARR", "22:33:08", "t1"),
-        _event("DEP", "22:44:18", "t1"),
-        _event("DEP", "22:44:25", "t1"),
-    )
-
-    assert dwells == [("22:33:08", "22:44:18", 670)]
-
-
-def test_departure_before_arrival_is_not_a_dwell(events):
-    dwells = _dwells(events, _event("DEP", "12:40:21", "t1"), _event("ARR", "12:47:40", "t1"))
-
-    assert dwells == []
-
-
-def test_empty_trip_ids_are_not_matched(events):
-    dwells = _dwells(events, _event("ARR", "06:00:00", "", vehicle="a"), _event("DEP", "06:05:00", "", vehicle="b"))
-
-    assert dwells == []
-
-
-def test_dwell_record_fields(events):
-    events.extend([_event("ARR", "06:15:45", "t1"), _event("DEP", "06:16:28", "t1")])
-
-    (dwell,) = s3_historical.dwells([], DAY, DAY)
-
-    assert dwell == {
-        "route_id": "Green-B",
-        "direction": 0,
-        "arr_dt": "2026-05-01T06:15:45",
-        "dep_dt": "2026-05-01T06:16:28",
-        "dwell_time_sec": 43.0,
-        "vehicle_consist": None,
-        "vehicle_label": "3600-3800",
-    }
+    assert [_occupancy(t) for t in travel_times] == [
+        (MIXED["occupancy_status"], MIXED["occupancy_percentage"]),
+        (None, None),
+    ]

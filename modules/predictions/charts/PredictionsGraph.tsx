@@ -1,26 +1,23 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
 import { max, min } from 'date-fns';
 import dayjs from 'dayjs';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { CHART_COLORS, COLORS, LINE_COLORS } from '../../../common/constants/colors';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import { COLORS } from '../../../common/constants/colors';
 import type { TimePredictionWeek } from '../../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import { PEAK_SPEED } from '../../../common/constants/baselines';
 import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
 import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
-import { DownloadButton } from '../../../common/components/buttons/DownloadButton';
-import { SaveChartImageButton } from '../../../common/components/buttons/SaveChartImageButton';
 import { addAccuracyPercentageToData } from '../../../common/utils/csv';
+import { formatPercent } from '../../../common/utils/percent';
 
 interface PredictionsGraphProps {
   data: TimePredictionWeek[];
@@ -29,15 +26,14 @@ interface PredictionsGraphProps {
   showTitle?: boolean;
 }
 
-export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
+export const PredictionsGraph = ({
   data,
   startDate,
   endDate,
   showTitle = false,
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
-  const peak = PEAK_SPEED[line ?? 'DEFAULT'];
-  const ref = useRef();
+}: PredictionsGraphProps) => {
+  const { color, linePath } = useLinePage();
+  const ref = useRef(null);
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.week);
   const remainingBlocks = getRemainingBlockAnnotation(
@@ -73,10 +69,10 @@ export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
   const dataWithPercentage = addAccuracyPercentageToData(data);
 
   return (
-    <ChartBorder>
+    <ChartStack>
       <ChartDiv isMobile={isMobile}>
         <Line
-          id={`speed-${linePath}`}
+          id={`predictions-${linePath}`}
           height={isMobile ? 240 : 200}
           ref={ref}
           redraw={true}
@@ -84,15 +80,15 @@ export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
             labels,
             datasets: [
               {
-                label: `Arrival Predictions`,
-                borderColor: LINE_COLORS[line ?? 'default'],
+                label: `Arrival predictions`,
+                borderColor: color,
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS[line ?? 'default'],
-                pointBackgroundColor: LINE_COLORS[line ?? 'default'],
+                pointHoverBackgroundColor: color,
+                pointBackgroundColor: color,
                 data: reducedData.map((datapoint) =>
                   (
                     (datapoint?.num_accurate_predictions / datapoint?.num_predictions) *
@@ -113,8 +109,6 @@ export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
@@ -124,7 +118,7 @@ export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
                     return `Week of ${context[0].label}`;
                   },
                   label: (context) => {
-                    return `${context.dataset.label}: ${context.parsed.y}% accurate`;
+                    return `${context.dataset.label}: ${formatPercent(context.parsed.y)} accurate`;
                   },
                 },
               },
@@ -137,20 +131,7 @@ export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
                 text: '',
               },
               annotation: {
-                // Add your annotations here
-                annotations: [
-                  ...earlierBlocks,
-                  {
-                    type: 'line',
-                    yMin: peak,
-                    yMax: peak,
-                    borderColor: CHART_COLORS.ANNOTATIONS,
-                    // corresponds to null dataset index.
-                    display: (ctx) => ctx.chart.isDatasetVisible(1),
-                    borderWidth: 2,
-                  },
-                  ...remainingBlocks,
-                ],
+                annotations: [...earlierBlocks, ...remainingBlocks],
               },
             },
             scales: {
@@ -198,47 +179,20 @@ export const PredictionsGraph: React.FC<PredictionsGraphProps> = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Arrival Predictions`, chart);
+                if (!data) drawEmptyChartMessage(chart);
+                if (showTitle) drawSimpleTitle(`Arrival predictions`, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
       </ChartDiv>
-      <div className="flex flex-row items-end justify-end gap-4">
-        {startDate && (
-          <>
-            <SaveChartImageButton
-              chartRef={ref}
-              datasetName="ridership predictions"
-              includeBothStopsForLocation={false}
-              startDate={startDate}
-              endDate={endDate}
-            />
-            <DownloadButton
-              data={dataWithPercentage}
-              datasetName="ridership predictions"
-              includeBothStopsForLocation={false}
-              startDate={startDate}
-              endDate={endDate}
-            />
-          </>
-        )}
-      </div>
-    </ChartBorder>
+      <ChartActions
+        datasetName="predictions"
+        chartRef={ref}
+        csv={dataWithPercentage}
+        startDate={startDate}
+        endDate={endDate}
+      />
+    </ChartStack>
   );
 };

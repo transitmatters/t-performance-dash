@@ -1,21 +1,22 @@
-import React from 'react';
 import dayjs from 'dayjs';
-import duration from 'dayjs/plugin/duration';
+import durationPlugin from 'dayjs/plugin/duration';
 
 import { WidgetText } from '../components/widgets/internal/WidgetText';
 import { UnitText } from '../components/widgets/internal/UnitText';
 
-dayjs.extend(duration);
+dayjs.extend(durationPlugin);
 
+// Under a minute reads as seconds ("45s"); from a minute on, as minutes and seconds ("1m 21s"),
+// so a stat strip never sets "81s" beside "1m 54s".
 export const getTimeUnit = (value: number) => {
   const secondsAbs = Math.abs(value);
   switch (true) {
-    case secondsAbs < 100:
+    case secondsAbs < 60:
       return 'sec';
     case secondsAbs < 3600:
       return 'min';
     default:
-      return 'hrs';
+      return 'hr';
   }
 };
 
@@ -23,7 +24,7 @@ export const getFormattedTimeValue = (value: number, isLarge?: boolean) => {
   const absValue = Math.round(Math.abs(value));
   const duration = dayjs.duration(absValue, 'seconds');
   switch (true) {
-    case absValue < 100:
+    case absValue < 60:
       return (
         <p className="text-sm">
           <WidgetText isLarge={isLarge} text={absValue.toFixed(0)} />
@@ -57,14 +58,12 @@ export const getFormattedTimeString = (value: number, unit: 'minutes' | 'seconds
   const duration = dayjs.duration(absValue, 'seconds');
   const hoursDuration = duration.asHours();
   switch (true) {
-    case absValue < 100:
+    case absValue < 60:
       return `${absValue}s`;
     case absValue < 3600:
       return `${duration.format('m')}m ${duration.format('s').padStart(2, '0')}s`;
-    case absValue > 86400:
-      return `${hoursDuration.toFixed(0)}h ${duration.format('m').padStart(2, '0')}m`;
     default:
-      return `${duration.format('H')}h ${duration.format('m').padStart(2, '0')}m`;
+      return `${Math.floor(hoursDuration)}h ${duration.format('m').padStart(2, '0')}m`;
   }
 };
 
@@ -92,12 +91,13 @@ export const getClockFormattedTimeString = (
   const minutesToAdd = Math.floor(seconds / 60);
   seconds = seconds % 60;
   minutes = minutes + minutesToAdd;
-  const hoursToAdd = Math.floor(minutes / 60);
-  minutes = minutes % 60;
-  hours += hoursToAdd;
+  // Without an hours field, a duration of an hour or more keeps counting minutes ("61:40").
+  if (showHours) {
+    hours = Math.floor(minutes / 60);
+    minutes = minutes % 60;
+  }
   const isPM = hours >= 12 && hours < 24;
-  hours = (use12Hour && hours > 12 ? hours - 12 : hours) % 24;
-  // eslint-disable-next-line prefer-const
+  hours = use12Hour ? hours % 12 || 12 : hours % 24;
   let [hoursString, minutesString, secondsString] = [hours, minutes, seconds].map((num) =>
     num.toString().padStart(2, '0')
   );
@@ -113,3 +113,7 @@ export const getClockFormattedTimeString = (
   }
   return timeString;
 };
+
+/** A minutes-axis tick as m:ss ("1:36"), one format at every size under a "Minutes" title. */
+export const formatMinutesTick = (minutes: number) =>
+  getClockFormattedTimeString(minutes * 60, { showHours: false, showSeconds: true });

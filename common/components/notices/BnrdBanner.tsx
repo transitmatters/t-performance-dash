@@ -1,6 +1,5 @@
 import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import React from 'react';
 import { BNRD, isBNRDRoute } from '../../constants/bnrd';
 import type { BusRoute } from '../../types/lines';
 
@@ -8,9 +7,9 @@ interface BnrdBannerProps {
   busRoute: BusRoute | undefined;
 }
 
-const BNRD_TEXT = 'This route was upgraded as part of Better Bus Network (Bus Network Redesign).';
+const BNRD_TEXT = 'This route changed as part of the MBTA’s Better Bus Network.';
 
-export const BnrdBanner: React.FunctionComponent<BnrdBannerProps> = ({ busRoute }) => {
+export const BnrdBanner = ({ busRoute }: BnrdBannerProps) => {
   if (!busRoute) {
     return null;
   }
@@ -73,6 +72,8 @@ export const BnrdBanner: React.FunctionComponent<BnrdBannerProps> = ({ busRoute 
         return 'This route now extends to Harvard Square and runs more frequently, with service every 15 minutes or better.';
       case '110':
         return 'This route now offers improved frequency between Wellington and Wonderland, with service every 15 minutes.';
+      case '110-legacy':
+        return 'This reflects Route 110 before Dec. 15, 2024; see the current Route 110 for present-day service.';
       case '116':
         return 'This route now combines former Routes 116/117 with improved frequency, running every 15 minutes or better.';
       case '350/351':
@@ -98,27 +99,21 @@ export const BnrdBanner: React.FunctionComponent<BnrdBannerProps> = ({ busRoute 
 
   if (isBNRDRoute(busRoute)) {
     return (
-      <div className="flex items-center overflow-hidden rounded bg-gradient-to-r from-gray-600 to-gray-500 px-6 py-2.5">
-        <div className="flex w-full gap-x-4 gap-y-2">
-          <FontAwesomeIcon
-            icon={faCircleExclamation}
-            size={'2x'}
-            className="text-white shadow-gray-500 text-shadow"
-          />
-          <div className="flex w-full items-center justify-between">
-            <p className="text-md w-full leading-6 text-white shadow-gray-500 text-shadow">
-              {getText()}
-            </p>
-            <a
-              href={getUrl()}
-              target="_blank"
-              className="flex-none rounded-full bg-gray-900 px-3.5 py-1 text-sm font-semibold text-white shadow-sm hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
-              rel="noreferrer"
-            >
-              Read more <span aria-hidden="true">&rarr;</span>
-            </a>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-card px-4 py-3 text-card-foreground ring-1 ring-foreground/10">
+        <FontAwesomeIcon
+          icon={faCircleExclamation}
+          className="mt-0.5 h-4 w-4 shrink-0 self-start text-muted-foreground"
+          aria-hidden
+        />
+        <p className="max-w-prose min-w-0 flex-1 text-sm">{getText()}</p>
+        <a
+          href={getUrl()}
+          target="_blank"
+          rel="noreferrer"
+          className="flex-none rounded-md px-3 py-1 text-sm font-medium ring-1 ring-foreground/15 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          About the Better Bus Network <span aria-hidden="true">&rarr;</span>
+        </a>
       </div>
     );
   }

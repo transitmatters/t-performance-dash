@@ -81,6 +81,32 @@ class AlertsByDateParams(BaseModel):
     route: List[str] = Field(default=[], description=_ROUTE_ID_DESC)
 
 
+class LiveAlertsParams(BaseModel):
+    """Query parameters for `/api/alerts`.
+
+    Each is passed to the MBTA v3 API as a `filter[...]`, so a list is one comma-separated value.
+
+    Attributes:
+        route: Comma-separated route IDs.
+        route_type: Comma-separated GTFS route types.
+        activity: Comma-separated rider activities an alert affects.
+        stop: Comma-separated stop IDs.
+    """
+
+    route: str | None = Field(
+        default=None, description="Comma-separated MBTA route IDs (e.g. `Red`, `CR-Fairmount` or `1,66`)."
+    )
+    route_type: str | None = Field(
+        default=None,
+        description="Comma-separated GTFS route types: `0` light rail, `1` subway, `2` commuter rail, `3` bus, `4` ferry.",
+    )
+    activity: str | None = Field(
+        default=None,
+        description="Comma-separated rider activities an alert affects (e.g. `BOARD,EXIT,RIDE` or `USING_WHEELCHAIR`).",
+    )
+    stop: str | None = Field(default=None, description="Comma-separated MBTA stop IDs.")
+
+
 class AggregateTravelTimesParams(BaseModel):
     """Query parameters for `/api/aggregate/traveltimes` and `/api/aggregate/traveltimes2`.
 
@@ -135,7 +161,7 @@ class AlertDelaysByLineParams(BaseModel):
     Attributes:
         start_date: Start of date range (YYYY-MM-DD).
         end_date: End of date range (YYYY-MM-DD).
-        line: Line identifier (e.g., `Red`, `Orange`, `Green-B`).
+        line: Line identifier (e.g., `Red`, `Orange`, `Green-B`), or comma-separated bus route ids.
         agg: Aggregation level — `daily` or `weekly`. Defaults to `weekly`.
     """
 
@@ -145,10 +171,32 @@ class AlertDelaysByLineParams(BaseModel):
         description=(
             "MBTA line identifier. "
             "Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. "
-            "Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc."
+            "Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc. "
+            "Bus: comma-separated GTFS route ids, summed (e.g. `1` or `114,116,117`; SL1 is `741`), "
+            "or `Bus` for all bus routes."
         )
     )
     agg: Literal["daily", "weekly"] = Field(default="weekly", description="Aggregation period: `daily` or `weekly`.")
+
+
+class ShutdownsParams(BaseModel):
+    """Parameters for the `/api/shutdowns` endpoint.
+
+    Attributes:
+        start_date: Start of date range (YYYY-MM-DD).
+        end_date: End of date range (YYYY-MM-DD).
+        line: Line identifier (e.g., `Red`, `Green`, `Green-B`, `CR-Worcester`).
+    """
+
+    start_date: date = Field(description=_DATE_RANGE_START_DESC)
+    end_date: date = Field(description=_DATE_RANGE_END_DESC)
+    line: str = Field(
+        description=(
+            "MBTA line identifier. "
+            "Rapid transit: `Red`, `Orange`, `Blue`, `Green` (every branch), `Green-B`-`Green-E`, `Mattapan`. "
+            "Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc."
+        )
+    )
 
 
 class TripMetricsByLineParams(BaseModel):
@@ -173,13 +221,17 @@ class ScheduledServiceParams(BaseModel):
     Attributes:
         start_date: Start of date range.
         end_date: End of date range.
-        route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`).
+        route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`), or several comma-separated
+            route identifiers (e.g., `17,19`) to sum their service together.
         agg: Aggregation level — `daily`, `weekly`, or `monthly`.
     """
 
     start_date: date = Field(description=_DATE_RANGE_START_DESC)
     end_date: date = Field(description=_DATE_RANGE_END_DESC)
-    route_id: str = Field(description=_ROUTE_ID_DESC)
+    route_id: str = Field(
+        description=_ROUTE_ID_DESC
+        + " Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together."
+    )
     agg: AggregationPeriod = Field(description=_AGG_DESC)
 
 
@@ -204,6 +256,35 @@ class RidershipParams(BaseModel):
             "The RIDE: `line-RIDE`. "
             "Unknown IDs return an empty list rather than an error."
         ),
+    )
+
+
+class StationRidershipParams(BaseModel):
+    """Parameters for the `/api/station_ridership` endpoint.
+
+    Attributes:
+        start_date: Start of date range.
+        end_date: End of date range.
+        line_id: Rapid transit line identifier.
+    """
+
+    start_date: date = Field(description=_DATE_RANGE_START_DESC)
+    end_date: date = Field(description=_DATE_RANGE_END_DESC)
+    line_id: str = Field(
+        description="Rapid transit line identifier: `line-Red`, `line-Orange`, `line-Blue` or `line-Green`.",
+    )
+
+
+class BusStopRidershipParams(BaseModel):
+    """Parameters for the `/api/bus_stop_ridership` endpoint.
+
+    Attributes:
+        route_id: GTFS bus route ID.
+    """
+
+    route_id: str = Field(
+        description="GTFS bus route ID, e.g. `28`, `34E` or `741` (SL1). Combined routes like `17/19` are one request "
+        "per route.",
     )
 
 
@@ -329,7 +410,8 @@ class ReliabilityParams(BaseModel):
     """Parameters for the `/api/reliability` endpoint.
 
     Attributes:
-        route_id: `RIDE`, a commuter rail route, or `commuter-rail` for all of commuter rail.
+        route_id: `RIDE`, a commuter rail route, `commuter-rail` for all of commuter rail, a subway line, or
+            comma-separated bus route IDs.
         start_date: Start of date range.
         end_date: End of date range.
         agg: Aggregation level — `daily`, `weekly`, or `monthly`.
@@ -338,8 +420,28 @@ class ReliabilityParams(BaseModel):
     route_id: str = Field(
         description=(
             "`RIDE` for The RIDE, a commuter rail route ID (e.g. `CR-Worcester`), "
-            "or `commuter-rail` for every commuter rail route combined."
+            "`commuter-rail` for every commuter rail route combined, "
+            "a subway line (`line-red`, `line-orange`, `line-blue`, `line-green`, `line-mattapan`), "
+            "or raw GTFS bus route IDs (e.g. `28`, or `741` for SL1), comma-separated to combine them (e.g. `114,116,117`)."
         )
+    )
+    start_date: date = Field(description=_DATE_RANGE_START_DESC)
+    end_date: date = Field(description=_DATE_RANGE_END_DESC)
+    agg: AggregationPeriod = Field(description=_AGG_DESC)
+
+
+class ExcessTripTimeParams(BaseModel):
+    """Parameters for the `/api/excess_trip_time` endpoint.
+
+    Attributes:
+        line: The subway line.
+        start_date: Start of date range.
+        end_date: End of date range.
+        agg: Aggregation level — `daily`, `weekly`, or `monthly`.
+    """
+
+    line: Literal["line-red", "line-orange", "line-blue"] = Field(
+        description="The subway line. The MBTA publishes excess trip time for the Red, Orange and Blue Lines."
     )
     start_date: date = Field(description=_DATE_RANGE_START_DESC)
     end_date: date = Field(description=_DATE_RANGE_END_DESC)
@@ -616,6 +718,12 @@ class HeadwayEvent(BaseModel):
         headway_time_sec: Seconds since the previous departure.
         benchmark_headway_time_sec: Scheduled headway in seconds, or `null` when unavailable.
         vehicle_consist: Car numbers separated by `|` (e.g. `1850|1851`), or `null` when unavailable.
+        occupancy_status: GTFS-RT occupancy status of each car, separated by `|` in `vehicle_consist` order
+            (e.g. `MANY_SEATS_AVAILABLE|STANDING_ROOM_ONLY`). A car without a reading is `NO_DATA_AVAILABLE`.
+            `null` when no car reported, which covers everything but Red and Orange Line cars with sensors and
+            any day before 2026-10-22. Read on arrival at the next stop, so it shows how full the train left this one.
+        occupancy_percentage: Occupancy percentage of each car, separated by `|` in the same order, with an
+            empty slot for a car without a reading (e.g. `6.0||4.0`), or `null` when no car reported.
         vehicle_label: Vehicle label; may be empty.
     """
 
@@ -626,6 +734,8 @@ class HeadwayEvent(BaseModel):
     headway_time_sec: float
     benchmark_headway_time_sec: float | None = None
     vehicle_consist: str | None = None
+    occupancy_status: str | None = None
+    occupancy_percentage: str | None = None
     vehicle_label: str
 
 
@@ -645,6 +755,12 @@ class DwellEvent(BaseModel):
         dep_dt: Departure time.
         dwell_time_sec: Seconds between arrival and departure.
         vehicle_consist: Car numbers separated by `|`, or `null` when unavailable.
+        occupancy_status: GTFS-RT occupancy status of each car, separated by `|` in `vehicle_consist` order
+            (e.g. `MANY_SEATS_AVAILABLE|STANDING_ROOM_ONLY`). A car without a reading is `NO_DATA_AVAILABLE`.
+            `null` when no car reported, which covers everything but Red and Orange Line cars with sensors and
+            any day before 2026-10-22. Read on arrival at the next stop, so it shows how full the train left this one.
+        occupancy_percentage: Occupancy percentage of each car, separated by `|` in the same order, with an
+            empty slot for a car without a reading (e.g. `6.0||4.0`), or `null` when no car reported.
         vehicle_label: Vehicle label; may be empty.
     """
 
@@ -655,6 +771,8 @@ class DwellEvent(BaseModel):
     dep_dt: str
     dwell_time_sec: float
     vehicle_consist: str | None = None
+    occupancy_status: str | None = None
+    occupancy_percentage: str | None = None
     vehicle_label: str
 
 
@@ -677,6 +795,12 @@ class TravelTimeEvent(BaseModel):
         tm_benchmark_travel_time_sec: TransitMatters benchmark travel time in seconds for the stop pair
             (the same on every event), or `null` when there is none (bus, commuter rail, ferry).
         vehicle_consist: Car numbers separated by `|`, or `null` when unavailable.
+        occupancy_status: GTFS-RT occupancy status of each car, separated by `|` in `vehicle_consist` order
+            (e.g. `MANY_SEATS_AVAILABLE|STANDING_ROOM_ONLY`). A car without a reading is `NO_DATA_AVAILABLE`.
+            `null` when no car reported, which covers everything but Red and Orange Line cars with sensors and
+            any day before 2026-10-22. Read on arrival at the next stop, so it shows how full the train left this one.
+        occupancy_percentage: Occupancy percentage of each car, separated by `|` in the same order, with an
+            empty slot for a car without a reading (e.g. `6.0||4.0`), or `null` when no car reported.
         vehicle_label: Vehicle label; may be empty.
     """
 
@@ -689,6 +813,8 @@ class TravelTimeEvent(BaseModel):
     benchmark_travel_time_sec: float | None = None
     tm_benchmark_travel_time_sec: float | None = None
     vehicle_consist: str | None = None
+    occupancy_status: str | None = None
+    occupancy_percentage: str | None = None
     vehicle_label: str
 
 
@@ -739,6 +865,14 @@ class HeadwayAggregateByDate(AggregateByDate):
     on_time: int = Field(
         description="Number of headways within 25% of the scheduled headway (0 when there is no schedule)."
     )
+    scheduled: int | None = Field(
+        default=None,
+        description=(
+            "Number of headways with a scheduled headway to compare against. Bunched and on-time shares are out of "
+            "this rather than `count`; 0 means the day has no schedule (the subway before 2021). Missing from "
+            "responses served before it was added, so fall back to `count`."
+        ),
+    )
 
 
 class AggregateByTime(AggregateStats):
@@ -746,7 +880,7 @@ class AggregateByTime(AggregateStats):
 
     dep_time_from_epoch: str = Field(
         description=(
-            "Bucket start as `1970-01-01THH:MM:SS`. Departures after midnight and before 03:30 use `1970-01-02`."
+            "Bucket start as `1970-01-01THH:MM:SS`. Departures after midnight and before 03:00 use `1970-01-02`."
         )
     )
     is_peak_day: bool = Field(description="`true` for non-holiday weekdays, `false` for weekends and holidays.")
@@ -785,10 +919,18 @@ class DwellsAggregateResponse(RootModel[List[AggregateByDate]]):
 class LineDelayEntry(BaseModel):
     """Alert-reported delay on a line for one day or week, in minutes, by cause.
 
+    The per-cause fields add up the delay each alert *stated* ("delays of about 15
+    minutes"). For subway lines and bus routes, `delay_alert_minutes` is how long those
+    same alerts were actually up; per-cause versions are returned as
+    `delay_alert_minutes_<cause>` (e.g. `delay_alert_minutes_signal_problem`). Commuter
+    Rail has stated delay only.
+
     Attributes:
         date: Day, or the Monday starting the week (`YYYY-MM-DD`).
         line: Line as requested (e.g. `Red`, `Green-B`, `CR-Fairmount`).
-        total_delay_time: Total delay.
+        total_delay_time: Total stated delay.
+        delay_alert_minutes: Minutes at least one delay alert was up (subway and bus only;
+            absent for days without alert history).
         brake_problem: Delay attributed to brake problems.
         car_traffic: Delay attributed to car traffic.
         disabled_vehicle: Delay attributed to disabled vehicles.
@@ -810,6 +952,7 @@ class LineDelayEntry(BaseModel):
     date: str
     line: str
     total_delay_time: int
+    delay_alert_minutes: int | None = None
     brake_problem: int
     car_traffic: int
     disabled_vehicle: int
@@ -829,6 +972,50 @@ class LineDelayEntry(BaseModel):
 
 class LineDelaysResponse(RootModel[List[LineDelayEntry]]):
     """Response for `/api/linedelays`: alert-based delays per day or week, depending on `agg`."""
+
+
+class ShutdownPeriod(BaseModel):
+    """When a shutdown was in effect.
+
+    Attributes:
+        start: Start, as an ISO 8601 timestamp with offset.
+        end: End, as an ISO 8601 timestamp with offset. Cut short if the alert was taken down early.
+    """
+
+    model_config = ConfigDict(extra="allow")
+    start: str
+    end: str
+
+
+class ShutdownEntry(BaseModel):
+    """A shuttle, suspension, or station closure alert that ran at least 3 hours.
+
+    Attributes:
+        line: Line as requested (e.g. `Red`, `Green`, `CR-Worcester`).
+        alert_id: MBTA alert ID.
+        effect: Alert effect: `SHUTTLE`, `SUSPENSION`, or `STATION_CLOSURE`.
+        cause: Alert cause (e.g. `MAINTENANCE`, `CONSTRUCTION`), if given.
+        header: Alert header text.
+        stops: Stop and station IDs the alert lists on this line.
+        periods: When the shutdown was in effect, in order.
+        first_start: Service date of the first period's start (`YYYY-MM-DD`).
+        last_end: Service date of the last period's end (`YYYY-MM-DD`).
+    """
+
+    model_config = ConfigDict(extra="allow")
+    line: str
+    alert_id: str
+    effect: str
+    cause: str | None = None
+    header: str
+    stops: List[str]
+    periods: List[ShutdownPeriod]
+    first_start: str
+    last_end: str
+
+
+class ShutdownsResponse(RootModel[List[ShutdownEntry]]):
+    """Response for `/api/shutdowns`: shutdowns overlapping the date range, sorted by start date."""
 
 
 class TripMetricsEntry(BaseModel):
@@ -861,21 +1048,67 @@ class TripMetricsResponse(RootModel[List[TripMetricsEntry]]):
     """Response for `/api/tripmetrics`: delivered trip metrics at the requested aggregation level."""
 
 
+class BusBandTotals(BaseModel):
+    """A bus route's totals for one time band, as in `BusTripMetricsEntry.time_bands`.
+
+    Attributes:
+        count: Trips delivered.
+        n_traversals: Segment traversals measured.
+        n_interpolated: Traversals whose times were interpolated.
+        miles_covered: Total miles covered.
+        total_time: Total trip time in seconds.
+        total_dwell: Seconds spent around the stops in `n_dwell_stops`.
+        n_dwell_stops: Stops with an observed dwell.
+    """
+
+    model_config = ConfigDict(extra="allow")
+    count: float
+    n_traversals: float
+    n_interpolated: float | None = None
+    miles_covered: float
+    total_time: float
+    total_dwell: float | None = None
+    n_dwell_stops: float | None = None
+
+
 class BusTripMetricsEntry(BaseModel):
     """Delivered trip metrics for a bus route (or group of routes) over one day, week or month.
 
-    Entries can also have fleet fields: `fleet_trips` (trips with a known vehicle), `avg_bus_age`,
-    `pct_<type>_trips` and per-propulsion shares named `fleet_mix_<type>` (e.g. `fleet_mix_hybrid`).
-    These are omitted when unknown. Daily entries for the whole day (no `time_band`) also have
-    `median_speed_mph` and `mean_speed_mph`.
+    Entries can also have `pct_<type>_trips` fields and per-propulsion shares named
+    `fleet_mix_<type>` (e.g. `fleet_mix_hybrid`), omitted when unknown.
+
+    The `headways_*` fields count headways at mid-route timepoints by their ratio to the scheduled
+    headway, in the same buckets as `/api/reliability`. They're counted from 2025-12-24 and for the
+    whole day only, so they're omitted before then and when a `time_band` is requested.
 
     Attributes:
         date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).
         route: Route ID, or the comma-separated group that was requested.
         count: Trips delivered.
-        total_time: Total trip time in seconds.
+        total_time: Total trip time in seconds, arrival to arrival, so including dwell.
         miles_covered: Total miles covered.
         n_traversals: Segment traversals measured.
+        headways_under_50: Headways at most half the scheduled headway (bunched).
+        headways_50_75: Headways over 50% and up to 75% of scheduled.
+        headways_75_125: Headways over 75% and under 125% of scheduled.
+        headways_125_150: Headways 125% up to 150% of scheduled.
+        headways_over_150: Headways 150% of scheduled or more.
+        scheduled_trips: Trips scheduled. From 2025-12-24, and omitted when a `time_band` is set.
+        unobserved_trips: Scheduled trips with no observed stop, an estimate of trips dropped.
+            Omitted with `scheduled_trips`.
+        total_dwell: Seconds spent around the stops in `n_dwell_stops`. Missing from daily rows
+            written before the pipeline recorded dwell.
+        n_dwell_stops: Stops with an observed dwell, leaving out each trip's first stop (layover).
+            Average dwell per stop is `total_dwell / n_dwell_stops`.
+        n_interpolated: Traversals whose times were interpolated.
+        median_speed_mph: Median traversal speed. Daily, whole-day entries only.
+        mean_speed_mph: Mean traversal speed. Daily, whole-day entries only.
+        day_type: `business_day` or `weekend_or_holiday`, on daily entries.
+        fleet_trips: Trips with a known vehicle. Omitted when unknown.
+        avg_bus_age: Average bus age in years. Omitted when unknown.
+        pct_battery_trips: Percentage of trips run by battery buses. Omitted when unknown.
+        time_bands: The same totals by departure window, keyed by time band (`am_peak`, ...).
+            Absent before 2025-12-24 and when a `time_band` is requested.
     """
 
     model_config = ConfigDict(extra="allow")
@@ -885,6 +1118,23 @@ class BusTripMetricsEntry(BaseModel):
     total_time: float
     miles_covered: float
     n_traversals: float
+    n_interpolated: float | None = None
+    median_speed_mph: float | None = None
+    mean_speed_mph: float | None = None
+    day_type: str | None = None
+    fleet_trips: float | None = None
+    avg_bus_age: float | None = None
+    pct_battery_trips: float | None = None
+    time_bands: Dict[str, BusBandTotals] | None = None
+    headways_under_50: int | None = None
+    headways_50_75: int | None = None
+    headways_75_125: int | None = None
+    headways_125_150: int | None = None
+    headways_over_150: int | None = None
+    scheduled_trips: int | None = None
+    unobserved_trips: int | None = None
+    total_dwell: float | None = None
+    n_dwell_stops: float | None = None
 
 
 class BusTripMetricsResponse(RootModel[List[BusTripMetricsEntry]]):
@@ -894,19 +1144,20 @@ class BusTripMetricsResponse(RootModel[List[BusTripMetricsEntry]]):
 class CrTripMetricsEntry(BaseModel):
     """Commuter Rail fleet metrics for a route over one day, week or month.
 
-    Entries also have per-fleet shares named `fleet_mix_<type>` (e.g. `fleet_mix_rotem`), and
-    `avg_cab_car_age` when known.
+    Entries also have per-fleet shares named `fleet_mix_<type>` (e.g. `fleet_mix_rotem`).
 
     Attributes:
         date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).
         route: Route ID, or `all`.
         fleet_trips: Trips with a known cab car.
+        avg_cab_car_age: Average cab car age in years, when known.
     """
 
     model_config = ConfigDict(extra="allow")
     date: str
     route: str
     fleet_trips: float | None = None
+    avg_cab_car_age: float | None = None
 
 
 class CrTripMetricsResponse(RootModel[List[CrTripMetricsEntry]]):
@@ -916,12 +1167,38 @@ class CrTripMetricsResponse(RootModel[List[CrTripMetricsEntry]]):
 class BusSpeedLeaderboardEntry(BaseModel):
     """A bus route's totals over the date range. Speed in mph is `miles_covered / (total_time / 3600)`.
 
+    `total_dwell`, `n_dwell_stops` and `n_days` are missing from leaderboards computed before they
+    were added, such as the static sample data.
+
+    The `headways_*` fields are as in `BusTripMetricsEntry`, summed over the days that have them, and
+    omitted when none do.
+
+    Routes with fleet data also have its stats for the range, each day weighted by `fleet_trips`:
+    the fields below and per-propulsion shares named `fleet_mix_<type>` (e.g. `fleet_mix_hybrid`).
+    These are omitted when unknown.
+
     Attributes:
         route: Route ID.
         count: Trips delivered.
-        total_time: Total trip time in seconds.
+        total_time: Total trip time in seconds, arrival to arrival, so including dwell.
         miles_covered: Total miles covered.
         n_traversals: Segment traversals measured.
+        headways_under_50: Headways at most half the scheduled headway (bunched).
+        headways_50_75: Headways over 50% and up to 75% of scheduled.
+        headways_75_125: Headways over 75% and under 125% of scheduled.
+        headways_125_150: Headways 125% up to 150% of scheduled.
+        headways_over_150: Headways 150% of scheduled or more.
+        scheduled_trips: Trips scheduled, on the days in the range from 2025-12-24.
+        unobserved_trips: Scheduled trips with no observed stop, an estimate of trips dropped.
+            Omitted with `scheduled_trips`.
+        total_dwell: Seconds spent around the stops in `n_dwell_stops`. Its share of the route's
+            time is `total_dwell / total_time`.
+        n_dwell_stops: Stops with an observed dwell, leaving out each trip's first stop (layover).
+            Average dwell per stop is `total_dwell / n_dwell_stops`.
+        n_days: Days in the range with recorded speed data for the route.
+        fleet_trips: Trips with a known vehicle.
+        pct_battery_trips: Percentage of those trips run by battery-electric buses.
+        avg_bus_age: Average bus age in years.
     """
 
     model_config = ConfigDict(extra="allow")
@@ -930,6 +1207,19 @@ class BusSpeedLeaderboardEntry(BaseModel):
     total_time: float
     miles_covered: float
     n_traversals: float
+    headways_under_50: int | None = None
+    headways_50_75: int | None = None
+    headways_75_125: int | None = None
+    headways_125_150: int | None = None
+    headways_over_150: int | None = None
+    scheduled_trips: int | None = None
+    unobserved_trips: int | None = None
+    total_dwell: float | None = None
+    n_dwell_stops: float | None = None
+    n_days: int | None = None
+    fleet_trips: float | None = None
+    pct_battery_trips: float | None = None
+    avg_bus_age: float | None = None
 
 
 class BusSpeedLeaderboardResponse(RootModel[List[BusSpeedLeaderboardEntry]]):
@@ -1016,6 +1306,79 @@ class RidershipResponse(RootModel[List[RidershipEntry]]):
     """Response for `/api/ridership`: ridership counts over the date range."""
 
 
+class StationRidershipEntry(BaseModel):
+    """Ridership at each gated station on a line for one week.
+
+    Fare validations at a transfer station count riders for every line there.
+
+    Attributes:
+        date: Week start date (`YYYY-MM-DD`).
+        stations: Average weekday (non-holiday) fare validations, keyed by parent stop ID (e.g. `place-pktrm`).
+    """
+
+    date: str
+    stations: Dict[str, int]
+
+
+class StationRidershipResponse(RootModel[List[StationRidershipEntry]]):
+    """Response for `/api/station_ridership`: weekly ridership by station over the date range."""
+
+
+class BusStopRidershipStop(BaseModel):
+    """Average weekday riders at one stop in one direction.
+
+    Attributes:
+        stop_id: GTFS stop ID. Each side of the street has its own.
+        boardings: Average weekday riders getting on here.
+        alightings: Average weekday riders getting off here.
+    """
+
+    stop_id: str
+    boardings: float
+    alightings: float
+
+
+class BusStopRidershipDirection(BaseModel):
+    """One direction of a route in one season.
+
+    Attributes:
+        direction_id: GTFS direction: `0` (outbound) or `1` (inbound).
+        stops: Every stop the direction served that season, in order along the route. Stops that only some trips
+            serve, like a short turn or deviation, sit among the stops around them.
+    """
+
+    direction_id: int
+    stops: List[BusStopRidershipStop]
+
+
+class BusStopRidershipSeason(BaseModel):
+    """A route's ridership by stop in one season.
+
+    Attributes:
+        season: The season, e.g. `Fall 2025`.
+        directions: Each direction the route ran.
+    """
+
+    season: str
+    directions: List[BusStopRidershipDirection]
+
+
+class BusStopRidershipResponse(BaseModel):
+    """Response for `/api/bus_stop_ridership`: average weekday boardings and alightings at each stop of a bus route.
+
+    From the MBTA's seasonal per-trip ridership counts, published about once a year. It doesn't follow a date range.
+
+    Attributes:
+        route_id: GTFS bus route ID.
+        seasons: Each fall season the MBTA has counted the route in, oldest first. Empty if the route isn't covered.
+        stop_names: Names of the stops in `seasons`, keyed by GTFS stop ID.
+    """
+
+    route_id: str
+    seasons: List[BusStopRidershipSeason]
+    stop_names: Dict[str, str]
+
+
 # Reliability
 class ReliabilityCounts(BaseModel):
     """On-time and cancellation counts for one commuter rail time period.
@@ -1032,12 +1395,31 @@ class ReliabilityCounts(BaseModel):
     cancelled: int
 
 
+class HeadwayCounts(BaseModel):
+    """Headways by their ratio to the scheduled headway.
+
+    Attributes:
+        headways_under_50: At most half the scheduled headway (bunched).
+        headways_50_75: Over 50% and up to 75%.
+        headways_75_125: Over 75% and under 125%.
+        headways_125_150: 125% up to 150%.
+        headways_over_150: 150% or more.
+    """
+
+    headways_under_50: int
+    headways_50_75: int
+    headways_75_125: int
+    headways_125_150: int
+    headways_over_150: int
+
+
 class ReliabilityEntry(BaseModel):
-    """Summed on-time performance counts for one day, week, or month.
+    """Summed reliability counts for one day, week, or month.
 
     The RIDE entries have `completed` and `onTime`, plus `requests`, `noShows` and `missed` for periods
     where every day recorded them. Commuter rail entries have `otpNumerator`, `otpDenominator`,
-    `cancelled`, `peak` and `offPeak`.
+    `cancelled`, `peak` and `offPeak`. Subway entries have the five headway counts and `byDirection`. Bus entries
+    have the five headway counts, measured at mid-route timepoints from 2025-12-24.
 
     Attributes:
         date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).
@@ -1052,6 +1434,12 @@ class ReliabilityEntry(BaseModel):
         cancelled: Commuter rail cancelled trips.
         peak: Commuter rail peak-period counts.
         offPeak: Commuter rail off-peak counts.
+        headways_under_50: Subway or bus headways at most half the scheduled headway.
+        headways_50_75: Subway or bus headways over 50% and up to 75% of scheduled.
+        headways_75_125: Subway or bus headways over 75% and under 125% of scheduled.
+        headways_125_150: Subway or bus headways 125% up to 150% of scheduled.
+        headways_over_150: Subway or bus headways 150% of scheduled or more.
+        byDirection: Subway headway counts per direction ID (`"0"`, `"1"`).
     """
 
     model_config = ConfigDict(extra="allow")
@@ -1067,10 +1455,88 @@ class ReliabilityEntry(BaseModel):
     cancelled: int | None = None
     peak: ReliabilityCounts | None = None
     offPeak: ReliabilityCounts | None = None
+    headways_under_50: int | None = None
+    headways_50_75: int | None = None
+    headways_75_125: int | None = None
+    headways_125_150: int | None = None
+    headways_over_150: int | None = None
+    byDirection: Dict[str, HeadwayCounts] | None = None
 
 
 class ReliabilityResponse(RootModel[List[ReliabilityEntry]]):
-    """Response for `/api/reliability`: on-time performance counts, one entry per period."""
+    """Response for `/api/reliability`: on-time performance or headway counts, one entry per period."""
+
+
+class ExcessTripTimeSums(BaseModel):
+    """Riders and their passenger-weighted trip times, summed over a period (and a direction or service
+    period, when nested). Divide minutes by `riders` for per-rider averages. Excess trip time is
+    `waitTime + travelTime - baselineTripTime`.
+
+    Attributes:
+        riders: Estimated riders, from fare taps.
+        waitTime: Total minutes riders waited for a train (each train's headway halved).
+        travelTime: Total minutes riders spent on board, including dwells.
+        baselineTripTime: Total baseline trip (wait plus travel) minutes, as the MBTA measures it.
+        baselineWaitTime: Total baseline wait minutes, from the best schedule for the fleet.
+        baselineTravelTime: Total baseline travel minutes, from the fastest monthly median since 2021.
+        withinFiveMin: Riders whose trip took at most 5 minutes longer than the baseline.
+        withinTwentyMin: Riders whose trip took at most 20 minutes longer than the baseline.
+        withinTwentyPct: Riders whose trip took at most 20% longer than the baseline.
+        withinThirtyPct: Riders whose trip took at most 30% longer than the baseline.
+    """
+
+    riders: float
+    waitTime: float
+    travelTime: float
+    baselineTripTime: float
+    baselineWaitTime: float
+    baselineTravelTime: float
+    withinFiveMin: float
+    withinTwentyMin: float
+    withinTwentyPct: float
+    withinThirtyPct: float
+
+
+class ExcessTripTimePeriods(BaseModel):
+    """Excess trip time sums per service period, as the MBTA's Service Delivery Policy defines them.
+
+    Attributes:
+        amPeak: Weekdays 7–9am.
+        pmPeak: Weekdays 4–6:30pm.
+        offPeak: Every other time, and all weekend and holiday service.
+    """
+
+    amPeak: ExcessTripTimeSums
+    pmPeak: ExcessTripTimeSums
+    offPeak: ExcessTripTimeSums
+
+
+class ExcessTripTimeScope(ExcessTripTimeSums):
+    """Excess trip time sums for both directions or one, with the same sums per service period.
+
+    Attributes:
+        byPeriod: The same sums per service period.
+    """
+
+    byPeriod: ExcessTripTimePeriods
+
+
+class ExcessTripTimeEntry(ExcessTripTimeScope):
+    """Excess trip time sums for one day, week, or month.
+
+    Attributes:
+        date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).
+        days: Service days with data in the period.
+        byDirection: The same sums, and per-period sums, per GTFS direction ID (`"0"`, `"1"`).
+    """
+
+    date: str
+    days: int
+    byDirection: Dict[str, ExcessTripTimeScope]
+
+
+class ExcessTripTimeResponse(RootModel[List[ExcessTripTimeEntry]]):
+    """Response for `/api/excess_trip_time`: excess trip time sums for a subway line, one entry per period."""
 
 
 class CrScorecardDirection(BaseModel):
@@ -1499,7 +1965,11 @@ class StopsResponse(BaseModel):
 
     Attributes:
         type: Route type: `rapidtransit`, `bus`, `commuter-rail` or `ferry`.
-        direction: Map of direction ID to direction name (e.g., `{"0": "Southbound"}`).
+        direction: Map of direction key to direction name. Bus, commuter rail and ferry keys are the GTFS
+            `direction_id` (`{"0": "outbound", "1": "inbound"}`). Rapid transit keys are the reverse of GTFS:
+            `{"0": "northbound", "1": "southbound"}` on Red, but GTFS calls northbound direction 1.
+        gtfs_direction_id: Map of direction key to GTFS `direction_id`. Only set on rapid transit routes, where it is
+            `{"0": 1, "1": 0}`.
         stations: Ordered list of stations/stops along the route.
         service_start: Service start date, if applicable.
         service_end: Service end date, if applicable.
@@ -1508,6 +1978,7 @@ class StopsResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
     type: str
     direction: Dict[str, str]
+    gtfs_direction_id: Dict[str, int] | None = None
     stations: List[StationStop]
     service_start: str | None = None
     service_end: str | None = None

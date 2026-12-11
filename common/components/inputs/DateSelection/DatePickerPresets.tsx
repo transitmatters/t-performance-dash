@@ -1,4 +1,3 @@
-import React from 'react';
 import classNames from 'classnames';
 import type { DatePresetKey } from '../../../constants/dates';
 import type {
@@ -14,12 +13,12 @@ interface DatePickerPresetsProps {
   close: () => void;
 }
 
-export const DatePickerPresets: React.FC<DatePickerPresetsProps> = ({
+export const DatePickerPresets = ({
   preset,
   selectedOptions,
   handleSelection,
   close,
-}) => {
+}: DatePickerPresetsProps) => {
   return (
     <div className="flex w-full flex-col">
       {selectedOptions.map((item) => (
@@ -34,9 +33,9 @@ export const DatePickerPresets: React.FC<DatePickerPresetsProps> = ({
             <div
               className={classNames(
                 item.key === preset
-                  ? 'bg-gray-200 text-gray-900'
-                  : 'text-gray-70 bg-gray-100 bg-opacity-0',
-                'flex w-full items-start px-4 py-2 text-sm hover:bg-opacity-80'
+                  ? 'bg-stone-100 font-semibold text-stone-900 dark:bg-stone-800 dark:text-stone-100'
+                  : 'text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800',
+                'flex w-full items-start px-4 py-2 text-sm'
               )}
             >
               {item.name}

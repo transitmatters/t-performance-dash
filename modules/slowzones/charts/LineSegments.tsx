@@ -1,12 +1,11 @@
 import 'chartjs-adapter-date-fns';
-import { Bar } from 'react-chartjs-2';
-import React, { useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import minMax from 'dayjs/plugin/minMax';
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
 
 import type { ChartDataset } from 'chart.js';
+import { Bar } from '@chartjs-components';
 import {
   DATE_FORMAT,
   YESTERDAY_MIDNIGHT,
@@ -23,9 +22,11 @@ import {
   getDateAxisConfig,
 } from '../../../common/utils/slowZoneUtils';
 import { hexWithAlpha } from '../../../common/utils/general';
+import { hasKey } from '../../../common/utils/hasKey';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { stationAxisConfig } from '../constants/chartConfig';
-import { watermarkLayout } from '../../../common/constants/charts';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
+import { getLineSegmentsContainerStyle, stationAxisConfig } from '../constants/chartConfig';
 import { stopIdsForStations } from '../../../common/utils/stations';
 import { ALL_PAGES } from '../../../common/constants/pages';
 import type { QueryParams } from '../../../common/types/router';
@@ -41,14 +42,35 @@ interface LineSegmentsProps {
   direction: Direction;
 }
 
-export const LineSegments: React.FC<LineSegmentsProps> = ({
+// Tooltip items carry their point as `unknown`.
+const isLineSegment = (raw: unknown): raw is LineSegmentData =>
+  typeof raw === 'object' && raw !== null && 'delay' in raw && 'latest_delay' in raw;
+
+// Undefined for a color that isn't a line's, which the data never has.
+const lineColor = (color: string) => {
+  const key = color.toLowerCase();
+  return hasKey(COLORS.mbta, key) ? COLORS.mbta[key] : undefined;
+};
+
+const groupDataByColor = (data: LineSegmentData[]) => {
+  return data.reduce((groups: Record<string, LineSegmentData[]>, item) => {
+    const group = item.color;
+    if (!groups[group]) {
+      groups[group] = [];
+    }
+    groups[group].push(item);
+    return groups;
+  }, {});
+};
+
+export const LineSegments = ({
   data,
   linePath,
   startDateUTC,
   endDateUTC,
   direction,
-}) => {
-  const ref = useRef();
+}: LineSegmentsProps) => {
+  const ref = useRef(null);
   const chartRange = endDateUTC.diff(startDateUTC, 'day');
   const breakpoint = [
     { active: useBreakpoint('xl'), value: chartRange / 36 },
@@ -80,42 +102,32 @@ export const LineSegments: React.FC<LineSegmentsProps> = ({
     };
   });
 
-  const groupDataByColor = (data: LineSegmentData[]) => {
-    return data.reduce((groups: Record<string, LineSegmentData[]>, item) => {
-      const group = item.color;
-      if (!groups[group]) {
-        groups[group] = [];
-      }
-      groups[group].push(item);
-      return groups;
-    }, {});
-  };
-
   const lineSegmentDataByColor = useMemo(
     () => groupDataByColor(lineSegmentData),
     [lineSegmentData]
   );
 
-  return (
+  const chart = (
     <Bar
       ref={ref}
       id={`timeline-slow-zones-${linePath}`}
       data={{
         labels: routes,
         datasets: Object.entries(lineSegmentDataByColor).map(
-          ([color, data]: [string, LineSegmentData[]]) => {
+          ([color, colorSegments]: [string, LineSegmentData[]]) => {
             const datasetObject: ChartDataset<'bar', LineSegmentData[]> = {
               borderWidth: 2,
-              borderColor: COLORS.mbta[color.toLowerCase() as keyof typeof COLORS.mbta],
+              borderColor: lineColor(color),
               backgroundColor: (context) => {
                 return hexWithAlpha(
-                  COLORS.mbta[color.toLowerCase() as keyof typeof COLORS.mbta],
-                  getSlowZoneOpacity(data[context.dataIndex]?.delay)
+                  lineColor(color) ?? color,
+                  getSlowZoneOpacity(colorSegments[context.dataIndex]?.delay)
                 );
               },
               label: color,
               borderSkipped: false,
-              data,
+              maxBarThickness: 28,
+              data: colorSegments,
             };
 
             // If we're in system mode
@@ -128,13 +140,16 @@ export const LineSegments: React.FC<LineSegmentsProps> = ({
           }
         ),
       }}
-      plugins={[ChartjsPluginWatermark]}
       options={{
         maintainAspectRatio: false,
         responsive: true,
         onClick: (event, elements) => {
-          if (elements.length >= 1) {
-            const { color, x, stations } = elements[0].element['$context'].raw as LineSegmentData;
+          const clicked = elements[0];
+          const segment = clicked
+            ? Object.values(lineSegmentDataByColor)[clicked.datasetIndex]?.[clicked.index]
+            : undefined;
+          if (segment) {
+            const { color, x, stations } = segment;
             const hrefPathname = `/${color.toLowerCase()}${ALL_PAGES.multiTrips.path}`;
             const queryParams: QueryParams = {
               // Show 7 days before slowzone start for comparison
@@ -148,8 +163,10 @@ export const LineSegments: React.FC<LineSegmentsProps> = ({
           }
         },
         onHover: (event, elements) => {
-          // @ts-expect-error TS doesn't think target has `style` (rude), but it does
-          event.native.target.style.cursor = elements?.[0] ? 'pointer' : 'default';
+          const target = event.native?.target;
+          if (target instanceof HTMLElement) {
+            target.style.cursor = elements[0] ? 'pointer' : 'default';
+          }
         },
         parsing: isMobile ? { xAxisKey: 'id' } : { yAxisKey: 'id' },
         indexAxis: isMobile ? 'x' : 'y',
@@ -161,20 +178,22 @@ export const LineSegments: React.FC<LineSegmentsProps> = ({
             ? { ...getDateAxisConfig(startDateUTC, endDateUTC), type: 'time' }
             : stationAxisConfig,
         },
-        // @ts-expect-error The watermark plugin doesn't have typescript support
-        watermark: watermarkLayout(isMobile),
         plugins: {
+          // System mode mixes lines, so name them rather than rely on color
           legend: {
-            display: false,
+            display: Object.keys(lineSegmentDataByColor).length > 1,
+            position: isMobile ? 'bottom' : 'top',
+            labels: { boxWidth: 12, boxHeight: 12 },
           },
           tooltip: {
             callbacks: {
               label: (context) => {
-                const slowzone = context.raw as LineSegmentData;
-                const delays = [` Average Delay: ${slowzone.delay.toFixed(0)} sec.`];
+                const slowzone = context.raw;
+                if (!isLineSegment(slowzone)) return [];
+                const delays = [` Average delay: ${slowzone.delay.toFixed(0)} sec`];
 
                 if (slowzone.latest_delay !== null) {
-                  delays.push(` Latest Delay: ${slowzone.latest_delay.toFixed(0)} sec`);
+                  delays.push(` Latest delay: ${slowzone.latest_delay.toFixed(0)} sec`);
                 }
                 return delays;
               },
@@ -187,7 +206,7 @@ export const LineSegments: React.FC<LineSegmentsProps> = ({
                 if (!(start && end)) return 'Unknown dates';
                 const startUTC = dayjs.utc(start);
                 const endUTC = dayjs.utc(end);
-                return `${startUTC.format('MMM D, YYYY')} - ${
+                return `${startUTC.format('MMM D, YYYY')} – ${
                   dayjs.utc(endUTC).isSame(YESTERDAY_MIDNIGHT)
                     ? 'Ongoing'
                     : dayjs(endUTC).format('MMM D, YYYY')
@@ -216,5 +235,26 @@ export const LineSegments: React.FC<LineSegmentsProps> = ({
         },
       }}
     />
+  );
+
+  return (
+    <ChartStack>
+      {/* On mobile the strip scrolls sideways, so it bleeds to the card edge rather than
+          stopping at the padding. */}
+      <div className="-mx-3 overflow-x-auto overflow-y-hidden px-3 sm:mx-0 sm:px-0">
+        <div
+          className="relative"
+          style={getLineSegmentsContainerStyle(new Set(data.map(({ id }) => id)).size, isMobile)}
+        >
+          {chart}
+        </div>
+      </div>
+      <ChartActions
+        datasetName="slowzone-segments"
+        chartRef={ref}
+        startDate={startDateUTC.format('YYYY-MM-DD')}
+        endDate={endDateUTC.format('YYYY-MM-DD')}
+      />
+    </ChartStack>
   );
 };

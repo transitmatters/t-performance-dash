@@ -1,126 +1,111 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
-import { useDelimitatedRoute } from '../../common/utils/router';
-import { ChartPlaceHolder } from '../../common/components/graphics/ChartPlaceHolder';
-import { Layout } from '../../common/layouts/layoutTypes';
-import { PageWrapper } from '../../common/layouts/PageWrapper';
+import { Link } from '../../common/components/general/Link';
+import { useDateRange, useLinePage } from '../../common/hooks/usePageParams';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
 import { usePredictionData } from '../../common/api/hooks/predictions';
-import type { LineRouteId } from '../../common/types/lines';
-import { WidgetDiv } from '../../common/components/widgets/WidgetDiv';
-import { Accordion } from '../../common/components/accordion/Accordion';
-import { BranchSelector } from '../../common/components/inputs/BranchSelector';
-import { lineToDefaultRouteId } from './utils/utils';
+import { Widget } from '../../common/components/widgets';
+import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
+import { formatShare } from '../../common/utils/percent';
+import { formatPercentChange, halvesDetail, statDelta } from '../../common/utils/statDelta';
+import { DataNotes } from '../../common/components/notices/DataNotes';
+import { useGreenBranch } from '../../common/hooks/useGreenBranch';
+import { prettyDate } from '../../common/utils/date';
+import { getPredictionStats, lineToDefaultRouteId } from './utils/utils';
 import { PredictionsGraphWrapper } from './charts/PredictionsGraphWrapper';
 import { PredictionsBinsGraphWrapper } from './charts/PredictionsBinsGraphWrapper';
 
 dayjs.extend(utc);
 
 export function PredictionsDetails() {
-  const {
-    line,
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
-  const enabled = Boolean(line);
+  const { line } = useLinePage();
+  const { startDate, endDate } = useDateRange();
+  const greenBranch = useGreenBranch();
+  const routeId = line === 'line-green' ? greenBranch.routeId : lineToDefaultRouteId(line);
 
-  const [routeId, setRouteId] = React.useState<LineRouteId>(lineToDefaultRouteId(line));
-  React.useEffect(() => {
-    setRouteId(lineToDefaultRouteId(line));
-  }, [line]);
+  const predictions = usePredictionData({
+    route_id: routeId,
+    // Without these the stat cards cover all history, not the charted range.
+    start_date: startDate,
+    end_date: endDate,
+  });
 
-  const greenBranchToggle = React.useMemo(() => {
-    return line === 'line-green' && <BranchSelector routeId={routeId} setRouteId={setRouteId} />;
-  }, [line, routeId]);
-
-  const predictions = usePredictionData(
-    {
-      route_id: routeId,
-    },
-    enabled
-  );
-  const predictionsReady = predictions && line && !predictions.isError && predictions.data;
-  if (!startDate || !endDate) {
-    return <p>Select a date range to load graphs.</p>;
-  }
+  const stats = predictions.data?.length ? getPredictionStats(predictions.data) : null;
 
   return (
-    <PageWrapper pageTitle={'Predictions'}>
+    <>
       <ChartPageDiv>
-        <WidgetDiv>
-          {predictionsReady ? (
-            <PredictionsGraphWrapper
-              data={predictions.data}
-              startDate={startDate}
-              endDate={endDate}
+        {stats && Number.isFinite(stats.overallAccuracy) && (
+          <StatCardGrid>
+            <StatCard
+              label="Prediction accuracy"
+              value={formatShare(stats.overallAccuracy)}
+              delta={statDelta({
+                delta: stats.accuracyDelta,
+                negligible: 0.005,
+                magnitude: formatPercentChange(stats.accuracyDelta),
+                words: ['better', 'worse'],
+                detail: halvesDetail(stats.accuracyBefore, stats.accuracyAfter, formatShare),
+              })}
             />
-          ) : (
-            <div className="relative flex h-full">
-              <ChartPlaceHolder query={predictions} />
-            </div>
-          )}
-          {greenBranchToggle}
-        </WidgetDiv>
-        <WidgetDiv>
-          {predictionsReady ? (
-            <PredictionsBinsGraphWrapper
-              data={predictions.data}
-              startDate={startDate}
-              endDate={endDate}
+            <StatCard
+              label="Best week"
+              value={formatShare(stats.peakAccuracy)}
+              unit={prettyDate(stats.peakDate, false)}
             />
-          ) : (
-            <div className="relative flex h-full">
-              <ChartPlaceHolder query={predictions} />
-            </div>
-          )}
-          {greenBranchToggle}
-        </WidgetDiv>
-        <WidgetDiv>
-          <Accordion
-            contentList={[
-              {
-                title: 'About this data',
-                content: (
-                  <div>
-                    <p>
-                      MBTA calculates and publishes prediction accuracy data for each line. Whenever
-                      the MBTA makes a prediction about a train or bus arrival, for example "Alewife
-                      4 mins", their system records it and then checks back when that train it
-                      predicted would be there in 4 minutes actually arrived. The T categorizes
-                      these into 4 groups: "0-3 min", "3-6 min", "6-12 min", and "12-30 min". Each
-                      grouping has different thresholds for what count as "accurate":
-                    </p>
-                    <ul className={'ml-7 list-disc'}>
-                      <li>0-3 min: 60 seconds early to 60 seconds late</li>
-                      <li>3-6 min: 90 seconds early to 120 seconds late</li>
-                      <li>6-12 min: 150 seconds early to 210 seconds late</li>
-                      <li>12-30 min: 240 seconds early to 360 seconds late</li>
-                    </ul>
-                    <br />
-                    <p>
-                      We receive this data in monthly batches from the{' '}
-                      <Link
-                        href="https://mbta-massdot.opendata.arcgis.com"
-                        target="_blank"
-                        className="hover:text-blue-500"
-                      >
-                        MassDOT Open Data Portal
-                      </Link>
-                      - if recent data is missing, it's likely because it's not yet available.
-                    </p>
-                  </div>
-                ),
-              },
-            ]}
-            size={'lg'}
+            <StatCard
+              label="Worst week"
+              value={formatShare(stats.worstAccuracy)}
+              unit={prettyDate(stats.worstDate, false)}
+            />
+          </StatCardGrid>
+        )}
+        <Widget
+          title="Arrival predictions"
+          subtitle="Share of predictions that were accurate"
+          ready={[predictions]}
+        >
+          <PredictionsGraphWrapper
+            data={predictions.data!}
+            startDate={startDate}
+            endDate={endDate}
           />
-        </WidgetDiv>
+        </Widget>
+        <Widget
+          title="Arrival predictions by bin"
+          subtitle="Accuracy by how far out the prediction was made"
+          ready={[predictions]}
+        >
+          <PredictionsBinsGraphWrapper
+            data={predictions.data!}
+            startDate={startDate}
+            endDate={endDate}
+          />
+        </Widget>
+        <DataNotes>
+          <p>
+            The MBTA publishes how accurate its arrival predictions are for each line. It checks
+            each prediction (like “Alewife 4 min”) against when the train or bus actually arrived.
+            Predictions are sorted into 4 groups by how far out they were made: 0–3 min, 3–6 min,
+            6–12 min, and 12–30 min. Each group has its own window for what counts as accurate:
+          </p>
+          <ul className="ml-7 list-disc">
+            <li>0–3 min: 60 seconds early to 60 seconds late</li>
+            <li>3–6 min: 90 seconds early to 120 seconds late</li>
+            <li>6–12 min: 150 seconds early to 210 seconds late</li>
+            <li>12–30 min: 240 seconds early to 360 seconds late</li>
+          </ul>
+          <p>
+            We receive this data in monthly batches from the{' '}
+            <Link href="https://mbta-massdot.opendata.arcgis.com" target="_blank">
+              MassDOT Open Data Portal
+            </Link>{' '}
+            — if recent data is missing, it’s likely because it’s not yet available.
+          </p>
+        </DataNotes>
       </ChartPageDiv>
-    </PageWrapper>
+    </>
   );
 }
-
-PredictionsDetails.Layout = Layout.Dashboard;

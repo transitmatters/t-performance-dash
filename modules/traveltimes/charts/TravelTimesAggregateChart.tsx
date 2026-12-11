@@ -1,14 +1,15 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { AggregateLineChart } from '../../../common/components/charts/AggregateLineChart';
 import { CHART_COLORS } from '../../../common/constants/colors';
 import type {
   AggregateDataResponse,
-  TravelTimesUnit,
+  AggregateLineProps,
   DayFilter,
+  TravelTimesUnit,
 } from '../../../common/types/charts';
 import { PointFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
-import { useDelimitatedRoute } from '../../../common/utils/router';
+import { useLinePage } from '../../../common/hooks/usePageParams';
 import { getLocationDetails } from '../../../common/utils/stations';
 
 interface TravelTimesAggregateChartProps {
@@ -18,19 +19,32 @@ interface TravelTimesAggregateChartProps {
   timeUnit?: TravelTimesUnit;
   peakTime?: boolean;
   dayFilter?: DayFilter;
+  startDate: string;
+  endDate: string;
+  fill?: boolean;
+  trendline?: boolean;
+  loadingRanges?: AggregateLineProps['loadingRanges'];
 }
 
-export const TravelTimesAggregateChart: React.FC<TravelTimesAggregateChartProps> = ({
+export const TravelTimesAggregateChart = ({
   traveltimes,
   toStation,
   fromStation,
   timeUnit = 'by_date',
   peakTime = true,
   dayFilter = 'all',
-}) => {
-  const {
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
+  startDate,
+  endDate,
+  fill = false,
+  trendline = false,
+  loadingRanges,
+}: TravelTimesAggregateChartProps) => {
+  const { lineShort, color } = useLinePage();
+
+  const slowZonesTrip = useMemo(
+    () => ({ fromStation, toStation, lineShort, color }),
+    [fromStation, toStation, lineShort, color]
+  );
 
   const chart = useMemo(() => {
     const timeUnitByDate = timeUnit === 'by_date';
@@ -56,7 +70,7 @@ export const TravelTimesAggregateChart: React.FC<TravelTimesAggregateChartProps>
         pointField={timeUnitByDate ? PointFieldKeys.serviceDate : PointFieldKeys.depTimeFromEpoch}
         timeUnit={timeUnitByDate ? 'day' : 'hour'}
         byTime={!timeUnitByDate}
-        timeFormat={timeUnitByDate ? 'MMM d yyyy' : 'h:mm aaaa'}
+        timeFormat={timeUnitByDate ? 'MMM d, yyyy' : 'h:mm a'}
         seriesName={'Median travel time'}
         startDate={startDate}
         endDate={endDate}
@@ -66,9 +80,27 @@ export const TravelTimesAggregateChart: React.FC<TravelTimesAggregateChartProps>
         fname={'traveltimes'}
         chartTitle={timeUnitByDate ? 'Travel times' : 'Travel times by hour'}
         yUnit="Minutes"
+        fill={fill}
+        trendline={trendline}
+        slowZonesTrip={slowZonesTrip}
+        loadingRanges={loadingRanges}
+        embedChart={timeUnitByDate ? 'traveltimes' : 'traveltimes-by-hour'}
       />
     );
-  }, [timeUnit, traveltimes, startDate, endDate, fromStation, toStation, peakTime, dayFilter]);
+  }, [
+    timeUnit,
+    traveltimes,
+    startDate,
+    endDate,
+    fromStation,
+    toStation,
+    peakTime,
+    dayFilter,
+    fill,
+    trendline,
+    slowZonesTrip,
+    loadingRanges,
+  ]);
 
   return chart;
 };

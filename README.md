@@ -6,18 +6,20 @@
 ![deploy](https://github.com/transitmatters/t-performance-dash/workflows/deploy/badge.svg?branch=main)
 ![healthcheck](https://github.com/transitmatters/t-performance-dash/workflows/healthcheck/badge.svg)
 
-This is the repository for the [TransitMatters Data Dashboard](https://dashboard.transitmatters.org/). Client code is written in Typescript with React and Next.js, and the backend is written in Python with Chalice.
+This is the repository for the [TransitMatters Data Dashboard](https://dashboard.transitmatters.org/). Client code is written in Typescript with React, Vite and TanStack Router, and the backend is written in Python with Chalice.
 
 ---
 
 ## 🧰 Requirements to Develop Locally
 
-- node 24.x and npm 11.x+ required
+- node 26.x and npm 11.x+ required
+  - With `nvm` installed, use `nvm install && nvm use`
   - verify with `node -v`
-- Python 3.12 with recent uv (0.9.8 or later)
+- Python 3.14 with recent uv (0.9.8 or later)
   - Verify with `python --version && uv --version`
   - `uv self update` to update uv
 - With [mise](https://mise.jdx.dev) installed, `mise trust && mise install` sets up Node and Python (versions are pinned in `.nvmrc` / `.python-version`)
+- `wget`, used by `npm run get-data` (macOS doesn't ship it: `brew install wget`)
 
 ## 🧪 Local Development
 
@@ -31,20 +33,23 @@ This is the repository for the [TransitMatters Data Dashboard](https://dashboard
 
 The backend supports three data source modes, controlled by the `TM_BACKEND_SOURCE` environment variable:
 
-| Mode     | Description                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| `aws`    | Use local AWS credentials to query DynamoDB/S3 directly (default if AWS credentials are detected) |
-| `prod`   | Proxy requests to the production API (live data, no AWS credentials needed)                       |
-| `static` | Use cached sample data (offline development, default if no AWS credentials)                       |
+| Mode     | Description                                                                          |
+| -------- | ------------------------------------------------------------------------------------ |
+| `prod`   | Proxy requests to the production API (default; live data, no AWS credentials needed) |
+| `aws`    | Query DynamoDB/S3 directly with TransitMatters AWS credentials                       |
+| `static` | Use cached sample data (offline development)                                         |
+
+When `TM_BACKEND_SOURCE` isn't set, the backend uses `prod`, or `aws` if `AWS_PROFILE=transitmatters` is set. Other AWS credentials don't switch it to `aws`, because they may belong to a different AWS account.
 
 **For external contributors (no AWS access):**
-No configuration needed! The backend auto-detects missing AWS credentials and falls back to cached sample data. For live data without AWS credentials:
+No configuration needed. You'll get live data through the production API. To work offline with cached sample data:
 
 ```bash
-export TM_BACKEND_SOURCE=prod
+export TM_BACKEND_SOURCE=static
 ```
 
 **For TransitMatters members (with AWS access):**
+To run backend data code against real data (`prod` and `static` modes don't run it), set:
 
 ```bash
 export TM_BACKEND_SOURCE=aws
@@ -66,6 +71,7 @@ AWS access is not strictly required for development - see "Backend Data Source" 
    - `TM_FRONTEND_CERT_ARN`
    - `TM_LABS_WILDCARD_CERT_ARN`
    - (You may also need to set `AWS_DEFAULT_REGION` in your shell to `us-east-1`. Maybe not! We're not sure.)
+   - For beta only, `DD_RUM_APPLICATION_ID` and `DD_RUM_CLIENT_TOKEN` enable Datadog RUM. Prod builds ignore them.
 3. Execute `./deploy.sh` (for beta) or `./deploy.sh -p` (for production). If deploying from a CI platform (such as GitHub Actions) you may also want to include the `-c` flag.
 
 Additional notes:
@@ -77,7 +83,7 @@ Additional notes:
 ## 🗺️ Project Structure
 
 ```
-pages/              # Next.js pages (routing); pages compose layouts via a `Layout` property
+routes/             # TanStack Router file routes; routes pick a layout via `staticData` (routeTree.gen.ts is generated)
 modules/            # Self-contained feature modules (alerts, delays, headways, slowzones, etc.)
 common/
   api/              # API client and React Query hooks (common/api/hooks/)
@@ -94,7 +100,11 @@ server/
   openapi.json      # Generated API spec
 ```
 
-The frontend uses Next.js, Zustand, TanStack React Query, Tailwind CSS, and Chart.js. The backend is Python on AWS Chalice, reading from DynamoDB and S3.
+The frontend is a static Vite + React SPA using TanStack Router, Zustand, TanStack React Query, Tailwind CSS, and Chart.js, with prerendered HTML per route. The backend is Python on AWS Chalice, reading from DynamoDB and S3.
+
+When adding a `/$line/...` page, also add its lines to `common/constants/staticRoutes.ts`, which drives 404s and the prerendered HTML. For links and URL state, use `common/components/general/Link` and the hooks in `common/utils/router.tsx`.
+
+Charts are drawn with Chart.js, imported from `@chartjs-components` and `@chartjs-utils`. The exceptions are the line maps, which use [`@transitmatters/stripmap`](https://github.com/transitmatters/stripmap), and the sparkline and context tracks, which are small hand-drawn SVGs. Give a chart its Copy link, PNG, CSV and Embed buttons with `ChartActions` (or wrap an SVG chart in `SvgChart`) rather than building its own row, and add its fallback PNG title to `common/utils/chartTitles.ts`. Every Chart.js chart gets the watermark from `watermarkPlugin`.
 
 Other useful commands:
 
@@ -110,13 +120,17 @@ To lint just frontend code, run `npm run lint-frontend` (or `npm run lint-fronte
 
 To lint just backend code, run `npm run lint-backend` (or `npm run lint-backend-fix` to auto-fix)
 
+To run frontend tests, run `npm test`
+
 To run backend tests, run `cd server && uv run pytest`
 
-Frontend code uses ESLint with Prettier, enforced import ordering, and type imports (`import type { Foo }`). Backend code uses Ruff with a 120 character line length.
+Frontend code uses oxlint (with type-aware rules) and oxfmt, sorted imports, and type imports (`import type { Foo }`). Backend code uses Ruff with a 120 character line length.
+
+Frontend formatting uses [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html). Run `npm run format` to format everything.
 
 #### VSCode
 
-If you're using VSCode, `.vscode` contains a based default workspace setup. It also includes recommended extentions that will improve the dev experience. This config is meant to be as small as possible to enable an "out of the box" easy experience for handling eslint.
+If you're using VSCode, `.vscode` contains a based default workspace setup. It also includes recommended extentions that will improve the dev experience. This config is meant to be as small as possible to enable an "out of the box" easy experience for handling oxlint and oxfmt.
 
 ## 🗂️ Data Maintenance
 
@@ -131,7 +145,15 @@ The MBTA changes bus routes every few months, usually as part of [Better Bus Net
 3. Register new keys in `common/constants/stations.ts` and `common/types/lines.ts` (`BusRoute`, `BusRouteId`, `BUS_ROUTES`), and add a `PEAK_RIDERSHIP` entry in `common/constants/baselines.ts` (`server/scripts/update_max_ridership.py` can compute it). Combined routes also need an entry in `getStationForInvalidFromSelection` (`common/utils/stations.ts`).
 4. For Better Bus Network changes, add the phase to `common/constants/bnrd.ts` and banner text to `common/components/notices/BnrdBanner.tsx`.
 
+### Changing rapid transit stations
+
+`common/constants/stations.json` lists the rapid transit stations and their platform stop IDs. Other repos keep their own copies: `slow-zones` (`resources/stations.json`), `shutdown-tracker` (`src/constants/stations.json`) and `mbta-slow-zone-bot` (`slowzonebot/chalicelib/stations.json`). Their CI runs [`check-stations-copy.yml`](.github/workflows/check-stations-copy.yml), which compares each copy with this file on the fields both have. When you change a station or stop ID here, make the same change in those copies.
+
+Rapid transit direction keys are the reverse of the GTFS `direction_id`. `"0"` is northbound or eastbound, which GTFS calls direction 1. Each line's `gtfs_direction_id` maps the keys to GTFS. Bus, commuter rail and ferry keys already match GTFS. See [Directions](https://transitmatters.github.io/architecture/architecture/ids/#directions) in the architecture docs.
+
 ### Updating historical backend data
+
+Historical data is processed in [mbta-performance](https://github.com/transitmatters/mbta-performance). See its [historic data runbook](https://github.com/transitmatters/mbta-performance/blob/main/mbta-performance/chalicelib/historic/README.md).
 
 GTFS archives used by the bus scripts are downloaded to `data/gtfs_archives/` by default. Set `GTFS_DATA_DIR` to share them with other TransitMatters repos (they'll go in `$GTFS_DATA_DIR/gtfs_archives`).
 

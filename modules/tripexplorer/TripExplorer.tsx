@@ -1,62 +1,57 @@
-import React, { useEffect } from 'react';
-import { useHistoricalAlertsData } from '../../common/api/hooks/alerts';
-import { findMatch } from '../../common/components/alerts/AlertFilter';
-import { AlertNotice } from '../../common/components/alerts/AlertNotice';
 import { SameDayNotice } from '../../common/components/notices/SameDayNotice';
+import { CoverageGapNotice } from '../../common/components/notices/CoverageGapNotice';
 import { TerminusNotice } from '../../common/components/notices/TerminusNotice';
-import { PageWrapper } from '../../common/layouts/PageWrapper';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
-import { Layout } from '../../common/layouts/layoutTypes';
-import { useDelimitatedRoute } from '../../common/utils/router';
-import { getParentStationForStopId } from '../../common/utils/stations';
-import { BusDataNotice } from '../../common/components/notices/BusDataNotice';
-import { GobbleDataNotice } from '../../common/components/notices/GobbleDataNotice';
-import { BetaDataNotice } from '../../common/components/notices/BetaDataNotice';
+import { useTripSelection } from '../../common/hooks/usePageParams';
+import type { PageDates } from '../../common/utils/pageParams';
+import { TripDataNotes } from '../../common/components/notices/TripDataNotes';
+import { BetaAccuracyNotice } from '../../common/components/notices/BetaAccuracyNotice';
 import { PokeySchleppieAwardBanner } from '../../common/components/notices/PokeySchleppieAwardBanner';
-import { CommuterRailDataNotice } from '../../common/components/notices/CommuterRailDataNotice';
 import { BnrdBanner } from '../../common/components/notices/BnrdBanner';
-import { useAlertStore } from './AlertStore';
-import { TripGraphs } from './TripGraphs';
+import { TripGraphs, TripSlowZonesBanner } from './TripGraphs';
+import { TripSetupNotice } from './TripSetupNotice';
+import { TripGraphsBoundary } from './TripGraphsBoundary';
+
+const describeDates = (dates: PageDates) =>
+  dates.kind === 'single' ? `on ${dates.date}` : `from ${dates.startDate} to ${dates.endDate}`;
 
 export const TripExplorer = () => {
-  const {
-    lineShort,
-    query: { to, from, date, busRoute, crRoute, ferryRoute },
-  } = useDelimitatedRoute();
-  const { data: alerts } = useHistoricalAlertsData(date, lineShort, busRoute, crRoute, ferryRoute);
-
-  const fromStation = from ? getParentStationForStopId(from, lineShort) : undefined;
-  const toStation = to ? getParentStationForStopId(to, lineShort) : undefined;
-  const alertsForModal = alerts?.filter(findMatch).map((alert) => {
-    return { ...alert, applied: false };
-  });
-  const setAlerts = useAlertStore((store) => store.setAlerts);
-  useEffect(() => {
-    setAlerts(alertsForModal);
-  }, [alertsForModal, setAlerts]);
-
-  if (!(fromStation && toStation)) {
-    return null;
+  const trip = useTripSelection();
+  if (!trip) {
+    return (
+      <ChartPageDiv>
+        <TripSetupNotice />
+      </ChartPageDiv>
+    );
   }
+  const { fromStation, toStation, dates, busRoute } = trip;
 
   return (
-    <PageWrapper pageTitle={'Trips'}>
-      <ChartPageDiv>
-        <BetaDataNotice />
-        {alertsForModal?.length ? <AlertNotice /> : null}
-        <PokeySchleppieAwardBanner busRoute={busRoute} />
-        <BnrdBanner busRoute={busRoute} />
-        <TripGraphs fromStation={fromStation} toStation={toStation} />
-        <div>
-          <GobbleDataNotice />
-          <BusDataNotice />
-          <CommuterRailDataNotice />
+    <ChartPageDiv>
+      {/* Changing a station or a date silently swaps every chart on the page. This is the
+          only thing that says so to a screen reader. */}
+      <div aria-live="polite" className="sr-only">
+        {`Showing ${fromStation.stop_name} to ${toStation.stop_name} ${describeDates(dates)}.`}
+      </div>
+      {busRoute && <PokeySchleppieAwardBanner busRoute={busRoute} />}
+      <BnrdBanner busRoute={busRoute} />
+      {/* One-line notices sit closer to the charts they describe than cards sit to each other. */}
+      <div className="flex flex-col gap-4">
+        {/* Urgent, per-view accuracy warnings stay visible with the charts. */}
+        <div className="flex flex-col gap-4 empty:hidden">
+          <BetaAccuracyNotice />
           <SameDayNotice />
+          <CoverageGapNotice />
           <TerminusNotice toStation={toStation} fromStation={fromStation} />
+          <TripSlowZonesBanner />
         </div>
-      </ChartPageDiv>
-    </PageWrapper>
+        <TripGraphsBoundary>
+          <ChartPageDiv>
+            <TripGraphs />
+          </ChartPageDiv>
+        </TripGraphsBoundary>
+      </div>
+      <TripDataNotes />
+    </ChartPageDiv>
   );
 };
-
-TripExplorer.Layout = Layout.Dashboard;

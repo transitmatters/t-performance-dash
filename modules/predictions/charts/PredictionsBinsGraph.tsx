@@ -1,23 +1,22 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
 import dayjs from 'dayjs';
 import { max, min } from 'date-fns';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { CHART_COLORS, COLORS, LINE_COLORS_LEVELS } from '../../../common/constants/colors';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import { COLORS, LINE_COLORS_LEVELS } from '../../../common/constants/colors';
 import type { TimePredictionWeek } from '../../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import { PEAK_SPEED } from '../../../common/constants/baselines';
 import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
 import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
+import { formatPercent } from '../../../common/utils/percent';
 
 interface PredictionsBinsGraphProps {
   data: TimePredictionWeek[];
@@ -26,15 +25,14 @@ interface PredictionsBinsGraphProps {
   showTitle?: boolean;
 }
 
-export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
+export const PredictionsBinsGraph = ({
   data,
   startDate,
   endDate,
   showTitle = false,
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
-  const peak = PEAK_SPEED[line ?? 'DEFAULT'];
-  const ref = useRef();
+}: PredictionsBinsGraphProps) => {
+  const { line, linePath } = useLinePage();
+  const ref = useRef(null);
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.week);
   const remainingBlocks = getRemainingBlockAnnotation(
@@ -49,25 +47,18 @@ export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
     )
   );
 
-  // Split data by bin
-  const bin0to3 = data
-    .map(({ prediction }) => prediction.find(({ bin }) => bin === '0-3 min'))
-    .filter((p) => p !== undefined);
-  const bin3to6 = data
-    .map(({ prediction }) => prediction.find(({ bin }) => bin === '3-6 min'))
-    .filter((p) => p !== undefined);
-  const bin6to12 = data
-    .map(({ prediction }) => prediction.find(({ bin }) => bin === '6-12 min'))
-    .filter((p) => p !== undefined);
-  const bin12to30 = data
-    .map(({ prediction }) => prediction.find(({ bin }) => bin === '12-30 min'))
-    .filter((p) => p !== undefined);
+  // Split data by bin, one entry per week (undefined where a week has no such bin) so every line
+  // stays aligned with the week labels.
+  const bin0to3 = data.map(({ prediction }) => prediction.find(({ bin }) => bin === '0-3 min'));
+  const bin3to6 = data.map(({ prediction }) => prediction.find(({ bin }) => bin === '3-6 min'));
+  const bin6to12 = data.map(({ prediction }) => prediction.find(({ bin }) => bin === '6-12 min'));
+  const bin12to30 = data.map(({ prediction }) => prediction.find(({ bin }) => bin === '12-30 min'));
 
   return (
-    <ChartBorder>
+    <ChartStack>
       <ChartDiv isMobile={isMobile}>
         <Line
-          id={`speed-${linePath}`}
+          id={`predictions-bins-${linePath}`}
           height={isMobile ? 240 : 200}
           ref={ref}
           redraw={true}
@@ -75,71 +66,79 @@ export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
             labels,
             datasets: [
               {
-                label: `0-3min predictions`,
-                borderColor: LINE_COLORS_LEVELS[line ?? 'default'][0],
+                label: `0–3 min predictions`,
+                borderColor: LINE_COLORS_LEVELS[line][0],
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][0],
-                pointBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][0],
+                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line][0],
+                pointBackgroundColor: LINE_COLORS_LEVELS[line][0],
                 data: bin0to3.map((datapoint) =>
-                  (
-                    (datapoint?.num_accurate_predictions / datapoint?.num_predictions) *
-                    100
-                  ).toFixed(2)
+                  datapoint
+                    ? (
+                        (datapoint.num_accurate_predictions / datapoint.num_predictions) *
+                        100
+                      ).toFixed(2)
+                    : null
                 ),
               },
               {
-                label: `3-6min predictions`,
-                borderColor: LINE_COLORS_LEVELS[line ?? 'default'][1],
+                label: `3–6 min predictions`,
+                borderColor: LINE_COLORS_LEVELS[line][1],
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][1],
-                pointBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][1],
+                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line][1],
+                pointBackgroundColor: LINE_COLORS_LEVELS[line][1],
                 data: bin3to6.map((datapoint) =>
-                  (
-                    (datapoint?.num_accurate_predictions / datapoint?.num_predictions) *
-                    100
-                  ).toFixed(2)
+                  datapoint
+                    ? (
+                        (datapoint.num_accurate_predictions / datapoint.num_predictions) *
+                        100
+                      ).toFixed(2)
+                    : null
                 ),
               },
               {
-                label: `6-12min predictions`,
-                borderColor: LINE_COLORS_LEVELS[line ?? 'default'][2],
+                label: `6–12 min predictions`,
+                borderColor: LINE_COLORS_LEVELS[line][2],
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][2],
-                pointBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][2],
+                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line][2],
+                pointBackgroundColor: LINE_COLORS_LEVELS[line][2],
                 data: bin6to12.map((datapoint) =>
-                  (
-                    (datapoint?.num_accurate_predictions / datapoint?.num_predictions) *
-                    100
-                  ).toFixed(2)
+                  datapoint
+                    ? (
+                        (datapoint.num_accurate_predictions / datapoint.num_predictions) *
+                        100
+                      ).toFixed(2)
+                    : null
                 ),
               },
               {
-                label: `12-30min predictions`,
-                borderColor: LINE_COLORS_LEVELS[line ?? 'default'][3],
+                label: `12–30 min predictions`,
+                borderColor: LINE_COLORS_LEVELS[line][3],
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][3],
-                pointBackgroundColor: LINE_COLORS_LEVELS[line ?? 'default'][3],
+                pointHoverBackgroundColor: LINE_COLORS_LEVELS[line][3],
+                pointBackgroundColor: LINE_COLORS_LEVELS[line][3],
                 data: bin12to30.map((datapoint) =>
-                  (
-                    (datapoint?.num_accurate_predictions / datapoint?.num_predictions) *
-                    100
-                  ).toFixed(2)
+                  datapoint
+                    ? (
+                        (datapoint.num_accurate_predictions / datapoint.num_predictions) *
+                        100
+                      ).toFixed(2)
+                    : null
                 ),
               },
             ],
@@ -155,8 +154,6 @@ export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
@@ -166,7 +163,7 @@ export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
                     return `Week of ${context[0].label}`;
                   },
                   label: (context) => {
-                    return `${context.dataset.label}: ${context.parsed.y}% accurate`;
+                    return `${context.dataset.label}: ${formatPercent(context.parsed.y)} accurate`;
                   },
                 },
               },
@@ -182,20 +179,7 @@ export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
                 text: '',
               },
               annotation: {
-                // Add your annotations here
-                annotations: [
-                  ...earlierBlocks,
-                  {
-                    type: 'line',
-                    yMin: peak,
-                    yMax: peak,
-                    borderColor: CHART_COLORS.ANNOTATIONS,
-                    // corresponds to null dataset index.
-                    display: (ctx) => ctx.chart.isDatasetVisible(1),
-                    borderWidth: 2,
-                  },
-                  ...remainingBlocks,
-                ],
+                annotations: [...earlierBlocks, ...remainingBlocks],
               },
             },
             scales: {
@@ -243,27 +227,19 @@ export const PredictionsBinsGraph: React.FC<PredictionsBinsGraphProps> = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Arrival Predictions`, chart);
+                if (!data) drawEmptyChartMessage(chart);
+                if (showTitle) drawSimpleTitle(`Arrival predictions`, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
       </ChartDiv>
-    </ChartBorder>
+      <ChartActions
+        datasetName="predictions-bins"
+        chartRef={ref}
+        startDate={startDate}
+        endDate={endDate}
+      />
+    </ChartStack>
   );
 };

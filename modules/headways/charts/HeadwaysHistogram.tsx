@@ -1,63 +1,43 @@
-import { Bar } from 'react-chartjs-2';
+import { Bar } from '@chartjs-components';
 import 'chartjs-adapter-date-fns';
-import React, { useMemo, useRef } from 'react';
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { COLORS, LINE_COLORS } from '../../../common/constants/colors';
-import type { HeadwayTooltipData, HeadwaysChartProps } from '../../../common/types/charts';
-import { MetricFieldKeys } from '../../../common/types/charts';
-import type { HeadwayPoint } from '../../../common/types/dataPoints';
+import { useMemo, useRef } from 'react';
+import { CHART_COLORS } from '../../../common/constants/colors';
+import type { HeadwaysChartProps } from '../../../common/types/charts';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import { useChartTheme } from '../../../common/utils/chartTheme';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
+import { getLocationDetails } from '../../../common/utils/stations';
 import { getFormattedTimeString } from '../../../common/utils/time';
+import { formatPercent } from '../../../common/utils/percent';
+import { TripEmbedButton } from '../../tripexplorer/TripEmbedButton';
+import { getHeadwayBuckets } from './utils';
 
-export const HeadwaysHistogram: React.FC<HeadwaysChartProps> = ({ headways }) => {
-  const { line, linePath, lineShort } = useDelimitatedRoute();
+export const HeadwaysHistogram = ({
+  headways,
+  fromStation,
+  toStation,
+  date,
+  fill = false,
+}: HeadwaysChartProps) => {
+  const { color, linePath, lineShort } = useLinePage();
 
-  const ref = useRef();
+  const ref = useRef(null);
+  const chartTheme = useChartTheme();
   const isMobile = !useBreakpoint('md');
 
-  const benchmarkTime =
-    useMemo(() => {
-      return headways.length > 0 ? headways[0].benchmark_headway_time_sec : 0;
-    }, [headways]) ?? 0;
-
-  // dataObject is a mapping from headway bucket -> number of trains.
-  // All keys are increased by 0.5. This is a workaround to get chartjs to display the tick labels in between the bars.
-  const dataObject: Record<string, number> = useMemo(() => {
-    const values =
-      headways.map(
-        (datapoint: HeadwayPoint) =>
-          Math.floor(datapoint[MetricFieldKeys.headwayTimeSec] / 60) + 0.5
-      ) || [];
-    const max = Math.max(...values);
-    const headwayBuckets: { [key in number]: number } = {};
-    for (let i = 0.5; i <= max; i++) {
-      headwayBuckets[i] = 0;
-    }
-    values.forEach((datapoint) => {
-      headwayBuckets[datapoint] += 1;
-    });
-    return headwayBuckets;
-  }, [headways]);
-
-  // headway bucket => % [of trains in that bucket, difference from benchmark]
-  const headwayBucketPercentages: Record<string, HeadwayTooltipData> = useMemo(() => {
-    const headwayBucketPercentages: { [key in string]: { pct_trains: number } } = {};
-    Object.entries(dataObject).forEach(([k, v]) => {
-      headwayBucketPercentages[k] = {
-        pct_trains: Math.floor((100 * v) / headways.length),
-      };
-    });
-    return headwayBucketPercentages;
-  }, [headways, dataObject]);
+  const buckets = useMemo(() => getHeadwayBuckets(headways), [headways]);
+  const dataObject = useMemo(
+    () => Object.fromEntries(Object.entries(buckets).map(([key, { count }]) => [key, count])),
+    [buckets]
+  );
 
   const histogram = useMemo(() => {
     return (
-      <ChartBorder>
-        <ChartDiv isMobile={isMobile}>
+      <ChartStack className={fill ? 'h-full' : undefined}>
+        <ChartDiv isMobile={isMobile} fill={fill}>
           <Bar
             id={`headways-histogram-${linePath}`}
             ref={ref}
@@ -66,7 +46,8 @@ export const HeadwaysHistogram: React.FC<HeadwaysChartProps> = ({ headways }) =>
             data={{
               datasets: [
                 {
-                  backgroundColor: LINE_COLORS[line ?? 'default'],
+                  backgroundColor: color,
+                  borderRadius: 4,
                   label:
                     lineShort === 'Bus' ? 'Buses' : lineShort === 'Ferry' ? 'Ferries' : 'Trains',
                   data: dataObject,
@@ -79,63 +60,76 @@ export const HeadwaysHistogram: React.FC<HeadwaysChartProps> = ({ headways }) =>
               scales: {
                 x: {
                   type: 'linear',
+                  min: 0,
                   offset: false,
                   grid: {
                     offset: false,
+                    color: chartTheme.grid,
                   },
                   ticks: {
                     stepSize: 1,
-                    color: COLORS.design.subtitleGrey,
+                    color: chartTheme.tick,
                   },
                   title: {
                     display: true,
                     text: `Minutes`,
-                    color: COLORS.design.subtitleGrey,
+                    color: chartTheme.tick,
                   },
                 },
                 y: {
+                  grid: { color: chartTheme.grid },
                   title: {
                     display: true,
                     text:
                       lineShort === 'Bus' ? 'Buses' : lineShort === 'Ferry' ? 'Ferries' : 'Trains',
-                    color: COLORS.design.subtitleGrey,
+                    color: chartTheme.tick,
                   },
                   ticks: {
-                    color: COLORS.design.subtitleGrey,
+                    color: chartTheme.tick,
                   },
                 },
               },
-              // @ts-expect-error The watermark plugin doesn't have typescript support
-              watermark: watermarkLayout(isMobile),
               plugins: {
                 tooltip: {
                   mode: 'index',
                   callbacks: {
-                    title: (items) => {
-                      if (!items.length) {
-                        return '';
-                      }
-                      const item = items[0];
-                      const { x } = item.parsed;
-                      if (!x) return '';
-                      const min = x - 0.5;
-                      const max = x + 0.5;
-                      const tooltip = [`${min} - ${max} min.`];
-
-                      const tooltipData = headwayBucketPercentages[x.toString()];
-                      const vehicleType =
+                    hoverCard: ([item]) => {
+                      const x = item?.parsed.x;
+                      if (!x) return null;
+                      const [vehicle, vehicles] =
                         lineShort === 'Bus'
-                          ? 'buses'
+                          ? ['bus', 'buses']
                           : lineShort === 'Ferry'
-                            ? 'ferries'
-                            : 'trains';
-                      tooltip.push(`${tooltipData.pct_trains}% of ${vehicleType}`);
-                      if (!Number.isNaN(benchmarkTime) && benchmarkTime > 0) {
-                        tooltip.push(
-                          `Benchmark: ${getFormattedTimeString(benchmarkTime, 'seconds')}`
-                        );
-                      }
-                      return tooltip;
+                            ? ['ferry', 'ferries']
+                            : ['train', 'trains'];
+                      const count = item.parsed.y ?? 0;
+                      const { pctTrips, benchmark } = buckets[x.toString()];
+                      return {
+                        title: `${x - 0.5}–${x + 0.5} min headways`,
+                        hero: {
+                          value: count.toLocaleString(),
+                          unit: count === 1 ? vehicle : vehicles,
+                          color: color,
+                        },
+                        meter: {
+                          fraction: pctTrips / 100,
+                          label: `${formatPercent(pctTrips)} of ${vehicles}`,
+                          color: color,
+                        },
+                        rows: benchmark
+                          ? [
+                              {
+                                label: 'Scheduled headway',
+                                value: getFormattedTimeString(benchmark.median),
+                                detail:
+                                  benchmark.min !== benchmark.max
+                                    ? `${getFormattedTimeString(benchmark.min)}–${getFormattedTimeString(benchmark.max)}`
+                                    : undefined,
+                                color: CHART_COLORS.ANNOTATIONS,
+                              },
+                            ]
+                          : [],
+                      };
                     },
                   },
                 },
@@ -148,11 +142,29 @@ export const HeadwaysHistogram: React.FC<HeadwaysChartProps> = ({ headways }) =>
                 intersect: false,
               },
             }}
-            plugins={[ChartjsPluginWatermark]}
           />
         </ChartDiv>
-      </ChartBorder>
+        <ChartActions
+          datasetName="headway-distribution"
+          chartRef={ref}
+          location={getLocationDetails(fromStation, toStation)}
+          startDate={date}
+          embed={<TripEmbedButton page="single" chart="headway-distribution" />}
+        />
+      </ChartStack>
     );
-  }, [dataObject, isMobile, line, linePath, lineShort, benchmarkTime, headwayBucketPercentages]);
+  }, [
+    fill,
+    dataObject,
+    isMobile,
+    color,
+    linePath,
+    lineShort,
+    buckets,
+    chartTheme,
+    fromStation,
+    toStation,
+    date,
+  ]);
   return histogram;
 };

@@ -1,52 +1,64 @@
 'use client';
-import React, { useState } from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
-import { useDelimitatedRoute } from '../../common/utils/router';
+import { useDateRange, useLinePage } from '../../common/hooks/usePageParams';
 import { useScheduledService, useServiceHours } from '../../common/api/hooks/service';
-import { Layout } from '../../common/layouts/layoutTypes';
-import { PageWrapper } from '../../common/layouts/PageWrapper';
+import { useScheduledServiceBaseline } from '../../common/api/hooks/baselines';
 import { getSpeedGraphConfig } from '../speed/constants/speeds';
 import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
 import { useDeliveredTripMetrics } from '../../common/api/hooks/tripmetrics';
 import { Widget } from '../../common/components/widgets';
+import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
+import { formatShare } from '../../common/utils/percent';
+import { formatPercentChange, halvesDetail, statDelta } from '../../common/utils/statDelta';
+import { useChartToggle } from '../../common/hooks/useChartToggle';
+import { getServiceStats } from './utils/utils';
 import { ServiceGraphWrapper } from './ServiceGraphWrapper';
 import { PercentageServiceGraphWrapper } from './PercentageServiceGraphWrapper';
 import { ServiceHoursGraph } from './ServiceHoursGraph';
 import { DailyServiceHistogram } from './DailyServiceHistogram';
+import {
+  SERVICE_COMPARISON_LABELS,
+  SERVICE_COMPARISON_OPTIONS,
+  SERVICE_DAY_OPTIONS,
+} from './embed';
 
 dayjs.extend(utc);
 
+// The chart's points are days, weeks or months depending on the range, and so is its peak.
+const PERIOD_NOUNS = { daily: 'day', weekly: 'week', monthly: 'month' } as const;
+
 export function ServiceDetails() {
-  const {
-    line,
-    lineShort,
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
-  const [comparison, setComparison] = useState<'Historical Maximum' | 'Scheduled'>('Scheduled');
-  const config = getSpeedGraphConfig(dayjs(startDate), dayjs(endDate));
-  const enabled = Boolean(startDate && endDate && line && config.agg);
-  const tripsData = useDeliveredTripMetrics(
-    {
-      start_date: startDate,
-      end_date: endDate,
-      agg: config.agg,
-      line,
-    },
-    enabled
+  const { line, lineShort } = useLinePage();
+  const { startDate, endDate } = useDateRange();
+  const { value: comparison, control: comparisonControl } = useChartToggle(
+    'scheduled',
+    SERVICE_COMPARISON_OPTIONS,
+    // Long labels overflow the segmented control in the card header; a dropdown fits cleanly.
+    { variant: 'select', paramKey: 'compare' }
   );
+  const { value: dayKind, control: dayKindControl } = useChartToggle(
+    'weekday',
+    SERVICE_DAY_OPTIONS,
+    { paramKey: 'day' }
+  );
+  const config = getSpeedGraphConfig(dayjs(startDate), dayjs(endDate));
+  const tripsData = useDeliveredTripMetrics({
+    start_date: startDate,
+    end_date: endDate,
+    agg: config.agg,
+    line,
+  });
 
   const showServiceHours = line === 'line-red' || line === 'line-orange' || line === 'line-blue';
 
-  const scheduledData = useScheduledService(
-    {
-      start_date: startDate,
-      end_date: endDate,
-      route_id: lineShort,
-      agg: config.agg,
-    },
-    enabled
-  ).data;
+  const scheduledService = useScheduledService({
+    start_date: startDate,
+    end_date: endDate,
+    route_id: lineShort,
+    agg: config.agg,
+  });
+  const scheduledData = scheduledService.data;
 
   const serviceHoursData = useServiceHours(
     {
@@ -55,17 +67,60 @@ export function ServiceDetails() {
       line_id: line,
       agg: config.agg,
     },
-    enabled
+    showServiceHours
   );
+  const peakService = useScheduledServiceBaseline(line);
 
-  if (!startDate || !endDate) {
-    return <p>Select a date range to load graphs.</p>;
-  }
+  const stats =
+    tripsData.data && scheduledData
+      ? getServiceStats(tripsData.data, scheduledData, peakService, config.agg)
+      : null;
+  const words: [string, string] = ['better', 'worse'];
 
   return (
-    <PageWrapper pageTitle={'Service'}>
+    <>
       <ChartPageDiv>
-        <Widget title="Daily round trips" ready={[tripsData, scheduledData]}>
+        {stats && Number.isFinite(stats.avgRoundTrips) && (
+          <StatCardGrid>
+            <StatCard
+              label="Round trips"
+              value={`${Math.round(stats.avgRoundTrips)}`}
+              unit="a day"
+              delta={statDelta({
+                delta: stats.roundTripsDelta,
+                negligible: 1,
+                magnitude: `${stats.roundTripsDelta > 0 ? '+' : ''}${Math.round(stats.roundTripsDelta)}`,
+                words,
+                detail: halvesDetail(
+                  stats.roundTripsBefore,
+                  stats.roundTripsAfter,
+                  (value) => `${Math.round(value)} a day`
+                ),
+              })}
+            />
+            <StatCard
+              label="Service delivered"
+              value={formatShare(stats.percentDelivered)}
+              delta={statDelta({
+                delta: stats.percentDeliveredDelta,
+                negligible: 0.005,
+                magnitude: formatPercentChange(stats.percentDeliveredDelta),
+                words,
+                detail: halvesDetail(
+                  stats.percentDeliveredBefore,
+                  stats.percentDeliveredAfter,
+                  formatShare
+                ),
+              })}
+            />
+            <StatCard
+              label={`Busiest ${PERIOD_NOUNS[config.agg]}`}
+              value={stats.peakCount != null ? `${Math.round(stats.peakCount)}` : '—'}
+              unit="round trips"
+            />
+          </StatCardGrid>
+        )}
+        <Widget title="Daily round trips" ready={[tripsData, scheduledService]}>
           <ServiceGraphWrapper
             data={tripsData.data!}
             predictedData={scheduledData!}
@@ -76,8 +131,9 @@ export function ServiceDetails() {
         </Widget>
         <Widget
           title="Service delivered"
-          subtitle={`Compared to ${comparison}`}
-          ready={[tripsData, scheduledData]}
+          subtitle={`Compared to ${SERVICE_COMPARISON_LABELS[comparison].toLowerCase()}`}
+          ready={[tripsData, scheduledService]}
+          action={comparisonControl}
         >
           <PercentageServiceGraphWrapper
             data={tripsData.data!}
@@ -86,7 +142,6 @@ export function ServiceDetails() {
             startDate={startDate}
             endDate={endDate}
             comparison={comparison}
-            setComparison={setComparison}
           />
         </Widget>
         {showServiceHours && (
@@ -99,12 +154,15 @@ export function ServiceDetails() {
             />
           </Widget>
         )}
-        <Widget title="Scheduled service by hour" subtitle="Round trips" ready={[scheduledData]}>
-          <DailyServiceHistogram scheduledService={scheduledData!} />
+        <Widget
+          title="Scheduled service by hour"
+          subtitle="Round trips"
+          ready={[scheduledService]}
+          action={dayKindControl}
+        >
+          <DailyServiceHistogram scheduledService={scheduledData!} dayKind={dayKind} />
         </Widget>
       </ChartPageDiv>
-    </PageWrapper>
+    </>
   );
 }
-
-ServiceDetails.Layout = Layout.Dashboard;

@@ -1,45 +1,36 @@
-import React from 'react';
+import type { ReactNode } from 'react';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { WidgetPage } from '../components/widgets/WidgetPage';
 import { MobileHeader } from '../../modules/dashboard/MobileHeader';
 import { DesktopHeader } from '../../modules/dashboard/DesktopHeader';
-import { useDelimitatedRoute } from '../utils/router';
-import { ALL_PAGES } from '../constants/pages';
+import { usePageControls } from '../hooks/usePageControls';
 import { MobileControlPanel } from '../components/controls/MobileControlPanel';
 import { CIPBanner } from '../components/CIPBanner';
+import { usePageTitle } from '../hooks/usePageHeading';
 
 interface DashboardLayoutProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
+export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const isMobile = !useBreakpoint('md');
-  const { line, page, query, tab } = useDelimitatedRoute();
-  const { busRoute, crRoute, ferryRoute } = query;
-  const dateStoreSection = page ? ALL_PAGES[page]?.dateStoreSection : undefined;
-  const showControlParams =
-    dateStoreSection && (line || tab === 'System') && dateStoreSection !== 'today';
+  const { visible: showControls } = usePageControls();
+  // Set here rather than by each page, so it names the line and survives a page's early return.
+  const title = usePageTitle();
 
   return (
-    <div className="flex flex-1 flex-col pb-24 md:pb-0 md:pl-64">
+    <div className="flex flex-1 flex-col">
+      <title>{title}</title>
       <CIPBanner />
-      <main className="flex-1">
+      <div className="flex-1">
         {isMobile ? <MobileHeader /> : <DesktopHeader />}
         <div className="py-2 md:py-4">
           <div className="h-full px-2 sm:px-4 md:px-6">
             <WidgetPage>{children}</WidgetPage>
           </div>
         </div>
-      </main>
-      {isMobile && showControlParams && (
-        <MobileControlPanel
-          dateStoreSection={dateStoreSection}
-          line={line}
-          busRoute={busRoute}
-          crRoute={crRoute}
-          ferryRoute={ferryRoute}
-        />
-      )}
+      </div>
+      {isMobile && showControls && <MobileControlPanel />}
     </div>
   );
 };
