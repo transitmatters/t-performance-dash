@@ -119,7 +119,7 @@ const VALUE_AXIS: ValueAxis = {
 const HIDDEN_LEGEND = { visible: false };
 
 const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: string }) => {
-  const { days, end, current } = summary;
+  const { days, end } = summary;
 
   const data = useMemo(
     () => [
