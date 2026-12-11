@@ -527,7 +527,6 @@ const poolFrequentHeadways = (
 const TRIP_COUNT_FIELDS = [
   'scheduled_trips',
   'unobserved_trips',
-  'unobserved_waived_trips',
 ] as const satisfies readonly (keyof BusTripCounts)[];
 
 /** Several routes' figures as one, pooled the way groupLeaderboardByBusRoute describes. */
@@ -635,25 +634,6 @@ export const rankLeaderboard = (
           ];
     })
     .toSorted((a, b) => (metric.order === 'ascending' ? a.value - b.value : b.value - a.value));
-
-/**
- * The routes `metric` ranks, and the ones it sets aside to list below them (see its `setAside`),
- * each in its order.
- */
-export const rankAndSetAside = (
-  entries: GroupedBusSpeedLeaderboardEntry[],
-  metric: LeaderboardMetricConfig
-): { ranked: RankedBusRoute[]; setAside: RankedBusRoute[] } => {
-  const isSetAside = (entry: GroupedBusSpeedLeaderboardEntry) =>
-    metric.setAside?.test(entry) ?? false;
-  return {
-    ranked: rankLeaderboard(
-      entries.filter((entry) => !isSetAside(entry)),
-      metric
-    ),
-    setAside: rankLeaderboard(entries.filter(isSetAside), metric),
-  };
-};
 
 /** What a ranking's bars are drawn against: the list's largest figure, and the system's. */
 export interface LeaderboardScale {

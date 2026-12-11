@@ -8,11 +8,9 @@ import { ChartPageDiv } from '../../common/components/charts/ChartPageDiv';
 import { BusDataNotice } from '../../common/components/notices/BusDataNotice';
 import { DataNotes } from '../../common/components/notices/DataNotes';
 import { Notice } from '../../common/components/notices/Notice';
-import { TrackingGapNotice } from '../../common/components/notices/TrackingGapNotice';
 import { Widget } from '../../common/components/widgets';
 import { getBusRouteDataIds } from '../../common/constants/lines';
 import { useChartToggle } from '../../common/hooks/useChartToggle';
-import { mayIncludeTrackingGaps } from '../../common/utils/busTripCounts';
 import { getSpeedGraphConfig } from '../speed/constants/speeds';
 import { BusServiceGraph } from './BusServiceGraph';
 import { BusServiceStats } from './BusServiceStats';
@@ -83,9 +81,6 @@ export function BusServiceDetails() {
                 Before then, only the schedule is shown.
               </p>
             </Notice>
-          )}
-          {mayIncludeTrackingGaps(stats.totals) && (
-            <TrackingGapNotice dropped={stats.totals.dropped} waived={stats.totals.waived} />
           )}
         </div>
       </Widget>

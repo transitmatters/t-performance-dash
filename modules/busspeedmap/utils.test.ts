@@ -35,7 +35,6 @@ import {
   periodStart,
   periodSuffix,
   poolSystemWide,
-  rankAndSetAside,
   rankLeaderboard,
   ranksAheadOfSystem,
   segmentDelay,
@@ -852,7 +851,7 @@ describe('headway rankings', () => {
 describe('dropped-trip rankings', () => {
   const droppedRoute = (
     id: string,
-    trips?: [scheduled: number, dropped: number, waived: number]
+    trips?: [scheduled: number, dropped: number]
   ): BusSpeedLeaderboardEntry => ({
     route: id,
     miles_covered: 10,
@@ -862,7 +861,6 @@ describe('dropped-trip rankings', () => {
     ...(trips && {
       scheduled_trips: trips[0],
       unobserved_trips: trips[1],
-      unobserved_waived_trips: trips[2],
     }),
   });
 
@@ -870,14 +868,12 @@ describe('dropped-trip rankings', () => {
 
   it('pools trip counts across the routes behind a label', () => {
     const [group] = groupLeaderboardByBusRoute(
-      [droppedRoute('749', [3000, 30, 20]), droppedRoute('751', [5000, 10, 10])],
+      [droppedRoute('749', [3000, 30]), droppedRoute('751', [5000, 10])],
       DROPPED_DATE
     );
 
     expect(group.route).toBe('SL4/SL5');
-    expect([group.scheduled_trips, group.unobserved_trips, group.unobserved_waived_trips]).toEqual([
-      8000, 40, 30,
-    ]);
+    expect([group.scheduled_trips, group.unobserved_trips]).toEqual([8000, 40]);
     // 40 of 8,000 trips, not the 0.6% mean of the two routes' rates.
     expect(DROPPED.value(group)).toBe(0.5);
   });
@@ -891,11 +887,11 @@ describe('dropped-trip rankings', () => {
   const grouped = () =>
     groupLeaderboardByBusRoute(
       [
-        droppedRoute('1', [6000, 60, 50]), // 1.0%
-        droppedRoute('28', [6000, 120, 100]), // 2.0%
-        droppedRoute('39', [6000, 0, 0]), // none dropped
-        droppedRoute('217', [MIN_SCHEDULED_TRIPS - 1, 4, 2]), // 0.8%, on too few trips
-        droppedRoute('713', [1900, 300, 0]), // 15.8%, none waived; shown as 712/713
+        droppedRoute('1', [6000, 60]), // 1.0%
+        droppedRoute('28', [6000, 120]), // 2.0%
+        droppedRoute('39', [6000, 0]), // none dropped
+        droppedRoute('217', [MIN_SCHEDULED_TRIPS - 1, 4]), // 0.8%, on too few trips
+        droppedRoute('713', [1900, 300]), // 15.8%; shown as 712/713
         droppedRoute('57'), // no trip counts
       ],
       DROPPED_DATE
@@ -908,21 +904,6 @@ describe('dropped-trip rankings', () => {
       '1',
       '39',
     ]);
-  });
-
-  it('sets aside routes whose dropped trips may be tracking gaps', () => {
-    const { ranked, setAside } = rankAndSetAside(grouped(), DROPPED);
-
-    expect(ranked.map((row) => row.route)).toEqual(['28', '1', '39']);
-    expect(setAside.map((row) => [row.route, DROPPED.format(row.value), row.detail])).toEqual([
-      ['712/713', '16%', '300 of 1,900 trips'],
-    ]);
-  });
-
-  it('sets nothing aside for a metric without a set-aside', () => {
-    const { ranked, setAside } = rankAndSetAside(grouped(), SPEED);
-    expect(ranked).toHaveLength(6);
-    expect(setAside).toEqual([]);
   });
 
   it('shows the trips behind each rate', () => {

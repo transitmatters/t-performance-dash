@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
 import { useBusTripMetrics } from '../../common/api/hooks/busTripMetrics';
 import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
-import { TrackingGapNotice } from '../../common/components/notices/TrackingGapNotice';
 import { Widget } from '../../common/components/widgets';
 import { StatCard, StatCardGrid } from '../../common/components/widgets/StatCard';
-import { mayIncludeTrackingGaps } from '../../common/utils/busTripCounts';
 import { formatPercent } from '../../common/utils/percent';
 import type { AggType } from '../speed/constants/speeds';
 import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
@@ -80,9 +78,6 @@ export const BusTripsDropped = ({ route, agg, startDate, endDate }: BusTripsDrop
             startDate={startDate}
             endDate={endDate}
           />
-          {mayIncludeTrackingGaps(totals) && (
-            <TrackingGapNotice dropped={totals.dropped} waived={totals.waived} />
-          )}
         </div>
       </Widget>
     </>

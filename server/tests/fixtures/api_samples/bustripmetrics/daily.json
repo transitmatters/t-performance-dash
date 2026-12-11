@@ -81,8 +81,7 @@
     },
     "total_dwell": 230366,
     "total_time": 529013,
-    "unobserved_trips": 0,
-    "unobserved_waived_trips": 0
+    "unobserved_trips": 0
   },
   {
     "avg_bus_age": 9.6,
@@ -166,8 +165,7 @@
     },
     "total_dwell": 231013,
     "total_time": 519691,
-    "unobserved_trips": 0,
-    "unobserved_waived_trips": 0
+    "unobserved_trips": 0
   },
   {
     "avg_bus_age": 10,
@@ -251,8 +249,7 @@
     },
     "total_dwell": 215719,
     "total_time": 479818,
-    "unobserved_trips": 2,
-    "unobserved_waived_trips": 2
+    "unobserved_trips": 2
   },
   {
     "avg_bus_age": 10,
@@ -336,8 +333,7 @@
     },
     "total_dwell": 225433,
     "total_time": 494848,
-    "unobserved_trips": 0,
-    "unobserved_waived_trips": 0
+    "unobserved_trips": 0
   },
   {
     "avg_bus_age": 10,
@@ -421,8 +417,7 @@
     },
     "total_dwell": 202751,
     "total_time": 446211,
-    "unobserved_trips": 7,
-    "unobserved_waived_trips": 3
+    "unobserved_trips": 7
   },
   {
     "avg_bus_age": 10,
@@ -506,8 +501,7 @@
     },
     "total_dwell": 190992,
     "total_time": 419357,
-    "unobserved_trips": 1,
-    "unobserved_waived_trips": 1
+    "unobserved_trips": 1
   },
   {
     "avg_bus_age": 10,
@@ -591,7 +585,6 @@
     },
     "total_dwell": 184162,
     "total_time": 408641,
-    "unobserved_trips": 0,
-    "unobserved_waived_trips": 0
+    "unobserved_trips": 0
   }
 ]

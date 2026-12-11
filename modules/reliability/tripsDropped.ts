@@ -11,8 +11,6 @@ export interface TripPeriod {
   date: string;
   scheduled: number;
   dropped: number;
-  /** Bus only: the dropped trips that have an MBTA waiver */
-  waived?: number;
 }
 
 export const busTripPeriods = (rows: (BusTripCounts & { date: string })[]): TripPeriod[] =>
@@ -20,7 +18,6 @@ export const busTripPeriods = (rows: (BusTripCounts & { date: string })[]): Trip
     date: row.date,
     scheduled: row.scheduled_trips ?? 0,
     dropped: row.unobserved_trips ?? 0,
-    waived: row.unobserved_waived_trips ?? 0,
   }));
 
 /** The MBTA counts cancelled trains in `otpDenominator`, so it's every scheduled train. */
@@ -46,9 +43,8 @@ export const totalTrips = (periods: TripPeriod[]) => {
       (sum, period) => ({
         scheduled: sum.scheduled + period.scheduled,
         dropped: sum.dropped + period.dropped,
-        waived: sum.waived + (period.waived ?? 0),
       }),
-      { scheduled: 0, dropped: 0, waived: 0 }
+      { scheduled: 0, dropped: 0 }
     );
   return { ...totals, share: droppedPercent(totals) };
 };

@@ -98,9 +98,8 @@ export function ReliabilityDetails() {
               <p>
                 A trip counts as dropped when it was scheduled but the MBTA’s LAMP trip data
                 recorded none of its stops. A bus running with its tracking off looks the same, so
-                this is an estimate. Some dropped trips were excused by the MBTA (a waiver); when
-                few of a route’s do, we flag that some may be tracking gaps. The share is pooled
-                over every trip in the dates shown, as on the home page and the Rankings page.
+                this is an estimate. The share is pooled over every trip in the dates shown, as on
+                the home page and the Rankings page.
               </p>
               <BusDataNotice />
             </>
