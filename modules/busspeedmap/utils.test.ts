@@ -22,6 +22,7 @@ import {
   dwellFromSegment,
   formatSegmentDelay,
   formatSegmentSpeed,
+  fromStopDwellSeconds,
   groupLeaderboardByBusRoute,
   inProgressThrough,
   isPeriodInProgress,
@@ -503,6 +504,33 @@ describe('isPooledSegment', () => {
   });
 });
 
+describe('fromStopDwellSeconds', () => {
+  const dwells = [
+    { route_id: '749', median_dwell_seconds: 60, n_trips: 100 },
+    { route_id: '751', median_dwell_seconds: 20, n_trips: 300 },
+  ];
+
+  it("takes a route's own dwell", () => {
+    expect(fromStopDwellSeconds({ route_id: '749', shared_routes: '749,751' }, dwells)).toBe(60);
+  });
+
+  it("averages a pooled segment's routes by their trips, to 5 seconds", () => {
+    expect(fromStopDwellSeconds({ route_id: '749,751', shared_routes: '749,751' }, dwells)).toBe(
+      30
+    );
+  });
+
+  it('is undefined with no dwell at the stop, or none above zero', () => {
+    expect(fromStopDwellSeconds({ route_id: '1' }, dwells)).toBeUndefined();
+    expect(fromStopDwellSeconds({ route_id: '1' })).toBeUndefined();
+    expect(
+      fromStopDwellSeconds({ route_id: '1' }, [
+        { route_id: '1', median_dwell_seconds: 0, n_trips: 40 },
+      ])
+    ).toBeUndefined();
+  });
+});
+
 const routeTotals = (
   route: string,
   overrides: Partial<BusSpeedLeaderboardEntry> = {}
@@ -532,7 +560,7 @@ describe('groupLeaderboardByBusRoute dwell', () => {
     expect(group.route).toBe('SL4/SL5');
     expect([group.total_dwell, group.n_dwell_stops, group.n_days]).toEqual([120000, 3000, 7]);
     // Weighted by stops, not the 37.5s mean of the two routes' averages.
-    expect(DWELL.value(group)).toBe(40);
+    expect(DWELL.detail?.(group)).toBe('40s per stop');
   });
 
   it('reads leaderboards computed without dwell as having none', () => {
@@ -549,7 +577,7 @@ describe('time at stops ranking', () => {
   const grouped = (entries: BusSpeedLeaderboardEntry[]) =>
     groupLeaderboardByBusRoute(entries, '2026-11-04');
 
-  it('ranks the longest average stop first, with the share of time at stops beside it', () => {
+  it('ranks the largest share of time at stops first, with the average stop beside it', () => {
     const ranked = rankLeaderboard(
       grouped([
         // 30s a stop, 25% of the time.
@@ -562,12 +590,12 @@ describe('time at stops ranking', () => {
       DWELL
     );
 
-    expect(ranked.map((row) => row.route)).toEqual(['2', '1', '3']);
-    expect(DWELL.format(ranked[0].value)).toBe('40s');
+    expect(ranked.map((row) => row.route)).toEqual(['3', '1', '2']);
+    expect(ranked.map((row) => DWELL.format(row.value))).toEqual(['50%', '25%', '20%']);
     expect(ranked.map((row) => row.detail)).toEqual([
-      '20% of time at stops',
-      '25% of time at stops',
-      '50% of time at stops',
+      '20s per stop',
+      '30s per stop',
+      '40s per stop',
     ]);
   });
 

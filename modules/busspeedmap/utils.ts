@@ -405,6 +405,9 @@ export const isPooledSegment = (
 export const compareRouteNames = (a: string, b: string): number =>
   a.localeCompare(b, 'en', { numeric: true });
 
+const sumOf = <T>(items: T[], pick: (item: T) => number): number =>
+  items.reduce((total, item) => total + pick(item), 0);
+
 /** A dwell point's figures, for the stop's popup. */
 export const dwellFromPoint = (point: BusDwellProperties): StopDwell => ({
   route_id: point.route_id,
@@ -425,6 +428,25 @@ export const dwellFromSegment = (segment: BusSpeedSegmentProperties): StopDwell 
         n_trips: segment.n_traversals,
       }
     : undefined;
+
+/**
+ * Seconds buses spent at a segment's first stop, which its arrival-to-arrival speed counts, off
+ * that stop's dwell points (`dwells`, one per route). A route's segment takes its own route's. A
+ * pooled one has no dwell point, so it takes its routes' medians averaged by their trips, rounded
+ * to the 5 seconds dwell is published in. Undefined with no dwell there, as at a trip's first stop,
+ * and for zero (see segmentDwell).
+ */
+export const fromStopDwellSeconds = (
+  segment: Pick<BusSpeedSegmentProperties, 'route_id' | 'shared_routes'>,
+  dwells: StopDwell[] = []
+): number | undefined => {
+  const routeIds = isPooledSegment(segment) ? segment.route_id.split(',') : [segment.route_id];
+  const counted = dwells.filter((dwell) => routeIds.includes(dwell.route_id) && dwell.n_trips > 0);
+  const trips = sumOf(counted, (dwell) => dwell.n_trips);
+  if (!trips) return undefined;
+  const mean = sumOf(counted, (dwell) => dwell.median_dwell_seconds * dwell.n_trips) / trips;
+  return Math.round(mean / 5) * 5 || undefined;
+};
 
 /**
  * A stop's dwell, one row per route in route order. Where a route has more than one -- in an
@@ -454,9 +476,6 @@ export interface GroupedBusSpeedLeaderboardEntry extends BusSpeedLeaderboardEntr
 }
 
 const FREQUENT_BUS_ROUTES = new Set(FREQUENT_BUS_ROUTE_IDS);
-
-const sumOf = <T>(items: T[], pick: (item: T) => number): number =>
-  items.reduce((total, item) => total + pick(item), 0);
 
 /**
  * The battery share of several routes' trips together, each weighted by the trips it sampled,

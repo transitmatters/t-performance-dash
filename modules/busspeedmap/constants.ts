@@ -86,15 +86,16 @@ export const DAY_TYPES: { key: DayType; label: string }[] = [
 export const DEFAULT_DAY_TYPE: DayType = 'business_day';
 
 /**
- * The two speeds the map can draw (see SpeedMeasure). Running speed leads: the time-at-stop dots
- * show what it leaves out. Only archives that carry both offer the choice (see offersSpeedChoice).
+ * The two speeds the map can draw (see SpeedMeasure). Arrival to arrival leads, as "Standard": it
+ * counts the time at stops, so it's the speed a rider gets. Only archives that carry both offer the
+ * choice (see offersSpeedChoice).
  */
 export const SPEED_MEASURES: { key: SpeedMeasure; label: string }[] = [
-  { key: 'running', label: 'Running' },
-  { key: 'arrival', label: 'Incl. stops' },
+  { key: 'arrival', label: 'Standard' },
+  { key: 'running', label: 'Excl. stops' },
 ];
 
-export const DEFAULT_SPEED_MEASURE: SpeedMeasure = 'running';
+export const DEFAULT_SPEED_MEASURE: SpeedMeasure = 'arrival';
 
 /**
  * Speed ramp in mph, low (slow) to high. Red-yellow-blue rather than red-green so it stays
@@ -313,13 +314,22 @@ export const SYSTEM_WIDE_ROUTE = 'all-mbta-bus';
 export const MIN_DWELL_STOPS_PER_DAY = 200;
 
 /**
- * Seconds spent around each stop, on average, or undefined for a route serving too few stops a day
- * to rank (see MIN_DWELL_STOPS_PER_DAY). That also leaves out leaderboards computed before the dwell
- * fields existed, which have no stops and no days.
+ * Whether a route serves enough stops a day to rank by time at stops (see MIN_DWELL_STOPS_PER_DAY).
+ * That also leaves out leaderboards computed before the dwell fields existed, which have no stops
+ * and no days.
  */
-const averageDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboardEntry) =>
-  total_dwell && n_dwell_stops && n_days && n_dwell_stops >= MIN_DWELL_STOPS_PER_DAY * n_days
-    ? total_dwell / n_dwell_stops
+const hasEnoughDwell = ({ total_dwell, n_dwell_stops, n_days }: BusSpeedLeaderboardEntry) =>
+  Boolean(
+    total_dwell && n_dwell_stops && n_days && n_dwell_stops >= MIN_DWELL_STOPS_PER_DAY * n_days
+  );
+
+/**
+ * The share of a route's trip time spent around its stops, as a percentage: `total_time` runs
+ * arrival to arrival, so it counts the dwell. Undefined for a route hasEnoughDwell leaves out.
+ */
+const dwellShare = (entry: BusSpeedLeaderboardEntry) =>
+  hasEnoughDwell(entry) && entry.total_dwell && entry.total_time > 0
+    ? (100 * entry.total_dwell) / entry.total_time
     : undefined;
 
 /**
@@ -341,14 +351,14 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
   {
     key: 'dwell',
     label: 'Time at stops',
-    title: 'Longest stops',
-    rankedBy: 'Ranked by average time at each stop',
-    value: averageDwell,
-    format: (seconds) => `${Math.round(seconds)}s`,
-    // How much of the trip that adds up to, which is higher where stops are close together.
+    title: 'Most time at stops',
+    rankedBy: 'Ranked by share of trip time spent at stops',
+    value: dwellShare,
+    format: formatPercent,
+    // What each stop costs on average. The share is higher where stops are close together.
     detail: (entry) =>
-      entry.total_dwell && entry.total_time > 0
-        ? `${formatPercent((100 * entry.total_dwell) / entry.total_time)} of time at stops`
+      entry.total_dwell && entry.n_dwell_stops
+        ? `${Math.round(entry.total_dwell / entry.n_dwell_stops)}s per stop`
         : '',
     order: 'descending',
     emptyMessage: 'No route has time at stops counted for this period.',

@@ -44,7 +44,7 @@ export type SpeedMeasure = 'running' | 'arrival';
  * published before dwell moved to a layer of its own (mbta-performance#154) carry these in place
  * of the running speeds, with `median_dwell_seconds` at `from_stop_id`. Archives published since
  * the pipeline started writing it again (mbta-performance#177) carry `p50_speed_mph` beside the
- * running speeds, for the "Incl. stops" view (SpeedMeasure). Only the median: the pipeline leaves
+ * running speeds, for the "Standard" view (SpeedMeasure). Only the median: the pipeline leaves
  * the p10/p90 arrival speeds out of those tiles on purpose, so that view never gives a speed range.
  * Each is missing from archives that predate it. Read through segmentSpeed and its siblings in
  * utils.ts.
