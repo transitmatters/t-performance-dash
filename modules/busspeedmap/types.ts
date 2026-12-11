@@ -295,13 +295,4 @@ export interface LeaderboardMetricConfig {
   frequentOnly?: boolean;
   /** Ranks whole months only, so the period control is hidden. */
   monthlyOnly?: boolean;
-  /**
-   * Routes whose figure is in doubt. They're listed below the ranking, under `title`, rather than
-   * ranked against the rest.
-   */
-  setAside?: {
-    test: (entry: BusSpeedLeaderboardEntry) => boolean;
-    title: string;
-    description: string;
-  };
 }

@@ -63,9 +63,8 @@ const pooledShare = (periods: BusServicePeriod[]) => {
     (sum, { trips }) => ({
       scheduled: sum.scheduled + (trips?.scheduled ?? 0),
       dropped: sum.dropped + (trips?.dropped ?? 0),
-      waived: sum.waived + (trips?.waived ?? 0),
     }),
-    { scheduled: 0, dropped: 0, waived: 0 }
+    { scheduled: 0, dropped: 0 }
   );
   return { totals, share: totals.scheduled ? deliveredShare(totals) : Number.NaN };
 };

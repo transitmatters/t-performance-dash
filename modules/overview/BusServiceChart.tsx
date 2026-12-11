@@ -8,10 +8,9 @@ import type { HoverCardContent } from '../../common/components/charts/hoverCard/
 import { ChartStack } from '../../common/components/charts/ChartStack';
 import { Notice } from '../../common/components/notices/Notice';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
-import { TrackingGapNotice } from '../../common/components/notices/TrackingGapNotice';
 import type { BusTripCounts } from '../../common/types/dataPoints';
 import type { TripTotals } from '../../common/utils/busTripCounts';
-import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
+import { sumTrips } from '../../common/utils/busTripCounts';
 import { groupByCalendarMonth, splitTrailingWindows } from '../../common/utils/dateAggregation';
 import { formatPercent } from '../../common/utils/percent';
 import { deltaSentimentFor, lastTrendMonths } from './scorecardUtils';
@@ -154,10 +153,7 @@ const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: s
           unit: `of ${dayTotals.scheduled.toLocaleString()} trips dropped`,
           color,
         },
-        rows: [
-          { label: 'Service delivered', value: formatPercent(deliveredPct(dayTotals)) },
-          { label: 'Excused by the MBTA (a waiver)', value: dayTotals.waived.toLocaleString() },
-        ],
+        rows: [{ label: 'Service delivered', value: formatPercent(deliveredPct(dayTotals)) }],
       };
     },
     [days, color]
@@ -172,9 +168,6 @@ const ServiceChart = ({ summary, color }: { summary: BusServiceSummary; color: s
         legend={HIDDEN_LEGEND}
         hoverCard={hoverCard}
       />
-      {mayIncludeTrackingGaps(current) && (
-        <TrackingGapNotice dropped={current.dropped} waived={current.waived} />
-      )}
       <Notice>
         <p>
           Estimated. A trip counts as dropped when it was scheduled but the MBTA’s LAMP trip data

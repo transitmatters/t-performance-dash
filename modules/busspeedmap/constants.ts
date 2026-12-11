@@ -1,6 +1,6 @@
 import { COLORS } from '../../common/constants/colors';
 import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
-import { mayIncludeTrackingGaps, sumTrips } from '../../common/utils/busTripCounts';
+import { sumTrips } from '../../common/utils/busTripCounts';
 import { formatPercent } from '../../common/utils/percent';
 import { BUNCHED, headwayShare, ON_TIME } from '../reliability/utils';
 import type {
@@ -406,13 +406,6 @@ export const LEADERBOARD_METRICS: LeaderboardMetricConfig[] = [
       'by month, as over a week or a day the order is mostly chance. Routes with fewer than ' +
       `${MIN_SCHEDULED_TRIPS} scheduled trips aren’t ranked.`,
     monthlyOnly: true,
-    setAside: {
-      test: (entry) => mayIncludeTrackingGaps(sumTrips([entry])),
-      title: 'May include tracking gaps',
-      description:
-        'Few of these routes’ trips with no recorded stops were excused by the MBTA (a waiver), so some may be ' +
-        'buses that ran without tracking. They aren’t ranked with the others.',
-    },
   },
   {
     key: 'battery',

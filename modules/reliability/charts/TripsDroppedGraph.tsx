@@ -73,12 +73,7 @@ export const TripsDroppedGraph = ({
       const counts = `${period.dropped.toLocaleString()} of ${period.scheduled.toLocaleString()}`;
       return {
         hero: { value: formatPercent(droppedPercent(period)), unit: verb, color },
-        rows: [
-          { label: `${noun[0].toUpperCase()}${noun.slice(1)} ${verb}`, value: counts },
-          ...(period.waived != null
-            ? [{ label: 'Excused by the MBTA (a waiver)', value: period.waived.toLocaleString() }]
-            : []),
-        ],
+        rows: [{ label: `${noun[0].toUpperCase()}${noun.slice(1)} ${verb}`, value: counts }],
       };
     },
     [periods, noun, verb, color]
