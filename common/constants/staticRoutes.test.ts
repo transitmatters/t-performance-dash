@@ -86,6 +86,18 @@ describe('EMBED_PATHS', () => {
     expect(trips).not.toContain('/embed/bus/trips/multi/dwells/');
   });
 
+  it('covers each Reliability chart only for the lines whose Reliability page shows it', () => {
+    const reliability = EMBED_PATHS.filter((path) => path.includes('/reliability/'));
+    expect(reliability).toHaveLength(27);
+    expect(reliability).toContain('/embed/the-ride/reliability/on-time/');
+    expect(reliability).toContain('/embed/commuter-rail/reliability/dropped/');
+    expect(reliability).toContain('/embed/green/reliability/bunching/');
+    expect(reliability).toContain('/embed/blue/reliability/excess-time/');
+    expect(reliability).not.toContain('/embed/green/reliability/excess-time/');
+    expect(reliability).not.toContain('/embed/red/reliability/dropped/');
+    expect(reliability).not.toContain('/embed/commuter-rail/reliability/bunching/');
+  });
+
   it('stays out of STATIC_PATHS, which drives the link-preview cards', () => {
     expect(EMBED_PATHS.filter((path) => STATIC_PATHS.includes(path))).toEqual([]);
   });

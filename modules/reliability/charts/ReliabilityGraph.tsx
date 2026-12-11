@@ -8,10 +8,12 @@ import { useLineColorKey } from '../../../common/utils/router';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartActions } from '../../../common/components/charts/ChartActions';
+import type { ReliabilityEmbedChart } from '../../../common/constants/staticRoutes';
 import type { ChartDatasetName } from '../../../common/utils/chartTitles';
 import { formatPercent } from '../../../common/utils/percent';
 import type { AggType } from '../../speed/constants/speeds';
 import { getNoDataSinceLatestBlock } from '../../service/utils/graphUtils';
+import { ReliabilityEmbedButton } from '../ReliabilityEmbedButton';
 
 interface ReliabilityGraphProps {
   // Headline series first: it's drawn filled, the rest as lines over it
@@ -25,6 +27,10 @@ interface ReliabilityGraphProps {
   benchmarks?: Benchmark[];
   /** Names the chart's PNG; without it the chart has no action row, as on an overview. */
   datasetName?: ChartDatasetName;
+  /** Adds an Embed button that copies an `<iframe>` of this chart. */
+  embedChart?: ReliabilityEmbedChart;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
 }
 
 // Colors by position, in the line's own shades like the other line charts
@@ -44,6 +50,8 @@ export const ReliabilityGraph = ({
   valueAxisLabel,
   benchmarks,
   datasetName,
+  embedChart,
+  fill = false,
 }: ReliabilityGraphProps) => {
   const colorKey = useLineColorKey(line) ?? line;
   const ref = useRef(null);
@@ -75,17 +83,19 @@ export const ReliabilityGraph = ({
       blocks={getNoDataSinceLatestBlock(getLabelsForData(data))}
       legend={data.length > 1 ? { visible: true, align: 'end', position: 'top' } : undefined}
       benchmarks={benchmarks}
+      fill={fill}
     />
   );
   if (!datasetName) return chart;
   return (
-    <ChartStack>
+    <ChartStack className={fill ? 'h-full' : undefined}>
       {chart}
       <ChartActions
         datasetName={datasetName}
         chartRef={ref}
         startDate={startDate}
         endDate={endDate}
+        embed={embedChart && <ReliabilityEmbedButton chart={embedChart} />}
       />
     </ChartStack>
   );

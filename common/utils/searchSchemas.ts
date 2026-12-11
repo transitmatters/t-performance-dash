@@ -189,6 +189,13 @@ export const validateDelaysEmbedSearch = (search: RawSearch) => ({
   ...delaysSearch(search),
 });
 
+/** A reliability embed carries the route it shows, and the subway direction. */
+export const validateReliabilityEmbedSearch = (search: RawSearch) => ({
+  ...validateEmbedSearch(search),
+  ...routeSearch(search),
+  ...reliabilitySearch(search),
+});
+
 /** A trip chart embed carries the trip it shows, but not the page's view toggles. */
 export const validateTripEmbedSearch = (search: RawSearch) => ({
   ...validateEmbedSearch(search),

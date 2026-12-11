@@ -14,6 +14,7 @@ import { useLineColorKey } from '../../../common/utils/router';
 import type { AggType } from '../../speed/constants/speeds';
 import type { TripPeriod } from '../tripsDropped';
 import { droppedPercent } from '../tripsDropped';
+import { ReliabilityEmbedButton } from '../ReliabilityEmbedButton';
 
 interface TripsDroppedGraphProps {
   periods: TripPeriod[];
@@ -26,6 +27,8 @@ interface TripsDroppedGraphProps {
   /** "dropped" or "cancelled" */
   verb: string;
   datasetName: ChartDatasetName;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
 }
 
 const HIDDEN_LEGEND = { visible: false };
@@ -43,6 +46,7 @@ export const TripsDroppedGraph = ({
   noun,
   verb,
   datasetName,
+  fill = false,
 }: TripsDroppedGraphProps) => {
   const colorKey = useLineColorKey(line) ?? line;
   const color = LINE_COLORS[colorKey];
@@ -85,7 +89,7 @@ export const TripsDroppedGraph = ({
   }
 
   return (
-    <ChartStack>
+    <ChartStack className={fill ? 'h-full' : undefined}>
       <TimeSeriesChart
         chartRef={ref}
         data={data}
@@ -93,12 +97,14 @@ export const TripsDroppedGraph = ({
         valueAxis={VALUE_AXIS}
         legend={HIDDEN_LEGEND}
         hoverCard={hoverCard}
+        fill={fill}
       />
       <ChartActions
         datasetName={datasetName}
         chartRef={ref}
         startDate={startDate}
         endDate={endDate}
+        embed={<ReliabilityEmbedButton chart="dropped" />}
       />
     </ChartStack>
   );
