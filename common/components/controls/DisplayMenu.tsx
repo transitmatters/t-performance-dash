@@ -1,8 +1,7 @@
 import classNames from 'classnames';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faSliders } from '@fortawesome/free-solid-svg-icons';
-import type { ChartOverlay } from '../../constants/pages';
-import { useDisplayOptions } from '../../state/displayStore';
+import { useChartOverlayOptions } from '../../hooks/useChartOverlays';
 import { FOCUS_RING_ON_SURFACE } from '../../styles/general';
 import {
   DropdownMenu,
@@ -11,9 +10,9 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 
-/** Context the page's charts can draw over their data. Remembered per browser. */
-export const DisplayMenu = ({ overlays }: { overlays: ChartOverlay[] }) => {
-  const options = useDisplayOptions(overlays);
+/** Context the page's charts can draw over their data. Remembered per browser, and kept in the URL. */
+export const DisplayMenu = () => {
+  const options = useChartOverlayOptions();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

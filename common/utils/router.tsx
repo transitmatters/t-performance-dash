@@ -106,9 +106,16 @@ export const parseRoutePath = (pathname: string) => {
   };
 };
 
-/** An embed's path is its dashboard page's path under `/embed`, so its charts read the same line. */
-const withoutEmbedPrefix = (pathname: string) =>
-  pathname.startsWith('/embed/') ? pathname.slice('/embed'.length) : pathname;
+/**
+ * An embed's path is its dashboard page's path under `/embed`, so its charts read the same line and
+ * page. A page with several charts adds the chart's name: `/embed/red/service/delivered/` is a
+ * chart on `/red/service/`.
+ */
+const withoutEmbedPrefix = (pathname: string) => {
+  if (!pathname.startsWith('/embed/')) return pathname;
+  const segments = pathname.slice('/embed/'.length).split('/').filter(Boolean);
+  return `/${(segments.length > 2 ? segments.slice(0, -1) : segments).join('/')}/`;
+};
 
 /** Query keys that pick a route within a mode. Each one only means something on its own mode. */
 export const ROUTE_PARAMS = ['busRoute', 'crRoute', 'ferryRoute'];

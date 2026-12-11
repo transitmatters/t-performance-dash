@@ -6,7 +6,7 @@ import { PeriodDateControl } from '../../../modules/busspeedmap/controls/PeriodD
 import { usePeriodDateLabel } from '../../../modules/busspeedmap/useBusSpeedParams';
 import { usePageControls } from '../../hooks/usePageControls';
 import { usePageHeading } from '../../hooks/usePageHeading';
-import { useDisplayOptions } from '../../state/displayStore';
+import { useChartOverlayOptions } from '../../hooks/useChartOverlays';
 import { FOCUS_RING_ON_SURFACE, lineColorBackground, textOnLineColor } from '../../styles/general';
 import { ToggleSwitch } from '../inputs/ToggleSwitch';
 import { DateSelection } from '../inputs/DateSelection/DateSelection';
@@ -56,12 +56,11 @@ export const MobileControlPanel = () => {
     showTripControls,
     showDateControl,
     showPeriodDate,
-    chartOverlays,
   } = usePageControls();
   const { presetName, dates } = useDateSummary(queryType);
   const periodDate = usePeriodDateLabel();
   const { lineName, pageTitle } = usePageHeading();
-  const displayOptions = useDisplayOptions(chartOverlays);
+  const displayOptions = useChartOverlayOptions();
   const stationProps =
     showTripControls && line ? { line, busRoute, crRoute, ferryRoute } : undefined;
 
