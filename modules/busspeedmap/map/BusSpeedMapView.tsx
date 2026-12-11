@@ -519,7 +519,12 @@ const segmentLayers = ({
 };
 
 type Hovered = { longitude: number; latitude: number; anchor: 'top-left' | 'bottom-left' } & (
-  | { kind: 'segment'; segments: BusSpeedSegmentProperties[] }
+  | {
+      kind: 'segment';
+      segments: BusSpeedSegmentProperties[];
+      /** The first stop's dwell, one per route, where the speed on show counts it. */
+      dwells?: StopDwell[];
+    }
   | { kind: 'station'; properties: StationProperties }
   | { kind: 'busStop' | 'dwell'; properties: BusStopProperties; dwells?: StopDwell[] }
 );
@@ -876,6 +881,40 @@ export const BusSpeedMapView = ({
     );
   };
 
+  // The dwell at a segment's first stop, one per route, for the popup of a speed that counts it:
+  // arrival to arrival, in an archive with both speeds, whose segments no longer carry the dwell
+  // or the stop's id. Matched on the stop's name, which another stop of the route can share
+  // (Massachusetts Ave @ Albany St is two, miles apart), so each route's nearest to the cursor
+  // speaks for it. Undefined until every dwell tile in view can be read.
+  const fromStopDwells = (
+    map: MaplibreMap,
+    segment: BusSpeedSegmentProperties,
+    cursor: { lng: number; lat: number }
+  ): StopDwell[] | undefined => {
+    if (!dwellsUrl || speedMeasure !== 'arrival') return undefined;
+    if (map.getZoom() < DWELL_MINIMUM_ZOOM || !map.areTilesLoaded()) return undefined;
+    const nearest = new globalThis.Map<string, { dwell: StopDwell; distance: number }>();
+    map
+      .querySourceFeatures(DWELLS_SOURCE_ID, {
+        sourceLayer: DWELLS_SOURCE_LAYER,
+        filter: [
+          'all',
+          ...dwellSliceClauses,
+          ['==', ['get', 'direction_id'], segment.direction_id],
+          ['==', ['get', 'stop_name'], segment.from_stop_name],
+        ],
+      })
+      .forEach(({ geometry, properties }) => {
+        if (geometry.type !== 'Point' || !isDwellProperties(properties)) return;
+        const [longitude, latitude] = geometry.coordinates;
+        const distance = Math.hypot(longitude - cursor.lng, latitude - cursor.lat);
+        const current = nearest.get(properties.route_id);
+        if (!current || distance < current.distance)
+          nearest.set(properties.route_id, { dwell: dwellFromPoint(properties), distance });
+      });
+    return [...nearest.values()].map(({ dwell }) => dwell);
+  };
+
   // The pole a dwell dot belongs to, for its name and routes. Falls back to what the dot itself
   // knows where the pole isn't loaded, or the stops archive is missing.
   const busStopFor = (map: MaplibreMap, dwell: BusDwellProperties): BusStopProperties => {
@@ -915,7 +954,18 @@ export const BusSpeedMapView = ({
         return;
       }
       const segments = segmentsSharingStops(event.features ?? [], featureProperties);
-      setHovered({ kind, ...position, segments });
+      // Kept while the mouse stays on the segment, like a stop's below.
+      const [previous] = hovered?.kind === 'segment' ? hovered.segments : [];
+      const sameSegment =
+        hovered?.kind === 'segment' &&
+        previous.direction_id === featureProperties.direction_id &&
+        previous.from_stop_name === featureProperties.from_stop_name &&
+        previous.to_stop_name === featureProperties.to_stop_name
+          ? hovered
+          : undefined;
+      const dwells =
+        sameSegment?.dwells ?? fromStopDwells(event.target, featureProperties, event.lngLat);
+      setHovered({ kind, ...position, segments, dwells });
     } else if (kind === 'busStop' || kind === 'dwell') {
       const isStop = kind === 'dwell' ? isDwellProperties : isBusStopProperties;
       if (!isStop(featureProperties)) {
@@ -1348,6 +1398,7 @@ export const BusSpeedMapView = ({
               segments={hovered.segments}
               period={period}
               measure={speedMeasure}
+              dwells={hovered.dwells}
             />
           )}
         </Popup>

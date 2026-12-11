@@ -1,9 +1,11 @@
 import { getBusRouteDisplayName } from '../../../common/constants/lines';
 import { TERMINAL_SECTION_NOTES } from '../constants';
-import type { BusSpeedSegmentProperties, Period, SpeedMeasure } from '../types';
+import type { BusSpeedSegmentProperties, Period, SpeedMeasure, StopDwell } from '../types';
 import {
   compareRouteNames,
+  formatDwell,
   formatSegmentDelay,
+  fromStopDwellSeconds,
   formatSegmentSpeed,
   isPooledSegment,
   noSpeedReason,
@@ -27,6 +29,8 @@ interface SegmentPopupContentProps {
   period: Period;
   /** Which speed to show, where the archive carries both (see segmentSpeed). */
   measure?: SpeedMeasure;
+  /** The first stop's dwell points, one per route, where the speed shown counts time there. */
+  dwells?: StopDwell[];
 }
 
 /** The segment's colour on the map, so the popup can be matched to the line under the cursor. */
@@ -50,17 +54,22 @@ const SegmentStats = ({
   trips,
   period,
   measure,
+  dwells,
 }: {
   segment: BusSpeedSegmentProperties;
   label?: string;
   trips: string;
   period: Period;
   measure?: SpeedMeasure;
+  dwells?: StopDwell[];
 }) => {
   const speed = segmentSpeed(segment, measure);
+  const isArrival = segmentSpeedMeasure(segment, measure) === 'arrival';
   const distanceAndTime = segmentDistanceAndTime(segment, measure);
-  // Only in archives from before dwell had a layer of its own, whose speeds count it.
-  const dwell = segmentDwell(segment);
+  // The time at the first stop, which an arrival-to-arrival speed counts. On the segment itself in
+  // archives from before dwell had a layer of its own, and since then off that layer.
+  const fromStopDwell = isArrival ? fromStopDwellSeconds(segment, dwells) : undefined;
+  const dwell = segmentDwell(segment) ?? (fromStopDwell ? formatDwell(fromStopDwell) : undefined);
   const speedRange = segmentSpeedRange(segment, measure);
   const delay = formatSegmentDelay(segment);
   return (
@@ -74,7 +83,8 @@ const SegmentStats = ({
         {speed != null && (
           <span className="text-stone-500">
             median
-            {segmentSpeedMeasure(segment, measure) === 'arrival' ? ', incl. time at stops' : ''}
+            {/* The Includes row below says how much, where the stop's dwell is known. */}
+            {isArrival ? (dwell ? '' : ', incl. time at stops') : ', excl. time at stops'}
           </span>
         )}
       </p>
@@ -85,7 +95,7 @@ const SegmentStats = ({
         {distanceAndTime && <Stat label="Distance">{distanceAndTime}</Stat>}
         {dwell && (
           <Stat label="Includes">
-            About {dwell} at {segment.from_stop_name}
+            About {dwell} stopped at {segment.from_stop_name}
           </Stat>
         )}
         <Stat label="Trips">
@@ -106,7 +116,12 @@ const SegmentStats = ({
   );
 };
 
-export const SegmentPopupContent = ({ segments, period, measure }: SegmentPopupContentProps) => {
+export const SegmentPopupContent = ({
+  segments,
+  period,
+  measure,
+  dwells,
+}: SegmentPopupContentProps) => {
   const [{ direction_id, from_stop_name, to_stop_name }] = segments;
   const pooled = segments.find(isPooledSegment);
   const routes = segments.filter((segment) => !isPooledSegment(segment));
@@ -133,6 +148,7 @@ export const SegmentPopupContent = ({ segments, period, measure }: SegmentPopupC
               trips={`${pooled.n_traversals} on ${routeNames.length === 2 ? 'both' : `all ${routeNames.length}`} routes`}
               period={period}
               measure={measure}
+              dwells={dwells}
             />
             <ul className="mt-2 flex flex-col gap-0.5 border-t border-stone-200 pt-2">
               {routes.map((route) => (
@@ -161,6 +177,7 @@ export const SegmentPopupContent = ({ segments, period, measure }: SegmentPopupC
                 trips={`${route.n_traversals}`}
                 period={period}
                 measure={measure}
+                dwells={dwells}
               />
             ))}
           </div>
