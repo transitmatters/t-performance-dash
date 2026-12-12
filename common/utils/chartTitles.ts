@@ -36,6 +36,8 @@ const CHART_TITLES = {
   'fleet-cab-car-age': 'Average cab car age',
   'reliability-on-time': '% of headways on time',
   'reliability-off-schedule': '% of headways bunched or long gaps',
+  'reliability-riders-within': 'Riders within 5 and 20 min of baseline',
+  'reliability-riders-peak': 'Riders within 5 min, peak and off-peak',
   'reliability-excess-trip-time': 'Excess wait and travel per rider',
   'reliability-on-time-performance': '% of trips on time',
   'cr-cancelled-trains': '% of trains cancelled',

@@ -5,11 +5,10 @@ const counts = (...rows: [string, number][]) => ({
   counts: rows.map(([date, count]) => ({ date, count })),
 });
 
-const trips = (date: string, scheduled: number, dropped: number, waived = 0) => ({
+const trips = (date: string, scheduled: number, dropped: number) => ({
   date,
   scheduled_trips: scheduled,
   unobserved_trips: dropped,
-  unobserved_waived_trips: waived,
 });
 
 describe('getBusServicePeriods', () => {
@@ -30,12 +29,12 @@ describe('getBusServicePeriods', () => {
     // Route 1, week of 2026-11-02: a 215-trip median weekday, 28 of 1,503 trips dropped.
     const [week] = getBusServicePeriods(
       counts(['2026-11-02', 215]),
-      [trips('2026-11-02', 1503, 28, 3)],
+      [trips('2026-11-02', 1503, 28)],
       'weekly'
     );
 
     expect(week.run).toBeCloseTo(215 * (1 - 28 / 1503));
-    expect(week.trips).toEqual({ scheduled: 1503, dropped: 28, waived: 3 });
+    expect(week.trips).toEqual({ scheduled: 1503, dropped: 28 });
   });
 
   it('matches scheduled months (dated last day) to trip counts (dated first day)', () => {
@@ -96,7 +95,7 @@ describe('getBusServiceStats', () => {
     expect(stats.delivered).toBeCloseTo(1 - 30 / 860);
     expect(stats.deliveredBefore).toBeCloseTo(1 - 10 / 410);
     expect(stats.deliveredAfter).toBeCloseTo(1 - 20 / 450);
-    expect(stats.totals).toEqual({ scheduled: 860, dropped: 30, waived: 0 });
+    expect(stats.totals).toEqual({ scheduled: 860, dropped: 30 });
   });
 
   it('has no service delivered when no period has trip counts', () => {

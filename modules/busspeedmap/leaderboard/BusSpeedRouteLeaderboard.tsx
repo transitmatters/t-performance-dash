@@ -36,8 +36,6 @@ const Figure = ({ entry, metric, scale }: FigureProps) => (
 interface BusSpeedRouteLeaderboardProps {
   data: RankedBusRoute[];
   metric: LeaderboardMetricConfig;
-  /** False for routes listed without a rank, such as those a metric sets aside. */
-  numbered?: boolean;
   /** Every route on the list pooled into one, pinned above it to read the routes against. */
   systemWide?: { entry: RankedBusRoute; label: string };
   /** Draws each figure as a bar on this scale (see leaderboardScale). */
@@ -47,7 +45,6 @@ interface BusSpeedRouteLeaderboardProps {
 export const BusSpeedRouteLeaderboard = ({
   data,
   metric,
-  numbered = true,
   systemWide,
   scale,
 }: BusSpeedRouteLeaderboardProps) => {
@@ -71,10 +68,7 @@ export const BusSpeedRouteLeaderboard = ({
               className={`${ROW} hover:bg-muted`}
               {...(isEmbed && { target: '_blank', rel: 'noopener' })}
             >
-              {/* Kept when unnumbered, so the routes line up with a ranked list above. */}
-              <span className="w-5 text-right text-muted-foreground tabular-nums">
-                {numbered ? index + 1 : null}
-              </span>
+              <span className="w-5 text-right text-muted-foreground tabular-nums">{index + 1}</span>
               <span className="font-semibold text-foreground">Route {entry.route}</span>
               <Figure entry={entry} metric={metric} scale={scale} />
             </Link>

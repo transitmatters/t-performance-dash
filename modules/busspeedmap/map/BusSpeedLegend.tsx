@@ -79,7 +79,7 @@ export const BusSpeedLegend = ({
           {isDelay
             ? 'Time vs light traffic'
             : isRunning
-              ? 'Running speed, mph'
+              ? 'Speed excl. time at stops, mph'
               : 'Speed incl. time at stops, mph'}
         </span>
         <div className="flex overflow-hidden rounded-sm">

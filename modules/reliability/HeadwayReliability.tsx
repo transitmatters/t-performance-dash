@@ -19,6 +19,12 @@ interface HeadwayReliabilityProps {
   endDate?: string;
 }
 
+/** Each period's headway counts, in the direction the page shows. Bus counts have no direction. */
+export const useHeadwayRows = (data: ReliabilityEntry[] | undefined, line: Line) => {
+  const { value: direction } = useReliabilityDirection();
+  return toHeadwayRows(data ?? [], line === 'line-bus' ? 'both' : direction);
+};
+
 /** Headway reliability for a subway line or bus route. Only subway counts are split by direction. */
 export const HeadwayReliability = ({
   reliability,
@@ -30,10 +36,7 @@ export const HeadwayReliability = ({
   const isBus = line === 'line-bus';
   const vehicle = isBus ? 'bus' : 'train';
 
-  const { value: direction } = useReliabilityDirection();
-  // Bus counts aren't split by direction
-  const shownDirection = isBus ? 'both' : direction;
-  const rows = toHeadwayRows(reliability.data ?? [], shownDirection);
+  const rows = useHeadwayRows(reliability.data, line);
   const ready = [reliability, startDate, endDate];
 
   if (!startDate || !endDate) return null;

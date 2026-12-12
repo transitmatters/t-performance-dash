@@ -111,7 +111,7 @@ const busSpeedSearch = (search: RawSearch) => ({
   routeId: str(search.routeId),
   rank: str(search.rank),
   rankView: str(search.rankView),
-  /** The speed map's speed: running, or `arrival` to count the time at stops. */
+  /** The speed map's speed: arrival to arrival, or `running` to leave out the time at stops. */
   speed: str(search.speed),
   /** What the speed map colors segments by: speed, or `delay` against light traffic. */
   colorBy: str(search.colorBy),
@@ -200,6 +200,13 @@ export const validateBusSpeedEmbedSearch = (search: RawSearch) => ({
   ...busSpeedSearch(search),
   /** How many Rankings rows an embed lists; 10 unless set. */
   top: str(search.top),
+});
+
+/** A reliability embed carries the route it shows, and the subway direction. */
+export const validateReliabilityEmbedSearch = (search: RawSearch) => ({
+  ...validateEmbedSearch(search),
+  ...routeSearch(search),
+  ...reliabilitySearch(search),
 });
 
 /** A trip chart embed carries the trip it shows, but not the page's view toggles. */

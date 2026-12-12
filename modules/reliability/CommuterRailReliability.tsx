@@ -7,7 +7,9 @@ import type { AggType } from '../speed/constants/speeds';
 import { TitleWithInfo } from '../../common/components/general/InfoTooltip';
 import { ReliabilityGraph } from './charts/ReliabilityGraph';
 import { TripsDroppedGraph } from './charts/TripsDroppedGraph';
+import type { TripPeriod } from './tripsDropped';
 import { commuterRailTripPeriods, totalTrips } from './tripsDropped';
+import type { ReliabilityChartProps } from './utils';
 import { formatCount, getCommuterRailStats, percent, toPoints } from './utils';
 
 interface CommuterRailReliabilityProps {
@@ -16,6 +18,44 @@ interface CommuterRailReliabilityProps {
   startDate?: string;
   endDate?: string;
 }
+
+export const CommuterRailOnTimeGraph = ({
+  data,
+  ...props
+}: ReliabilityChartProps & { data: ReliabilityEntry[] }) => (
+  <ReliabilityGraph
+    datasetName="reliability-on-time-performance"
+    embedChart="on-time"
+    line="line-commuter-rail"
+    data={[
+      {
+        label: 'All trains',
+        data: toPoints(data, (e) => percent(e.otpNumerator, e.otpDenominator)),
+      },
+      {
+        label: 'Peak',
+        data: toPoints(data, (e) => percent(e.peak?.otpNumerator, e.peak?.otpDenominator)),
+      },
+      {
+        label: 'Off-peak',
+        data: toPoints(data, (e) => percent(e.offPeak?.otpNumerator, e.offPeak?.otpDenominator)),
+      },
+    ]}
+    kind="percent"
+    valueAxisLabel="On time"
+    {...props}
+  />
+);
+
+export const CancelledTrainsGraph = (props: ReliabilityChartProps & { periods: TripPeriod[] }) => (
+  <TripsDroppedGraph
+    line="line-commuter-rail"
+    noun="trains"
+    verb="cancelled"
+    datasetName="cr-cancelled-trains"
+    {...props}
+  />
+);
 
 export const CommuterRailReliability = ({
   reliability,
@@ -51,31 +91,7 @@ export const CommuterRailReliability = ({
         }
         ready={ready}
       >
-        <ReliabilityGraph
-          datasetName="reliability-on-time-performance"
-          line="line-commuter-rail"
-          data={[
-            {
-              label: 'All trains',
-              data: toPoints(data, (e) => percent(e.otpNumerator, e.otpDenominator)),
-            },
-            {
-              label: 'Peak',
-              data: toPoints(data, (e) => percent(e.peak?.otpNumerator, e.peak?.otpDenominator)),
-            },
-            {
-              label: 'Off-peak',
-              data: toPoints(data, (e) =>
-                percent(e.offPeak?.otpNumerator, e.offPeak?.otpDenominator)
-              ),
-            },
-          ]}
-          agg={agg}
-          startDate={startDate!}
-          endDate={endDate!}
-          kind="percent"
-          valueAxisLabel="On time"
-        />
+        <CommuterRailOnTimeGraph data={data} agg={agg} startDate={startDate!} endDate={endDate!} />
       </Widget>
       <Widget
         title={
@@ -86,15 +102,11 @@ export const CommuterRailReliability = ({
         }
         ready={ready}
       >
-        <TripsDroppedGraph
+        <CancelledTrainsGraph
           periods={periods}
-          line="line-commuter-rail"
           agg={agg}
           startDate={startDate!}
           endDate={endDate!}
-          noun="trains"
-          verb="cancelled"
-          datasetName="cr-cancelled-trains"
         />
       </Widget>
     </>

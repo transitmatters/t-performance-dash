@@ -135,14 +135,13 @@ export type DeliveredTripMetricsBus = Schemas['BusTripMetricsEntry'] &
 export type BusBandTotals = Schemas['BusBandTotals'];
 
 /**
- * Every trip LAMP scheduled, the ones with no observed stop (an estimate of trips dropped, since a
- * bus that ran untracked looks the same), and how many of those have an MBTA waiver. From
- * 2025-12-24, whole day only, and left off when not measured rather than sent as zero.
+ * Every trip LAMP scheduled, and the ones with no observed stop (an estimate of trips dropped, since
+ * a bus that ran untracked looks the same). From 2025-12-24, whole day only, and left off when not
+ * measured rather than sent as zero.
  */
 export interface BusTripCounts {
   scheduled_trips?: number | null;
   unobserved_trips?: number | null;
-  unobserved_waived_trips?: number | null;
 }
 
 /** Commuter Rail cab-car fleet stats for one route, or `all`, from DeliveredTripMetricsCR. */
