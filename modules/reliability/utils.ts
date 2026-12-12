@@ -7,6 +7,7 @@ import type {
   ReliabilityCounts,
   ReliabilityEntry,
 } from '../../common/types/dataPoints';
+import type { AggType } from '../speed/constants/speeds';
 
 type Point = DataPoint & { date: string };
 
@@ -216,3 +217,12 @@ export const toCsvRows = (rows: HeadwayRow[]) =>
     date: row.date,
     ...Object.fromEntries(HEADWAY_FIELDS.map((field) => [field, row.counts?.[field] ?? 0])),
   }));
+
+/** What every chart the Reliability page shares with its embeds takes. */
+export interface ReliabilityChartProps {
+  agg: AggType;
+  startDate: string;
+  endDate: string;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
+}

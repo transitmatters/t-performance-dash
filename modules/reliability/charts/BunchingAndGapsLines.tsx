@@ -12,6 +12,7 @@ import { formatPercent } from '../../../common/utils/percent';
 import type { AggType } from '../../speed/constants/speeds';
 import type { HeadwayRow } from '../utils';
 import { BUNCHED, bucketColor, HEADWAY_BUCKETS, headwayShare, LONG_GAP } from '../utils';
+import { ReliabilityEmbedButton } from '../ReliabilityEmbedButton';
 import { periodName, periodTimeScale, periodTitle } from './timeAxis';
 
 interface BunchingAndGapsLinesProps {
@@ -19,6 +20,8 @@ interface BunchingAndGapsLinesProps {
   agg: AggType;
   startDate: string;
   endDate: string;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
 }
 
 // The dash is for those who can't tell red from purple
@@ -47,6 +50,7 @@ export const BunchingAndGapsLines = ({
   agg,
   startDate,
   endDate,
+  fill = false,
 }: BunchingAndGapsLinesProps) => {
   const { linePath } = useLinePage();
   const ref = useRef(null);
@@ -65,8 +69,8 @@ export const BunchingAndGapsLines = ({
   const max = Math.min(100, Math.max(step, Math.ceil(highest / step) * step));
 
   return (
-    <ChartStack>
-      <ChartDiv isMobile={isMobile}>
+    <ChartStack className={fill ? 'h-full' : undefined}>
+      <ChartDiv isMobile={isMobile} fill={fill}>
         <Line
           id={`reliabilityBunchingGaps-${linePath}`}
           role="img"
@@ -143,6 +147,7 @@ export const BunchingAndGapsLines = ({
         chartRef={ref}
         startDate={startDate}
         endDate={endDate}
+        embed={<ReliabilityEmbedButton chart="bunching" />}
       />
     </ChartStack>
   );

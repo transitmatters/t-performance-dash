@@ -5,10 +5,9 @@ import { buildBusServiceRow, summarizeBusService } from './BusServiceChart';
 
 type Row = BusTripCounts & { date: string };
 
-const trips = (scheduled: number, dropped: number, waived = 0): BusTripCounts => ({
+const trips = (scheduled: number, dropped: number): BusTripCounts => ({
   scheduled_trips: scheduled,
   unobserved_trips: dropped,
-  unobserved_waived_trips: waived,
 });
 
 /** `count` days of identical counts, ending on `end`. */
@@ -30,8 +29,8 @@ describe('summarizeBusService', () => {
     expect(summary.end).toBe('2026-11-07');
     expect(summary.days).toHaveLength(30);
     expect(summary.days[0].date).toBe('2026-10-09');
-    expect(summary.current).toEqual({ scheduled: 3000, dropped: 30, waived: 0 });
-    expect(summary.prior).toEqual({ scheduled: 3000, dropped: 60, waived: 0 });
+    expect(summary.current).toEqual({ scheduled: 3000, dropped: 30 });
+    expect(summary.prior).toEqual({ scheduled: 3000, dropped: 60 });
   });
 
   it('ends at the last day with counts, even one with no speed fields', () => {

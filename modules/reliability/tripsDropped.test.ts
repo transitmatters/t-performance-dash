@@ -12,16 +12,11 @@ describe('busTripPeriods', () => {
     expect(
       busTripPeriods([
         { date: '2025-12-15' },
-        {
-          date: '2025-12-22',
-          scheduled_trips: 200,
-          unobserved_trips: 4,
-          unobserved_waived_trips: 1,
-        },
+        { date: '2025-12-22', scheduled_trips: 200, unobserved_trips: 4 },
       ])
     ).toEqual([
-      { date: '2025-12-15', scheduled: 0, dropped: 0, waived: 0 },
-      { date: '2025-12-22', scheduled: 200, dropped: 4, waived: 1 },
+      { date: '2025-12-15', scheduled: 0, dropped: 0 },
+      { date: '2025-12-22', scheduled: 200, dropped: 4 },
     ]);
   });
 });
@@ -47,12 +42,12 @@ describe('droppedPercent', () => {
 describe('totalTrips', () => {
   it('pools trips rather than averaging the periods', () => {
     const totals = totalTrips([
-      { date: '2026-10-05', scheduled: 100, dropped: 10, waived: 2 },
-      { date: '2026-10-12', scheduled: 900, dropped: 0, waived: 0 },
+      { date: '2026-10-05', scheduled: 100, dropped: 10 },
+      { date: '2026-10-12', scheduled: 900, dropped: 0 },
       { date: '2026-10-19', scheduled: 0, dropped: 0 },
     ]);
     // Averaging the two weeks would give 5%
-    expect(totals).toEqual({ scheduled: 1000, dropped: 10, waived: 2, share: 1 });
+    expect(totals).toEqual({ scheduled: 1000, dropped: 10, share: 1 });
   });
 
   it('has no share when nothing was counted', () => {

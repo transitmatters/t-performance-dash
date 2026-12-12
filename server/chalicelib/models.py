@@ -1096,8 +1096,6 @@ class BusTripMetricsEntry(BaseModel):
         scheduled_trips: Trips scheduled. From 2025-12-24, and omitted when a `time_band` is set.
         unobserved_trips: Scheduled trips with no observed stop, an estimate of trips dropped.
             Omitted with `scheduled_trips`.
-        unobserved_waived_trips: The unobserved trips that have an MBTA waiver. Omitted with
-            `scheduled_trips`.
         total_dwell: Seconds spent around the stops in `n_dwell_stops`. Missing from daily rows
             written before the pipeline recorded dwell.
         n_dwell_stops: Stops with an observed dwell, leaving out each trip's first stop (layover).
@@ -1135,7 +1133,6 @@ class BusTripMetricsEntry(BaseModel):
     headways_over_150: int | None = None
     scheduled_trips: int | None = None
     unobserved_trips: int | None = None
-    unobserved_waived_trips: int | None = None
     total_dwell: float | None = None
     n_dwell_stops: float | None = None
 
@@ -1194,8 +1191,6 @@ class BusSpeedLeaderboardEntry(BaseModel):
         scheduled_trips: Trips scheduled, on the days in the range from 2025-12-24.
         unobserved_trips: Scheduled trips with no observed stop, an estimate of trips dropped.
             Omitted with `scheduled_trips`.
-        unobserved_waived_trips: The unobserved trips that have an MBTA waiver. Omitted with
-            `scheduled_trips`.
         total_dwell: Seconds spent around the stops in `n_dwell_stops`. Its share of the route's
             time is `total_dwell / total_time`.
         n_dwell_stops: Stops with an observed dwell, leaving out each trip's first stop (layover).
@@ -1219,7 +1214,6 @@ class BusSpeedLeaderboardEntry(BaseModel):
     headways_over_150: int | None = None
     scheduled_trips: int | None = None
     unobserved_trips: int | None = None
-    unobserved_waived_trips: int | None = None
     total_dwell: float | None = None
     n_dwell_stops: float | None = None
     n_days: int | None = None

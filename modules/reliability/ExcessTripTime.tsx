@@ -21,7 +21,8 @@ import {
   withinFiveShare,
   withinTwentyShare,
 } from './excessTripTimeUtils';
-import type { ExcessTripTimeLine } from './excessTripTimeUtils';
+import type { EttRow, ExcessTripTimeLine } from './excessTripTimeUtils';
+import type { ReliabilityChartProps } from './utils';
 import { formatCount, toPoints } from './utils';
 
 interface ExcessTripTimeProps {
@@ -31,13 +32,64 @@ interface ExcessTripTimeProps {
   endDate?: string;
 }
 
-/** The MBTA's own subway reliability measure, for the lines it publishes it for. */
-export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTimeProps) => {
+/** A line's excess trip time for the dates, in the direction the page shows. */
+export const useExcessTripTimeRows = (
+  line: ExcessTripTimeLine,
+  agg: AggType,
+  startDate?: string,
+  endDate?: string
+) => {
   const { value: direction } = useReliabilityDirection();
   const ett = useExcessTripTimeData(
     { line, start_date: startDate, end_date: endDate, agg },
     Boolean(startDate && endDate)
   );
+  return { ett, rows: toEttRows(ett.data ?? [], direction) };
+};
+
+type EttChartProps = ReliabilityChartProps & { line: ExcessTripTimeLine; rows: EttRow[] };
+
+export const RidersWithinGraph = ({ rows, ...props }: EttChartProps) => (
+  <ReliabilityGraph
+    datasetName="reliability-riders-within"
+    embedChart="excess-riders"
+    kind="percent"
+    data={[
+      { label: 'Within 5 min', data: toPoints(rows, (row) => withinFiveShare(row.sums)) },
+      { label: 'Within 20 min', data: toPoints(rows, (row) => withinTwentyShare(row.sums)) },
+    ]}
+    valueAxisLabel="Riders"
+    {...props}
+  />
+);
+
+export const RidersPeakGraph = ({ rows, ...props }: EttChartProps) => {
+  // No period is the headline, so none is filled. The two peaks are the line's color and a light
+  // tint of it (the line's darker shade is too close to tell apart), and off-peak keeps the gray.
+  const periodStyles = {
+    amPeak: { fill: false },
+    pmPeak: { color: `${LINE_COLORS[props.line]}80` },
+    offPeak: undefined,
+  };
+  return (
+    <ReliabilityGraph
+      datasetName="reliability-riders-peak"
+      embedChart="excess-peak"
+      kind="percent"
+      data={PERIODS.map(({ key, label }) => ({
+        label,
+        data: toPoints(rows, (row) => withinFiveShare(row.sums?.byPeriod[key])),
+        style: periodStyles[key],
+      }))}
+      valueAxisLabel="Riders within 5 min"
+      {...props}
+    />
+  );
+};
+
+/** The MBTA's own subway reliability measure, for the lines it publishes it for. */
+export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTimeProps) => {
+  const { ett, rows } = useExcessTripTimeRows(line, agg, startDate, endDate);
   // Whether the line has any data at all. A range that's merely too recent still shows its charts,
   // since the MBTA publishes weeks behind; a line with nothing published shows no section.
   const coverage = useExcessTripTimeData({
@@ -46,19 +98,11 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
     end_date: TODAY_STRING,
     agg: 'monthly',
   });
-  const rows = toEttRows(ett.data ?? [], direction);
   const totals = sumEttRows(rows);
   const ready = [ett, startDate, endDate];
-  // No period is the headline, so none is filled. The two peaks are the line's color and a light
-  // tint of it (the line's darker shade is too close to tell apart), and off-peak keeps the gray.
-  const periodStyles = {
-    amPeak: { fill: false },
-    pmPeak: { color: `${LINE_COLORS[line]}80` },
-    offPeak: undefined,
-  };
 
   if (!startDate || !endDate || coverage.data?.length === 0) return null;
-  const graphProps = { line, agg, startDate, endDate, kind: 'percent' as const };
+  const chartProps = { line, rows, agg, startDate, endDate };
 
   const card = (title: string, info: string, chart: ReactNode) => (
     <Widget title={<TitleWithInfo title={title} info={info} />} ready={ready}>
@@ -95,32 +139,17 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
       {card(
         'Riders within 5 and 20 min of baseline',
         'The MBTA’s reliability standard for the subway: the share of riders whose trip, waiting plus riding, took at most 5 minutes longer than the baseline. The baseline is the fastest the trip has run in a typical month since 2021, with the wait the best schedule allows, so it’s a stretch rather than the timetable.',
-        <ReliabilityGraph
-          {...graphProps}
-          data={[
-            { label: 'Within 5 min', data: toPoints(rows, (row) => withinFiveShare(row.sums)) },
-            { label: 'Within 20 min', data: toPoints(rows, (row) => withinTwentyShare(row.sums)) },
-          ]}
-          valueAxisLabel="Riders"
-        />
+        <RidersWithinGraph {...chartProps} />
       )}
       {card(
         'Riders within 5 min, peak and off-peak',
         'Peak is weekdays 7–9 AM and 4–6:30 PM, as the MBTA’s Service Delivery Policy defines it. Weekends and holidays are off-peak.',
-        <ReliabilityGraph
-          {...graphProps}
-          data={PERIODS.map(({ key, label }) => ({
-            label,
-            data: toPoints(rows, (row) => withinFiveShare(row.sums?.byPeriod[key])),
-            style: periodStyles[key],
-          }))}
-          valueAxisLabel="Riders within 5 min"
-        />
+        <RidersPeakGraph {...chartProps} />
       )}
       {card(
         'Excess wait and travel per rider',
         'Excess wait comes from gaps between trains: a wait is taken as half the gap a rider arrived in, so long gaps count for more. Excess travel is time on board beyond the baseline, from slow zones and long dwells. Either can drop below zero when trains do better than the baseline.',
-        <ExcessTimeBars rows={rows} line={line} agg={agg} startDate={startDate} endDate={endDate} />
+        <ExcessTimeBars {...chartProps} />
       )}
     </>
   );

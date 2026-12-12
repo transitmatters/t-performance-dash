@@ -10,7 +10,7 @@ import {
   leaderboardScale,
   periodDateRange,
   poolSystemWide,
-  rankAndSetAside,
+  rankLeaderboard,
   systemWideFigure,
 } from '../utils';
 import { BusSpeedRouteLeaderboard } from './BusSpeedRouteLeaderboard';
@@ -53,9 +53,9 @@ export const BusSpeedRouteLeaderboardSection = ({
   const routes = frequentRoutesOnly ? grouped.filter((entry) => entry.isFrequentRoute) : grouped;
   if (routes.length < 1) return <NoDataNotice isLineMetric />;
   // Sorted here rather than by the API, which only knows speed.
-  const { ranked, setAside } = rankAndSetAside(routes, metric);
+  const ranked = rankLeaderboard(routes, metric);
   const emptyNotice = <NoDataNotice isLineMetric filtered message={metric.emptyMessage} />;
-  if (ranked.length < 1 && setAside.length < 1) return emptyNotice;
+  if (ranked.length < 1) return emptyNotice;
 
   const hasMore = ranked.length > LEADERBOARD_PREVIEW_SIZE;
   const visible = showAll ? ranked : ranked.slice(0, LEADERBOARD_PREVIEW_SIZE);
@@ -63,7 +63,7 @@ export const BusSpeedRouteLeaderboardSection = ({
     poolSystemWide(leaderboard.data, routes, dateRange.end_date),
     metric
   );
-  const scale = leaderboardScale([...ranked, ...setAside], systemWide?.value);
+  const scale = leaderboardScale(ranked, systemWide?.value);
 
   return (
     <>
@@ -91,18 +91,6 @@ export const BusSpeedRouteLeaderboardSection = ({
         >
           {showAll ? `Show top ${LEADERBOARD_PREVIEW_SIZE}` : `Show all ${ranked.length} routes`}
         </Button>
-      )}
-      {metric.setAside && setAside.length > 0 && (
-        <section className="mt-2 flex flex-col gap-1 border-t border-border pt-4">
-          <h3 className="text-base font-medium text-foreground">{metric.setAside.title}</h3>
-          <p className="text-sm text-muted-foreground">{metric.setAside.description}</p>
-          <BusSpeedRouteLeaderboard
-            data={setAside}
-            metric={metric}
-            numbered={false}
-            scale={scale}
-          />
-        </section>
       )}
       {metric.note && <p className="text-xs text-muted-foreground">{metric.note}</p>}
     </>

@@ -910,8 +910,10 @@ def test_leaderboard_cache_key_is_versioned():
     )
 
 
-def _trips(scheduled, unobserved, waived):
-    return {"scheduled_trips": scheduled, "unobserved_trips": unobserved, "unobserved_waived_trips": waived}
+def _trips(scheduled, unobserved, waived=None):
+    counts = {"scheduled_trips": scheduled, "unobserved_trips": unobserved}
+    # Stored rows also have the waiver count, which is never served.
+    return counts if waived is None else counts | {"unobserved_waived_trips": waived}
 
 
 TRIP_COUNT_ROWS = [
@@ -946,12 +948,17 @@ class TestBusTripCounts:
         rows = speed.trip_metrics_by_bus_route(self.params())
         assert [row.get("unobserved_trips") for row in rows] == [None, 5, 215]
 
+    def test_waiver_count_is_not_served(self):
+        for agg in ("daily", "weekly"):
+            rows = speed.trip_metrics_by_bus_route(self.params(agg=agg))
+            assert not any("unobserved_waived_trips" in row for row in rows)
+
     def test_weekly_sums_counts_only_where_measured(self):
         before, first = speed.trip_metrics_by_bus_route(self.params(agg="weekly"))
 
         # Absent, not zero: nothing was measured that week.
         assert not set(speed.BUS_TRIP_COUNT_FIELDS) & before.keys()
-        assert {field: first[field] for field in speed.BUS_TRIP_COUNT_FIELDS} == _trips(430, 220, 3)
+        assert {field: first[field] for field in speed.BUS_TRIP_COUNT_FIELDS} == _trips(430, 220)
         # The all-unobserved day adds no speed, but its trips still count.
         assert first["count"] == 210
 
@@ -972,7 +979,7 @@ class TestBusTripCounts:
             ],
         )
         [day] = speed.trip_metrics_by_bus_route(self.params(route="114,116"))
-        assert {field: day[field] for field in speed.BUS_TRIP_COUNT_FIELDS} == _trips(100, 4, 1)
+        assert {field: day[field] for field in speed.BUS_TRIP_COUNT_FIELDS} == _trips(100, 4)
 
 
 class TestBusLeaderboardTripCounts:
@@ -1003,7 +1010,7 @@ class TestBusLeaderboardTripCounts:
             "n_dwell_stops": 0,
             # The trips-only row has no total_time, so isn't a day of service.
             "n_days": 2,
-            **_trips(10, 5, 1),
+            **_trips(10, 5),
         }
 
     def test_route_without_counts_omits_them(self, ranked):

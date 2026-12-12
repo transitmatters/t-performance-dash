@@ -19,6 +19,7 @@ import {
   ON_TIME,
   toCsvRows,
 } from '../utils';
+import { ReliabilityEmbedButton } from '../ReliabilityEmbedButton';
 import { periodName, periodTimeScale, periodTitle } from './timeAxis';
 
 interface OnTimeBarsProps {
@@ -26,10 +27,12 @@ interface OnTimeBarsProps {
   agg: AggType;
   startDate: string;
   endDate: string;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
 }
 
 /** One bar per period: the share of headways on time: within 25% of the scheduled headway. */
-export const OnTimeBars = ({ rows, agg, startDate, endDate }: OnTimeBarsProps) => {
+export const OnTimeBars = ({ rows, agg, startDate, endDate, fill = false }: OnTimeBarsProps) => {
   const { color: lineColor, linePath } = useLinePage();
   const ref = useRef(null);
   const chartTheme = useChartTheme();
@@ -39,8 +42,8 @@ export const OnTimeBars = ({ rows, agg, startDate, endDate }: OnTimeBarsProps) =
   if (shares.every((share) => share == null)) return <NoDataNotice isLineMetric />;
 
   return (
-    <ChartStack>
-      <ChartDiv isMobile={isMobile}>
+    <ChartStack className={fill ? 'h-full' : undefined}>
+      <ChartDiv isMobile={isMobile} fill={fill}>
         <Bar
           id={`reliabilityOnTime-${linePath}`}
           role="img"
@@ -111,6 +114,7 @@ export const OnTimeBars = ({ rows, agg, startDate, endDate }: OnTimeBarsProps) =
         csvName="reliability-headways"
         startDate={startDate}
         endDate={endDate}
+        embed={<ReliabilityEmbedButton chart="on-time" />}
       />
     </ChartStack>
   );

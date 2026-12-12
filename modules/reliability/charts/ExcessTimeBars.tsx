@@ -7,11 +7,12 @@ import { LINE_COLORS } from '../../../common/constants/colors';
 import type { Line } from '../../../common/types/lines';
 import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import { SaveChartImageButton } from '../../../common/components/buttons/SaveChartImageButton';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
 import type { AggType } from '../../speed/constants/speeds';
 import type { EttRow } from '../excessTripTimeUtils';
 import { excessTravel, excessTripTime, excessWait, formatMinutes } from '../excessTripTimeUtils';
+import { ReliabilityEmbedButton } from '../ReliabilityEmbedButton';
 import { periodName, periodTimeScale, periodTitle } from './timeAxis';
 
 interface ExcessTimeBarsProps {
@@ -20,6 +21,8 @@ interface ExcessTimeBarsProps {
   agg: AggType;
   startDate: string;
   endDate: string;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
 }
 
 const minutes = (total: number, riders: number) => `${(total / riders).toFixed(1)} min`;
@@ -29,7 +32,14 @@ const minutes = (total: number, riders: number) => `${(total / riders).toFixed(1
  * trains) and excess travel (from slow running and long dwells). Either can dip below zero when
  * trains beat the baseline, so the bar is split at the axis.
  */
-export const ExcessTimeBars = ({ rows, line, agg, startDate, endDate }: ExcessTimeBarsProps) => {
+export const ExcessTimeBars = ({
+  rows,
+  line,
+  agg,
+  startDate,
+  endDate,
+  fill = false,
+}: ExcessTimeBarsProps) => {
   const ref = useRef(null);
   const chartTheme = useChartTheme();
   const isMobile = !useBreakpoint('md');
@@ -50,8 +60,8 @@ export const ExcessTimeBars = ({ rows, line, agg, startDate, endDate }: ExcessTi
   }
 
   return (
-    <ChartStack>
-      <ChartDiv isMobile={isMobile}>
+    <ChartStack className={fill ? 'h-full' : undefined}>
+      <ChartDiv isMobile={isMobile} fill={fill}>
         <Bar
           id={`excessTripTime-${line}`}
           role="img"
@@ -134,15 +144,13 @@ export const ExcessTimeBars = ({ rows, line, agg, startDate, endDate }: ExcessTi
           }}
         />
       </ChartDiv>
-      <div className="flex flex-row items-end justify-end gap-4">
-        <SaveChartImageButton
-          chartRef={ref}
-          datasetName="reliability-excess-trip-time"
-          includeBothStopsForLocation={false}
-          startDate={startDate}
-          endDate={endDate}
-        />
-      </div>
+      <ChartActions
+        datasetName="reliability-excess-trip-time"
+        chartRef={ref}
+        startDate={startDate}
+        endDate={endDate}
+        embed={<ReliabilityEmbedButton chart="excess-time" />}
+      />
     </ChartStack>
   );
 };

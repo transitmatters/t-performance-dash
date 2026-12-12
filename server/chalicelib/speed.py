@@ -81,12 +81,13 @@ BUS_HEADWAY_FIELDS = (
     "headways_125_150",
     "headways_over_150",
 )
-# Every trip LAMP scheduled, the ones with no observed stop (an estimate of trips dropped: a trip that
-# ran untracked looks the same), and the unobserved ones that have an MBTA waiver. mbta-performance
-# writes them from 2025-12-24, for the whole day only. They're summed like BUS_SUMMED_FIELDS, but a
-# period only has them if one of its days does, so a week before they existed reads as unmeasured
-# rather than as zero trips scheduled.
-BUS_TRIP_COUNT_FIELDS = ("scheduled_trips", "unobserved_trips", "unobserved_waived_trips")
+# Every trip LAMP scheduled, and the ones with no observed stop (an estimate of trips dropped: a trip
+# that ran untracked looks the same). mbta-performance writes them from 2025-12-24, for the whole day
+# only. They're summed like BUS_SUMMED_FIELDS, but a period only has them if one of its days does, so
+# a week before they existed reads as unmeasured rather than as zero trips scheduled.
+BUS_TRIP_COUNT_FIELDS = ("scheduled_trips", "unobserved_trips")
+# In the table's rows but not served, as we can't say what it counts.
+BUS_WITHHELD_FIELDS = ("unobserved_waived_trips",)
 # Whole-day counts that are summed only over the rows that have them (see _sum_present), so a
 # period from before the pipeline wrote them reads as unmeasured rather than as zero.
 BUS_PRESENT_SUMMED_FIELDS = (*BUS_HEADWAY_FIELDS, *BUS_TRIP_COUNT_FIELDS)
@@ -344,6 +345,7 @@ def _filter_bus_rows(rows: list[dict], time_band: str | None, day_type: str | No
     the route "all" row) can't be placed: a day_type filter drops them, and a time band reads
     them as zero -- a gap in the graph, rather than the all-day figure passed off as the band's.
     """
+    rows = [{key: value for key, value in row.items() if key not in BUS_WITHHELD_FIELDS} for row in rows]
     if day_type is not None:
         rows = [row for row in rows if row.get("day_type") == day_type]
     if time_band is not None:
@@ -454,8 +456,9 @@ def _rollup_fleet_fields(rows: list[dict]) -> dict:
 
 # Bump when the fields of a cached leaderboard entry change, so lists cached without them aren't served.
 # 2: BUS_TRIP_COUNT_FIELDS. 3: the pooled fleet fields. 4: total_dwell, n_dwell_stops and n_days.
-# 5: BUS_HEADWAY_FIELDS.
-LEADERBOARD_CACHE_VERSION = 5
+# 5: BUS_HEADWAY_FIELDS. 6: without unobserved_waived_trips. Each range is rebuilt once, on its next
+# request, by the same scan that first built it.
+LEADERBOARD_CACHE_VERSION = 6
 
 
 def _leaderboard_cache_key(start_date: str | date, end_date: str | date) -> str:

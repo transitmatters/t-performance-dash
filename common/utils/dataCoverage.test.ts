@@ -9,26 +9,27 @@ const ferry = (context: Context) => getNoDataReason({ tab: 'Ferry', today: TODAY
 
 describe('getNoDataReason', () => {
   it('explains the ferry gap for a day inside it and jumps past it', () => {
-    const reason = ferry({ date: '2026-06-10' });
+    const reason = ferry({ date: '2026-10-01' });
     expect(reason.title).toBe('No ferry data for this day');
-    expect(reason.detail).toContain('May 31, 2026');
+    expect(reason.detail).toContain('Sep 30, 2026');
     expect(reason.jumpTo).toEqual({ date: '2026-10-02' });
     expect(reason.jumpLabel).toBe('Show Oct 2, 2026');
   });
 
   it('keeps the range length when jumping past the gap, capped at today', () => {
-    expect(ferry({ startDate: '2026-07-01', endDate: '2026-07-08' }).jumpTo).toEqual({
-      startDate: '2026-10-02',
-      endDate: '2026-10-09',
+    const tt = { metric: 'traveltimes' } as const;
+    expect(ferry({ startDate: '2026-10-01', endDate: '2026-10-04', ...tt }).jumpTo).toEqual({
+      startDate: '2026-10-12',
+      endDate: '2026-10-15',
     });
-    expect(ferry({ startDate: '2026-06-01', endDate: '2026-10-01' }).jumpTo).toEqual({
-      startDate: '2026-10-02',
+    expect(ferry({ startDate: '2026-10-01', endDate: '2026-10-11', ...tt }).jumpTo).toEqual({
+      startDate: '2026-10-12',
       endDate: TODAY,
     });
   });
 
   it('sends travel times past the longer arrivals gap', () => {
-    const reason = ferry({ date: '2026-06-10', metric: 'traveltimes' });
+    const reason = ferry({ date: '2026-10-01', metric: 'traveltimes' });
     expect(reason.title).toBe('No ferry travel times for this day');
     expect(reason.jumpTo).toEqual({ date: '2026-10-12' });
     expect(ferry({ date: '2026-10-05', metric: 'traveltimes' }).title).toBe(
@@ -38,26 +39,28 @@ describe('getNoDataReason', () => {
   });
 
   it('treats the gap edges as covered by the archive and by live recording', () => {
-    expect(ferry({ date: '2026-05-31' }).title).toBe('No ferry trips recorded');
-    expect(ferry({ date: '2026-06-01' }).title).toBe('No ferry data for this day');
+    expect(ferry({ date: '2026-09-30' }).title).toBe('No ferry trips recorded');
+    expect(ferry({ date: '2026-09-30', metric: 'traveltimes' }).title).toBe(
+      'No ferry trips recorded'
+    );
     expect(ferry({ date: '2026-10-01' }).title).toBe('No ferry data for this day');
     expect(ferry({ date: '2026-10-02' }).title).toBe('No ferry trips recorded');
   });
 
   it('ignores the trip-data gap for line-wide metrics', () => {
-    const reason = ferry({ startDate: '2026-07-01', endDate: '2026-08-01', isLineMetric: true });
+    const reason = ferry({ startDate: '2026-10-01', endDate: '2026-10-01', isLineMetric: true });
     expect(reason.title).toBe('No data for these dates');
     expect(reason.jumpTo).toBeUndefined();
     expect(reason.detail).toBe('Try another date range.');
   });
 
   it('suggests another date, not a range, on a single-date page', () => {
-    const reason = ferry({ date: '2026-05-31', isLineMetric: true });
+    const reason = ferry({ date: '2026-09-30', isLineMetric: true });
     expect(reason.detail).toBe('Try another date.');
   });
 
   it('says when the filter, not the query, emptied the chart', () => {
-    expect(ferry({ date: '2026-06-10', filtered: true }).title).toBe('Nothing matches this filter');
+    expect(ferry({ date: '2026-10-01', filtered: true }).title).toBe('Nothing matches this filter');
   });
 
   it("offers yesterday when today's data hasn't arrived", () => {

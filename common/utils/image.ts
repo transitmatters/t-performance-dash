@@ -95,7 +95,8 @@ export function downloadChartAsImage(
   // scaled (e.g. 2x on retina). Scale our text/spacing to match.
   const dpr = window.devicePixelRatio || 1;
 
-  const headerHeight = 72 * dpr;
+  // The second row holds a subtitle or a location; without either, the chart moves up into it.
+  const headerHeight = (subtitle || location ? 72 : 52) * dpr;
   const headerPadding = 16 * dpr;
   const footerHeight = 36 * dpr;
   const footerPadding = 8 * dpr;
