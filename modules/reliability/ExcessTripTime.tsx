@@ -100,6 +100,7 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
   });
   const totals = sumEttRows(rows);
   const ready = [ett, startDate, endDate];
+  const loading = ett.isLoading;
 
   if (!startDate || !endDate || coverage.data?.length === 0) return null;
   const chartProps = { line, rows, agg, startDate, endDate };
@@ -119,21 +120,41 @@ export const ExcessTripTime = ({ line, agg, startDate, endDate }: ExcessTripTime
           The MBTA publishes it monthly, about five weeks behind.
         </p>
       </div>
-      {rows.length > 0 && (
+      {(loading || rows.length > 0) && (
         <StatCardGrid>
-          <StatCard label="Riders within 5 min" value={formatPercent(withinFiveShare(totals))} />
-          <StatCard label="Riders within 20 min" value={formatPercent(withinTwentyShare(totals))} />
+          <StatCard
+            label="Riders within 5 min"
+            value={formatPercent(withinFiveShare(totals))}
+            loading={loading}
+          />
+          <StatCard
+            label="Riders within 20 min"
+            value={formatPercent(withinTwentyShare(totals))}
+            loading={loading}
+          />
           <StatCard
             label="Riders per day"
             value={formatCount(totals.days ? totals.riders / totals.days : undefined)}
+            loading={loading}
           />
           <StatCard
             label="Excess trip time"
             value={formatMinutes(excessTripTime(totals))}
             unit="min per rider"
+            loading={loading}
           />
-          <StatCard label="Excess wait" value={formatMinutes(excessWait(totals))} unit="min" />
-          <StatCard label="Excess travel" value={formatMinutes(excessTravel(totals))} unit="min" />
+          <StatCard
+            label="Excess wait"
+            value={formatMinutes(excessWait(totals))}
+            unit="min"
+            loading={loading}
+          />
+          <StatCard
+            label="Excess travel"
+            value={formatMinutes(excessTravel(totals))}
+            unit="min"
+            loading={loading}
+          />
         </StatCardGrid>
       )}
       {card(

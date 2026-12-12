@@ -3,6 +3,7 @@ import type { StatDelta, StatSentiment } from '../../utils/statDelta';
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Skeleton } from '../ui/skeleton';
 
 export type { StatSentiment };
 
@@ -11,6 +12,8 @@ interface StatCardProps {
   value: string;
   unit?: string;
   delta?: StatDelta;
+  /** Holds the card's place with a placeholder until its data arrives, so the page doesn't jump. */
+  loading?: boolean;
 }
 
 const badgeVariantFor = (sentiment: StatSentiment) =>
@@ -46,15 +49,22 @@ export const StatCardGrid = ({ children }: { children: ReactNode }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">{children}</div>
 );
 
-export const StatCard = ({ label, value, unit, delta }: StatCardProps) => (
-  <Card>
+export const StatCard = ({ label, value, unit, delta, loading }: StatCardProps) => (
+  <Card aria-busy={loading}>
     <CardHeader>
       <CardDescription>{label}</CardDescription>
       <CardTitle className="text-2xl font-semibold tabular-nums">
-        {value}
-        {unit && <span className="text-sm font-normal text-muted-foreground"> {unit}</span>}
+        {loading ? (
+          // Inline, so the title keeps the height a number would give it
+          <Skeleton className="inline-block h-[1em] w-24 align-middle" />
+        ) : (
+          <>
+            {value}
+            {unit && <span className="text-sm font-normal text-muted-foreground"> {unit}</span>}
+          </>
+        )}
       </CardTitle>
-      {delta && (
+      {!loading && delta && (
         <CardAction>
           <DeltaBadge delta={delta} />
         </CardAction>
