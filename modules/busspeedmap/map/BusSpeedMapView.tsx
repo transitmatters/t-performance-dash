@@ -632,6 +632,11 @@ interface BusSpeedMapViewProps {
   onArchiveFields?: (pmtilesUrl: string, fields: string[]) => void;
   /** Delay only for an archive with free-flow times (see useBusSpeedSegmentsHasFreeFlow). */
   colorBy?: SegmentColorBy;
+  /**
+   * Zooms on Ctrl/⌘-scroll and pans with two fingers, so an embed doesn't catch the scroll of the
+   * article around it.
+   */
+  cooperativeGestures?: boolean;
 }
 
 export const BusSpeedMapView = ({
@@ -646,6 +651,7 @@ export const BusSpeedMapView = ({
   speedMeasure,
   onArchiveFields,
   colorBy = 'speed',
+  cooperativeGestures = false,
 }: BusSpeedMapViewProps) => {
   const [hovered, setHovered] = useState<Hovered | undefined>();
   // The arrow layer only mounts once its image exists: maplibre drops a symbol whose icon is
@@ -1173,6 +1179,7 @@ export const BusSpeedMapView = ({
       ref={mapRef}
       initialViewState={BOSTON_CENTER}
       maxBounds={MAP_MAX_BOUNDS}
+      cooperativeGestures={cooperativeGestures}
       mapStyle={isDark ? DARK_BASEMAP_STYLE : BASEMAP_STYLE}
       style={{ width: '100%', height: '100%' }}
       // react-map-gl skips any not yet in the style, so the stop hitboxes can be listed before

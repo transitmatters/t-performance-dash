@@ -1,4 +1,5 @@
 import { Link } from '../../../common/components/general/Link';
+import { useIsEmbed } from '../../../common/utils/router';
 import { useSpeedMapRouteHref } from '../useBusSpeedParams';
 import type { LeaderboardMetricConfig } from '../types';
 import type { LeaderboardScale, RankedBusRoute } from '../utils';
@@ -48,6 +49,8 @@ export const BusSpeedRouteLeaderboard = ({
   scale,
 }: BusSpeedRouteLeaderboardProps) => {
   const speedMapHref = useSpeedMapRouteHref();
+  // An embed opens the dashboard beside the article rather than inside its frame.
+  const isEmbed = useIsEmbed();
 
   return (
     <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 sm:grid-cols-[auto_1fr_auto_auto_auto]">
@@ -60,7 +63,11 @@ export const BusSpeedRouteLeaderboard = ({
       <ol className="col-span-full grid grid-cols-subgrid divide-y divide-border">
         {data.map((entry, index) => (
           <li key={entry.route} className="col-span-full grid grid-cols-subgrid">
-            <Link href={speedMapHref(entry.route)} className={`${ROW} hover:bg-muted`}>
+            <Link
+              href={speedMapHref(entry.route)}
+              className={`${ROW} hover:bg-muted`}
+              {...(isEmbed && { target: '_blank', rel: 'noopener' })}
+            >
               <span className="w-5 text-right text-muted-foreground tabular-nums">{index + 1}</span>
               <span className="font-semibold text-foreground">Route {entry.route}</span>
               <Figure entry={entry} metric={metric} scale={scale} />
