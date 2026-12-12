@@ -49,6 +49,16 @@ describe('trip embed snippets', () => {
     );
   });
 
+  it('keeps the chart overlays on screen', () => {
+    const withOverlays = { ...route, query: { ...route.query, overlays: 'events,weather' } };
+    expect(srcOf(getTripEmbedSnippet({ page: 'single', chart: 'headways' }, withOverlays))).toBe(
+      'https://dashboard.transitmatters.org/embed/red/trips/single/headways/?from=place-pktrm&to=place-harsq&date=2026-10-21&overlays=events%2Cweather'
+    );
+    expect(getTripPageUrl({ page: 'multi', chart: 'dwells' }, withOverlays)).toContain(
+      'overlays=events%2Cweather'
+    );
+  });
+
   it('keeps only the day on a single-day chart', () => {
     expect(srcOf(getTripEmbedSnippet({ page: 'single', chart: 'traveltimes' }, route))).toBe(
       'https://dashboard.transitmatters.org/embed/red/trips/single/traveltimes/?from=place-pktrm&to=place-harsq&date=2026-10-21'

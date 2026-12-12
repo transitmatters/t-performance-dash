@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { faCheck, faLink } from '@fortawesome/free-solid-svg-icons';
+import { useOverlaysSearch } from '../../hooks/useChartOverlays';
 import { Button } from '../ui/button';
 
 /** `navigator.clipboard` is unavailable over plain http on a non-localhost host, so fall back. */
@@ -64,19 +65,26 @@ export const CopyButton = ({ getText, label, icon, ariaLabel, failedMessage }: C
   );
 };
 
-const getCurrentUrl = () => window.location.href;
-
 /**
  * Copies the current URL, chart view state and all. The dashboard's charts are made to be posted
  * alongside a claim, so the link that backs the claim needs to be one click away — previously the
- * only way to share a view was to select the address bar by hand.
+ * only way to share a view was to select the address bar by hand. It also names the chart overlays
+ * on screen, which otherwise come from each reader's own saved settings.
  */
-export const CopyLinkButton = () => (
-  <CopyButton
-    getText={getCurrentUrl}
-    label="Copy link"
-    icon={faLink}
-    ariaLabel="Copy link to this chart’s current view"
-    failedMessage="Couldn’t copy the link. Copy it from the address bar instead."
-  />
-);
+export const CopyLinkButton = () => {
+  const { overlays } = useOverlaysSearch();
+  const getUrl = useCallback(() => {
+    const url = new URL(window.location.href);
+    if (overlays) url.searchParams.set('overlays', overlays);
+    return url.href;
+  }, [overlays]);
+  return (
+    <CopyButton
+      getText={getUrl}
+      label="Copy link"
+      icon={faLink}
+      ariaLabel="Copy link to this chart’s current view"
+      failedMessage="Couldn’t copy the link. Copy it from the address bar instead."
+    />
+  );
+};

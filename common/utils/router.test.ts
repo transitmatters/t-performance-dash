@@ -11,6 +11,7 @@ import {
   getNavTripPage,
   getQueryParams,
   parseRoutePath,
+  routeFromLocation,
   savePageConfigIfNecessary,
   stationScope,
   stripForeignRouteParams,
@@ -115,6 +116,17 @@ describe('parseRoutePath', () => {
     expect(parseRoutePath('/system/').page).toBe('landing');
     expect(parseRoutePath('/opensource/').page).toBeUndefined();
     expect(parseRoutePath('/opensource').page).toBeUndefined();
+  });
+});
+
+describe('embed routes', () => {
+  it("read the page the embedded chart comes from, so it draws that page's overlays", () => {
+    const pageOf = (pathname: string) => routeFromLocation(pathname, {}).page;
+    expect(pageOf('/embed/red/service/delivered/')).toBe('service');
+    expect(pageOf('/embed/bus/delays/total')).toBe('delays');
+    expect(pageOf('/embed/red/trips/multi/traveltimes/')).toBe('multiTrips');
+    expect(pageOf('/embed/orange/slowzones/')).toBe('slowzones');
+    expect(pageOf('/embed/system/slowzones')).toBe('systemSlowzones');
   });
 });
 

@@ -18,7 +18,7 @@ const CHART_PARAMS: Record<DelaysEmbedChart, string[]> = {
   causes: ['focus'],
   breakdown: ['dlView'],
 };
-const SHARED_PARAMS = ['startDate', 'endDate', 'busRoute', 'crRoute', 'branch'];
+const SHARED_PARAMS = ['startDate', 'endDate', 'busRoute', 'crRoute', 'branch', 'overlays'];
 
 const delaysSearch = (chart: DelaysEmbedChart, query: QueryParams) => {
   const keep = [...SHARED_PARAMS, ...CHART_PARAMS[chart]];

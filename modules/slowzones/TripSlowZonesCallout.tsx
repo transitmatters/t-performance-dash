@@ -10,7 +10,7 @@ import { Card } from '../../common/components/ui/card';
 import { Switch } from '../../common/components/ui/switch';
 import { DeltaBadge } from '../../common/components/widgets/StatCard';
 import { DATE_FORMAT, PRETTY_DATE_FORMAT } from '../../common/constants/dates';
-import { useDisplayStore } from '../../common/state/displayStore';
+import { useChartOverlay, useSetChartOverlay } from '../../common/hooks/useChartOverlays';
 import type { LinePath } from '../../common/types/lines';
 import type { Station } from '../../common/types/stations';
 import { getTripSlowZoneSummary } from '../../common/utils/slowZoneUtils';
@@ -47,8 +47,8 @@ export const TripSlowZonesCallout = ({
   withChartToggle = false,
 }: TripSlowZonesCalloutProps) => {
   const switchId = useId();
-  const showOnCharts = useDisplayStore((state) => state.showSlowZones);
-  const setShowOnCharts = useDisplayStore((state) => state.setShowSlowZones);
+  const showOnCharts = useChartOverlay('slowZones');
+  const setOverlay = useSetChartOverlay();
   const { data } = useSlowzoneAllData();
   const summary = useMemo(
     () =>
@@ -125,7 +125,11 @@ export const TripSlowZonesCallout = ({
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         {withChartToggle && (
           <label htmlFor={switchId} className="flex cursor-pointer items-center gap-2">
-            <Switch id={switchId} checked={showOnCharts} onCheckedChange={setShowOnCharts} />
+            <Switch
+              id={switchId}
+              checked={showOnCharts}
+              onCheckedChange={(on) => setOverlay('slowZones', on)}
+            />
             Show slow zones on charts
           </label>
         )}

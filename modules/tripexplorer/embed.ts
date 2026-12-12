@@ -35,8 +35,8 @@ const ROUTE_PARAMS = ['from', 'to', 'busRoute', 'crRoute', 'ferryRoute'];
 /** What an embed keeps from the trip page's query; other cards' toggles and `ttView` stay behind. */
 const embedParams = ({ page, chart }: TripEmbed) =>
   page === 'single'
-    ? [...ROUTE_PARAMS, 'date']
-    : [...ROUTE_PARAMS, 'startDate', 'endDate', MULTI_TRIP_DAY_PARAMS[chart]];
+    ? [...ROUTE_PARAMS, 'overlays', 'date']
+    : [...ROUTE_PARAMS, 'overlays', 'startDate', 'endDate', MULTI_TRIP_DAY_PARAMS[chart]];
 
 const tripSearch = (embed: TripEmbed, query: QueryParams, extra: QueryParams = {}) => {
   const keep = embedParams(embed);

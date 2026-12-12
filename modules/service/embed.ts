@@ -47,6 +47,7 @@ const serviceSearch = (chart: ServiceEmbedChart, query: QueryParams) => {
     startDate: query.startDate,
     endDate: query.endDate,
     ...(param && { [param]: query[param] }),
+    overlays: query.overlays,
   });
 };
 

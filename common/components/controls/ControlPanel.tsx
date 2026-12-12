@@ -38,7 +38,7 @@ export const BarControls = () => {
         </div>
         {chartOverlays.length > 0 && (
           <div className="ml-auto">
-            <DisplayMenu overlays={chartOverlays} />
+            <DisplayMenu />
           </div>
         )}
       </div>
