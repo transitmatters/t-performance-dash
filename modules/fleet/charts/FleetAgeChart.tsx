@@ -1,54 +1,84 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
-import { round } from 'lodash';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { COLORS, LINE_COLORS } from '../../../common/constants/colors';
-import type { DeliveredTripMetrics } from '../../../common/types/dataPoints';
+import { round } from '@lodash-utils';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import type { FleetMetrics } from '../../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { HERO_LINE_WIDTH, useChartTheme } from '../../../common/utils/chartTheme';
+import { hexWithAlpha } from '../../../common/utils/general';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import { getShuttlingBlockAnnotations } from '../../service/utils/graphUtils';
+import {
+  getNoDataSinceLatestAnnotation,
+  getShuttlingBlockAnnotations,
+} from '../../service/utils/graphUtils';
+import {
+  getMajorEventAnnotations,
+  hideGapsExplainedByEvents,
+  useMajorEvents,
+} from '../../../common/utils/majorEvents';
 import type { ParamsType } from '../../speed/constants/speeds';
+import { explainGaps, useOtherLineShutdowns, usePageShutdowns } from '../../shutdowns';
+import { hasFleetMetric, type FleetMetric } from '../constants/fleetTypes';
 
 interface FleetAgeChartProps {
-  data: DeliveredTripMetrics[];
+  data: FleetMetrics[];
+  metric: FleetMetric;
+  showShuttling: boolean;
   config: ParamsType;
   startDate: string;
   endDate: string;
   showTitle?: boolean;
 }
 
-export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
+export const FleetAgeChart = ({
   data,
+  metric,
+  showShuttling,
   config,
   startDate,
   endDate,
   showTitle = false,
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
+}: FleetAgeChartProps) => {
+  const { line, color: lineColor, linePath, lineShort } = useLinePage();
   const { tooltipFormat, unit, callbacks } = config;
-  const ref = useRef();
+  const ref = useRef(null);
+  const chartTheme = useChartTheme();
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.date);
   // Keyed off the fleet metric, not miles_covered: a partial shutdown zeroes the line's
   // service metrics while cars still ran (and were sampled) on the remaining branches.
-  const shuttlingBlocks = getShuttlingBlockAnnotations(
-    data,
-    (datapoint) => datapoint.avg_car_age !== undefined && datapoint.avg_car_age !== null
-  );
+  const shutdowns = usePageShutdowns('line', startDate, endDate);
+  const events = useMajorEvents(line, startDate, endDate);
+  const otherShutdowns = useOtherLineShutdowns(lineShort, startDate, endDate);
+  const shuttlingBlocks = showShuttling
+    ? hideGapsExplainedByEvents(
+        explainGaps(
+          getShuttlingBlockAnnotations(data, (datapoint) =>
+            hasFleetMetric(datapoint, metric.field)
+          ),
+          shutdowns,
+          {
+            startDate,
+            endDate,
+            agg: config.agg,
+          }
+        ),
+        events
+      )
+    : [];
 
   return (
-    <ChartBorder>
+    <ChartStack>
       <ChartDiv isMobile={isMobile}>
         <Line
-          id={`fleet-age-${linePath}`}
+          id={`${metric.datasetName}-${linePath}`}
           height={isMobile ? 240 : 200}
           ref={ref}
           redraw={true}
@@ -56,17 +86,19 @@ export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
             labels,
             datasets: [
               {
-                label: 'Average car age (years)',
-                backgroundColor: COLORS.design.background,
-                borderColor: LINE_COLORS[line ?? 'default'],
+                label: metric.axisLabel,
+                fill: true,
+                backgroundColor: hexWithAlpha(lineColor, 0.8),
+                borderColor: lineColor,
+                borderWidth: HERO_LINE_WIDTH,
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS[line ?? 'default'],
-                pointBackgroundColor: LINE_COLORS[line ?? 'default'],
-                data: data.map((datapoint) => datapoint.avg_car_age ?? null),
+                pointHoverBackgroundColor: lineColor,
+                pointBackgroundColor: lineColor,
+                data: data.map((datapoint) => datapoint[metric.field] ?? null),
               },
             ],
           }}
@@ -81,8 +113,6 @@ export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
@@ -95,11 +125,9 @@ export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
                   },
                 },
               },
+              // A single series, already named by the card title.
               legend: {
-                position: 'bottom',
-                labels: {
-                  boxWidth: 15,
-                },
+                display: false,
               },
               title: {
                 // empty title to set font and leave room for drawTitle fn
@@ -107,26 +135,36 @@ export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
                 text: '',
               },
               annotation: {
-                annotations: [...shuttlingBlocks],
+                annotations: [
+                  ...shuttlingBlocks,
+                  ...getNoDataSinceLatestAnnotation(labels),
+                  ...getMajorEventAnnotations(events),
+                  ...otherShutdowns.annotations,
+                ],
               },
             },
             scales: {
               y: {
                 suggestedMin: 0,
                 display: true,
+                border: { display: false },
+                grid: { color: chartTheme.grid },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                 },
                 title: {
                   display: true,
-                  text: 'Average car age (years)',
-                  color: COLORS.design.subtitleGrey,
+                  text: metric.axisLabel,
+                  color: chartTheme.tick,
                 },
               },
               x: {
                 min: startDate,
                 max: endDate,
                 type: 'time',
+                // Vertical rules add noise without helping readers compare values.
+                grid: { display: false },
+                border: { color: chartTheme.axisBorder },
                 time: {
                   unit: unit,
                   tooltipFormat: tooltipFormat,
@@ -135,7 +173,7 @@ export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
                   },
                 },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                 },
                 adapters: {
                   date: {
@@ -154,26 +192,19 @@ export const FleetAgeChart: React.FC<FleetAgeChartProps> = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Average car age`, chart);
+                if (showTitle) drawSimpleTitle(metric.title, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
       </ChartDiv>
-    </ChartBorder>
+      <ChartActions
+        datasetName={metric.datasetName}
+        chartRef={ref}
+        csv={data}
+        startDate={startDate}
+        endDate={endDate}
+      />
+    </ChartStack>
   );
 };

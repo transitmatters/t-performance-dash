@@ -1,14 +1,13 @@
-import React, { useMemo } from 'react';
-import { Chart, Filler, Legend } from 'chart.js';
-import Color from 'chartjs-color';
-import { Line } from 'react-chartjs-2';
+import { useMemo } from 'react';
+import type { ComponentProps } from 'react';
+import { Chart, Filler, Legend } from '@chartjs-utils';
+import Color from 'color';
+import { Line } from '@chartjs-components';
 
 Chart.register(Filler, Legend);
 
 import type { TripsPerHour } from '../types';
 import { getHourlyTickValues } from '../time';
-
-import styles from './LineCard.module.css';
 
 const hourLabels = getHourlyTickValues(1);
 
@@ -21,14 +20,16 @@ type Props = {
 
 export const TphChart = (props: Props) => {
   const { color, baselineTph, currentTph, highestTph } = props;
-  const currentColor = Color(color).alpha(0.4).rgbaString();
+  // Color is the color library, not a component.
+  // oxlint-disable-next-line react/capitalized-calls
+  const currentColor = Color(color).alpha(0.4).rgb().string();
 
   const data = useMemo(
     () => ({
       labels: hourLabels,
       datasets: [
         {
-          label: 'Pre-COVID trips per hour',
+          label: 'Trips per hour before COVID',
           data: baselineTph,
           stepped: true,
           borderColor: color,
@@ -38,7 +39,7 @@ export const TphChart = (props: Props) => {
           pointRadius: 0,
         },
         {
-          label: 'Current trips per hour',
+          label: 'Trips per hour now',
           data: currentTph,
           stepped: true,
           borderWidth: 2,
@@ -54,10 +55,12 @@ export const TphChart = (props: Props) => {
 
   const { datasets } = data;
 
-  const chartJsOptions: React.ComponentProps<typeof Line>['options'] = useMemo(() => {
+  const chartJsOptions: ComponentProps<typeof Line>['options'] = useMemo(() => {
     return {
       maintainAspectRatio: false,
       plugins: {
+        // Too small for the wordmark, which the service chart beside it already carries
+        watermark: false,
         datalabels: {
           display: false,
         },
@@ -93,7 +96,7 @@ export const TphChart = (props: Props) => {
   }, [datasets, highestTph]);
 
   return (
-    <div className={styles.tphChartContainer}>
+    <div>
       <Line height={100} redraw data={data} options={chartJsOptions} />
     </div>
   );

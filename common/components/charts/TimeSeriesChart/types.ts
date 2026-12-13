@@ -1,7 +1,9 @@
 import type { ChartDataset } from 'chart.js';
 import type { AggType } from '../../../../modules/speed/constants/speeds';
+import type { AnnotationTooltipContent } from '../annotationTooltip';
 
-export type DataPoint = ({ date: string } | { time: string }) & { value: number };
+/** `value` is null for a period with nothing measured, drawn as a gap so every series keeps one point per period. */
+export type DataPoint = ({ date: string } | { time: string }) & { value: number | null };
 
 type ResolvedFromDataPoint<
   Applied extends boolean,
@@ -15,6 +17,7 @@ export type DisplayStyle<Point extends DataPoint, Applied extends boolean = fals
   color: string;
   width: number;
   fill?: boolean; // Use to fill with lineColor by default
+  bar?: boolean; // Draw as one bar per point instead of a line
   fillColor: null | string;
   fillPattern: FillPattern;
   pointColor: null | string | ResolvedFromDataPoint<Applied, Point>;
@@ -83,12 +86,19 @@ export type Benchmark = {
   label: string;
   value: number;
   color?: string;
+  // Labels the line on the chart and tints the side of it that meets the target
+  goodSide?: 'above' | 'below';
 };
 
 export type Block = {
-  from: string;
-  to: string;
+  // Undefined runs the block to the edge of the chart
+  from: string | undefined;
+  to: string | undefined;
+  // Defaults to 'No data'; an empty string draws the block without a label
   label?: string;
   fillColor?: string;
   textColor?: string;
+  textStrokeColor?: string;
+  // Shown in a card when the block is hovered
+  tooltip?: AnnotationTooltipContent;
 };

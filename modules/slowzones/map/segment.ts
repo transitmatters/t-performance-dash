@@ -1,6 +1,7 @@
 import type { Diagram, SegmentLocation } from '@transitmatters/stripmap';
 
 import dayjs from 'dayjs';
+import { DATE_FORMAT } from '../../../common/constants/dates';
 import type {
   SlowZoneAllSlowResponse,
   SlowZoneDailyDelays,
@@ -9,6 +10,7 @@ import type {
 } from '../../../common/types/dataPoints';
 import type { LineShort } from '../../../common/types/lines';
 import type { Station } from '../../../common/types/stations';
+import { getSlowZoneDataEndDate } from '../../../common/utils/slowZoneUtils';
 import { getParentStationForStopId, getStationById } from '../../../common/utils/stations';
 
 export const DIRECTIONS = ['1', '0'] as const;
@@ -34,7 +36,8 @@ type SegmentationResult = {
 };
 
 type SegmentSlowZonesOptions = {
-  date: Date;
+  /** The calendar date to show, as YYYY-MM-DD. */
+  date: string;
   diagram: Diagram;
   speedRestrictions: SpeedRestriction[];
   slowZones: SlowZoneAllSlowResponse;
@@ -50,14 +53,15 @@ type WithSegmentLocation<T> = {
 };
 
 /**
- * Get the latest date that we have data on slow zones for
+ * The day to show zones for, as local midnight: the requested date, or the last day of slow zone
+ * data if that's earlier. Zone dates have no offset, so `new Date()` reads them as local midnight
+ * too. Don't parse the requested date with `new Date('YYYY-MM-DD')`, which is UTC midnight and so
+ * the day before west of UTC.
  */
-const getEffectiveDate = (desiredDate: Date, slowZones: SlowZoneAllSlowResponse) => {
-  const maxEndDate = dayjs(new Date(slowZones.updated_on)).startOf('day').toDate();
-  if (dayjs(desiredDate).isAfter(maxEndDate)) {
-    return maxEndDate;
-  }
-  return dayjs(desiredDate).startOf('day').toDate();
+const getEffectiveDate = (desiredDate: string, slowZones: SlowZoneAllSlowResponse) => {
+  const lastDataDate = dayjs(getSlowZoneDataEndDate(slowZones.updated_on).format(DATE_FORMAT));
+  const desired = dayjs(desiredDate);
+  return (desired.isAfter(lastDataDate) ? lastDataDate : desired).toDate();
 };
 
 const zoneKey = (zone: { fr_id: string; to_id: string; start: string }) =>
@@ -87,7 +91,7 @@ const filterActiveElements = <T extends Record<string, unknown>>(
   targetLine: LineShort,
   targetDate: Date,
   getRecordDateRange: (t: T) => [Date, Date],
-  getRecordLine: (t: T) => LineShort
+  getRecordLine: (t: T) => string
 ) => {
   return records.filter((record) => {
     const [startDate, endDate] = getRecordDateRange(record);
@@ -178,14 +182,13 @@ export const segmentSlowZones = (options: SegmentSlowZonesOptions): Segmentation
       effectiveDate,
       (sz) => [new Date(sz.start), new Date(sz.end)],
       (sz) => sz.color
-    ).map(
-      (sz): MapSlowZone => ({
-        ...sz,
-        dayDelay: getDayDelay(sz, effectiveDate, dailyByZone.get(zoneKey(sz))),
-      })
-    ),
-    (sz) => getParentStationForStopId(sz.fr_id),
-    (sz) => getParentStationForStopId(sz.to_id)
+    ).map((sz): MapSlowZone => ({
+      ...sz,
+      dayDelay: getDayDelay(sz, effectiveDate, dailyByZone.get(zoneKey(sz))),
+    })),
+    // Pass the line: Red and Mattapan share Ashmont's stop ids, but not its station order.
+    (sz) => getParentStationForStopId(sz.fr_id, sz.color),
+    (sz) => getParentStationForStopId(sz.to_id, sz.color)
   );
   const activeSpeedRestrictions = locateIntoSegments(
     filterActiveElements(
@@ -193,7 +196,7 @@ export const segmentSlowZones = (options: SegmentSlowZonesOptions): Segmentation
       lineName,
       effectiveDate,
       (rs) => [new Date(rs.reported), rs.validAsOf],
-      (rs) => rs.lineId.replace('line-', '') as LineShort
+      (rs) => rs.lineId.replace('line-', '')
     ),
     (rs) => getStationById(rs.fromStopId!),
     (rs) => getStationById(rs.toStopId!)

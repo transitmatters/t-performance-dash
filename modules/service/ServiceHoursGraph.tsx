@@ -1,21 +1,25 @@
-import React, { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import type { FetchServiceHoursResponse } from '../../common/types/api';
 import type { AggType } from '../speed/constants/speeds';
-import { ChartBorder } from '../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../common/components/charts/ChartStack';
+import { ChartActions } from '../../common/components/charts/ChartActions';
 import { ScheduledAndDeliveredGraph } from './ScheduledAndDeliveredGraph';
+import { getNoDataSinceLatestBlock } from './utils/graphUtils';
+import { ServiceEmbedButton } from './ServiceEmbedButton';
 
 interface ServiceHoursGraphProps {
   serviceHours: FetchServiceHoursResponse;
   agg: AggType;
   startDate: string;
   endDate: string;
+  /** Fill the parent's height, as an embed does. */
+  fill?: boolean;
 }
 
-export const ServiceHoursGraph: React.FC<ServiceHoursGraphProps> = (
-  props: ServiceHoursGraphProps
-) => {
-  const { serviceHours, agg, startDate, endDate } = props;
+export const ServiceHoursGraph = (props: ServiceHoursGraphProps) => {
+  const { serviceHours, agg, startDate, endDate, fill = false } = props;
+  const ref = useRef(null);
 
   const scheduled = useMemo(() => {
     return {
@@ -33,7 +37,7 @@ export const ServiceHoursGraph: React.FC<ServiceHoursGraphProps> = (
   }, [serviceHours]);
 
   return (
-    <ChartBorder>
+    <ChartStack className={fill ? 'h-full' : undefined}>
       <ScheduledAndDeliveredGraph
         scheduled={scheduled}
         delivered={delivered}
@@ -41,7 +45,18 @@ export const ServiceHoursGraph: React.FC<ServiceHoursGraphProps> = (
         endDate={endDate}
         agg={agg}
         valueAxisLabel="Service hours"
+        blocks={getNoDataSinceLatestBlock(serviceHours.map((sh) => sh.date))}
+        fill={fill}
+        chartRef={ref}
       />
-    </ChartBorder>
+      <ChartActions
+        datasetName="service-hours"
+        chartRef={ref}
+        csv={serviceHours}
+        startDate={startDate}
+        endDate={endDate}
+        embed={<ServiceEmbedButton chart="hours" />}
+      />
+    </ChartStack>
   );
 };

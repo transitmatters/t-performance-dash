@@ -1,51 +1,73 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
+import type { PartialEventContext } from 'chartjs-plugin-annotation';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { CHART_COLORS, COLORS, LINE_COLORS } from '../../../common/constants/colors';
-import type { DeliveredTripMetrics } from '../../../common/types/dataPoints';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import { CHART_COLORS, COLORS } from '../../../common/constants/colors';
+import { HERO_LINE_WIDTH } from '../../../common/utils/chartTheme';
+import { hexWithAlpha } from '../../../common/utils/general';
+import { formatShare } from '../../../common/utils/percent';
+import type { SpeedTripMetrics } from '../../../common/types/dataPoints';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
 import { useSpeedBaseline } from '../../../common/api/hooks/baselines';
-import { getShuttlingBlockAnnotations } from '../../service/utils/graphUtils';
-import { DownloadButton } from '../../../common/components/buttons/DownloadButton';
-import { SaveChartImageButton } from '../../../common/components/buttons/SaveChartImageButton';
+import {
+  getNoDataSinceLatestAnnotation,
+  getShuttlingBlockAnnotations,
+} from '../../service/utils/graphUtils';
+import {
+  getMajorEventAnnotations,
+  hideGapsExplainedByEvents,
+  useMajorEvents,
+} from '../../../common/utils/majorEvents';
 import { addMPHToSpeedData } from '../../../common/utils/csv';
 import type { ParamsType } from '../constants/speeds';
+import { explainGaps, useOtherLineShutdowns, usePageShutdowns } from '../../shutdowns';
 
 interface SpeedGraphProps {
-  data: DeliveredTripMetrics[];
+  data: SpeedTripMetrics[];
   config: ParamsType;
   startDate: string;
   endDate: string;
   showTitle?: boolean;
+  peakLineDashed?: boolean;
 }
 
-export const SpeedGraph: React.FC<SpeedGraphProps> = ({
+export const SpeedGraph = ({
   data,
   config,
   startDate,
   endDate,
   showTitle = false,
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
+  peakLineDashed = false,
+}: SpeedGraphProps) => {
+  const { line, color: lineColor, linePath, lineShort } = useLinePage();
   const { tooltipFormat, unit, callbacks } = config;
   const peak = useSpeedBaseline(line);
-  const ref = useRef();
+  const ref = useRef(null);
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.date);
-  const shuttlingBlocks = getShuttlingBlockAnnotations(data);
+  const shutdowns = usePageShutdowns('line', startDate, endDate);
+  const events = useMajorEvents(line, startDate, endDate);
+  const otherShutdowns = useOtherLineShutdowns(lineShort, startDate, endDate);
+  const shuttlingBlocks = hideGapsExplainedByEvents(
+    explainGaps(getShuttlingBlockAnnotations(data), shutdowns, {
+      startDate,
+      endDate,
+      agg: config.agg,
+    }),
+    events
+  );
   const dataWithMPH = addMPHToSpeedData(data);
 
   return (
-    <ChartBorder>
+    <ChartStack>
       <ChartDiv isMobile={isMobile}>
         <Line
           id={`speed-${linePath}`}
@@ -56,26 +78,35 @@ export const SpeedGraph: React.FC<SpeedGraphProps> = ({
             labels,
             datasets: [
               {
-                label: `MPH`,
-                backgroundColor: COLORS.design.background,
-                borderColor: LINE_COLORS[line ?? 'default'],
+                label: `mph`,
+                fill: true,
+                backgroundColor: hexWithAlpha(lineColor, 0.8),
+                borderColor: lineColor,
+                borderWidth: HERO_LINE_WIDTH,
                 pointRadius: 0,
                 pointBorderWidth: 0,
                 stepped: true,
                 pointHoverRadius: 6,
                 spanGaps: false,
-                pointHoverBackgroundColor: LINE_COLORS[line ?? 'default'],
-                pointBackgroundColor: LINE_COLORS[line ?? 'default'],
+                pointHoverBackgroundColor: lineColor,
+                pointBackgroundColor: lineColor,
+                // Days with no trips are left out rather than plotted as 0 mph under the gap's band
                 data: data.map((datapoint) =>
-                  (datapoint.miles_covered / (datapoint.total_time / 3600)).toFixed(1)
+                  datapoint.miles_covered
+                    ? (datapoint.miles_covered / (datapoint.total_time / 3600)).toFixed(1)
+                    : null
                 ),
               },
-              {
-                // This null dataset produces the entry in the legend for the baseline annotation.
-                label: `Historical Maximum (${peak} mph)`,
-                backgroundColor: CHART_COLORS.ANNOTATIONS,
-                data: null,
-              },
+              // Lines without a speed baseline (bus) get no legend entry for it.
+              ...(peak
+                ? [
+                    {
+                      label: `Best (${peak} mph)`,
+                      backgroundColor: CHART_COLORS.ANNOTATIONS,
+                      data: null,
+                    },
+                  ]
+                : []),
             ],
           }}
           options={{
@@ -84,24 +115,34 @@ export const SpeedGraph: React.FC<SpeedGraphProps> = ({
             layout: {
               padding: {
                 top: showTitle ? 25 : 0,
+                // Room for the wordmark under the legend: its desktop height (watermarkSize) plus a gap.
+                bottom: 21,
               },
             },
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
+              // Below the legend: the filled speed line often reaches the plot's top corner.
+              watermark: { placement: 'below' },
               tooltip: {
                 mode: 'index',
                 position: 'nearest',
                 callbacks: {
                   ...callbacks,
-                  label: (context) => {
-                    if (!context.parsed.y) return '';
-                    return `${context.parsed.y} (${((100 * context.parsed.y) / peak).toFixed(
-                      1
-                    )}% of historical maximum)`;
+                  hoverCard: (items) => {
+                    const mph = items.find((item) => item.datasetIndex === 0)?.parsed.y;
+                    if (!mph) return null;
+                    return {
+                      hero: { value: `${mph}`, unit: 'mph', color: lineColor },
+                      meter: peak
+                        ? {
+                            fraction: mph / peak,
+                            label: `${formatShare(mph / peak)} of best (${peak} mph)`,
+                            color: lineColor,
+                          }
+                        : undefined,
+                    };
                   },
                 },
               },
@@ -119,16 +160,26 @@ export const SpeedGraph: React.FC<SpeedGraphProps> = ({
               annotation: {
                 // Add your annotations here
                 annotations: [
-                  {
-                    type: 'line',
-                    yMin: peak,
-                    yMax: peak,
-                    borderColor: CHART_COLORS.ANNOTATIONS,
-                    // corresponds to null dataset index.
-                    display: (ctx) => ctx.chart.isDatasetVisible(1),
-                    borderWidth: 2,
-                  },
+                  // Kept in lockstep with the dataset above: index 1 is only the peak
+                  // dataset when there is a peak.
+                  ...(peak
+                    ? [
+                        {
+                          type: 'line' as const,
+                          yMin: peak,
+                          yMax: peak,
+                          borderColor: CHART_COLORS.ANNOTATIONS,
+                          // corresponds to null dataset index.
+                          display: (ctx: PartialEventContext) => ctx.chart.isDatasetVisible(1),
+                          borderWidth: 2,
+                          borderDash: peakLineDashed ? [6, 6] : undefined,
+                        },
+                      ]
+                    : []),
                   ...shuttlingBlocks,
+                  ...getNoDataSinceLatestAnnotation(labels),
+                  ...getMajorEventAnnotations(events),
+                  ...otherShutdowns.annotations,
                 ],
               },
             },
@@ -176,47 +227,20 @@ export const SpeedGraph: React.FC<SpeedGraphProps> = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
+                if (!data) drawEmptyChartMessage(chart);
                 if (showTitle) drawSimpleTitle(`Speed`, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
       </ChartDiv>
-      <div className="flex flex-row items-end justify-end gap-4">
-        {startDate && (
-          <>
-            <SaveChartImageButton
-              chartRef={ref}
-              datasetName="speed"
-              includeBothStopsForLocation={false}
-              startDate={startDate}
-              endDate={endDate}
-            />
-            <DownloadButton
-              data={dataWithMPH}
-              datasetName="speed"
-              includeBothStopsForLocation={false}
-              startDate={startDate}
-              endDate={endDate}
-            />
-          </>
-        )}
-      </div>
-    </ChartBorder>
+      <ChartActions
+        datasetName="speed"
+        chartRef={ref}
+        csv={dataWithMPH}
+        startDate={startDate}
+        endDate={endDate}
+      />
+    </ChartStack>
   );
 };

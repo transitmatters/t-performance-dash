@@ -1,12 +1,8 @@
-import classNames from 'classnames';
-import React from 'react';
-
 export interface WidgetTextProps {
   text: string;
   isLarge?: boolean;
 }
-export const WidgetText: React.FC<WidgetTextProps> = ({ text, isLarge = false }) => {
-  return (
-    <span className={classNames('text-gray-900', isLarge ? 'text-2xl' : 'text-sm')}>{text}</span>
-  );
-};
+
+/** In a stat cell the figure inherits the cell's stat role and its sentiment color. */
+export const WidgetText = ({ text, isLarge = false }: WidgetTextProps) =>
+  isLarge ? <span className="text-2xl figure text-card-foreground">{text}</span> : <>{text}</>;

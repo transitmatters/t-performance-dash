@@ -1,18 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 
-import { CardFrame } from '../CardFrame';
-import { useServiceAndRidershipContext } from '../useServiceAndRidershipContext';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '../../../common/components/ui/accordion';
+import { Widget } from '../../../common/components/widgets/Widget';
+import { useDateRange } from '../../../common/hooks/usePageParams';
 import type { LineData, ServiceDay } from '../types';
 
 import { ButtonGroup } from '../../../common/components/general/ButtonGroup';
 import { useGenerateHref } from '../../../common/utils/router';
 import { ALL_PAGES } from '../../../common/constants/pages';
-import {
-  BUS_ROUTES,
-  COMMUTER_RAIL_ROUTES,
-  type BusRoute,
-  type CommuterRailRoute,
-} from '../../../common/types/lines';
+import { BUS_ROUTES, COMMUTER_RAIL_ROUTES } from '../../../common/types/lines';
+import { isOneOf } from '../../../common/utils/objects';
 import { lineKindColors } from './colors';
 import { TphChart } from './TphChart';
 import { ServiceRidershipChart } from './ServiceRidershipChart';
@@ -23,42 +26,36 @@ type Props = {
   lineData: LineData;
 };
 
-const serviceDayItems = [
+const serviceDayItems: { value: ServiceDay; label: string }[] = [
   { value: 'weekday', label: 'Weekdays' },
-  { value: 'saturday', label: 'Saturday' },
-  { value: 'sunday', label: 'Sunday' },
+  { value: 'saturday', label: 'Saturdays' },
+  { value: 'sunday', label: 'Sundays' },
 ];
 
 const getHighestTphValue = (lineData: LineData) => {
   let max = 0;
-  Object.entries(lineData.serviceRegimes).forEach(([key, regime]) => {
-    if (key === 'baseline' || key === 'current') {
-      Object.values(regime).forEach((serviceLevel) => {
-        if (serviceLevel.tripsPerHour) {
-          max = Math.max(max, ...serviceLevel.tripsPerHour);
-        }
-      });
-    }
+  const { baseline, current } = lineData.serviceRegimes;
+  [baseline, current].forEach((regime) => {
+    serviceDayItems.forEach(({ value }) => {
+      const tph = regime[value].tripsPerHour;
+      if (tph) max = Math.max(max, ...tph);
+    });
   });
   return max;
 };
 
 const regionalRailCaveats = (
-  <details>
-    <summary>Caveats on Commuter Rail data</summary>
-    <div className={styles.detailsExpanded}>
-      The MBTA doesn't provide us daily Commuter Rail ridership from before June 2020. We estimate a
-      baseline (100%) value for February 2020 based on{' '}
-      <a
-        href="https://mbta-massdot.opendata.arcgis.com/datasets/MassDOT::mbta-commuter-rail-ridership-by-trip-season-route-line-and-stop/explore"
-        target="_blank"
-        rel="noreferrer"
-      >
-        2018 per-line ridership values
-      </a>
-      .
-    </div>
-  </details>
+  <Accordion type="single" collapsible>
+    <AccordionItem value="caveats" className="border-b-0">
+      <AccordionTrigger className="py-1 text-sm font-normal text-stone-500 hover:no-underline">
+        Caveats on Commuter Rail data
+      </AccordionTrigger>
+      <AccordionContent className="text-stone-500">
+        The MBTA doesn’t provide us daily Commuter Rail ridership from before June 2020, so
+        ridership starts then.
+      </AccordionContent>
+    </AccordionItem>
+  </Accordion>
 );
 
 export const LineCard = (props: Props) => {
@@ -69,53 +66,52 @@ export const LineCard = (props: Props) => {
   const [serviceDay, setServiceDay] = useState<ServiceDay>('weekday');
   const highestTph = useMemo(() => getHighestTphValue(lineData), [lineData]);
   const title = shortName || longName;
-  const { startDate, endDate } = useServiceAndRidershipContext();
+  const { startDate, endDate } = useDateRange();
 
   const generateHref = useGenerateHref();
   const href = useMemo(() => {
+    // Mattapan's lineKind is 'red' (it's run as part of the Red Line), but it has its own pages
+    if (id === 'line-Mattapan') {
+      return generateHref(ALL_PAGES.overview, 'serviceAndRidership', {}, 'mattapan');
+    }
     // Navigate to the overview page for subway lines
-    if (['red', 'blue', 'green', 'orange', 'mattapan'].includes(lineKind)) {
-      return generateHref(
-        ALL_PAGES.overview,
-        'serviceAndRidership',
-        {},
-        lineKind as 'red' | 'blue' | 'green' | 'orange' | 'mattapan'
-      );
+    const subwayLine = (['red', 'blue', 'green', 'orange'] as const).find(
+      (line) => line === lineKind
+    );
+    if (subwayLine) {
+      return generateHref(ALL_PAGES.overview, 'serviceAndRidership', {}, subwayLine);
     }
     if (lineKind === 'regional-rail') {
-      const crRoute = id.replace('line-', 'CR-') as CommuterRailRoute;
-      if (COMMUTER_RAIL_ROUTES.includes(crRoute)) {
+      const crRoute = id.replace('line-', 'CR-');
+      if (isOneOf(COMMUTER_RAIL_ROUTES, crRoute)) {
         return generateHref(
           ALL_PAGES.singleTrips,
           'serviceAndRidership',
-          {
-            crRoute: id.replace('line-', 'CR-') as CommuterRailRoute,
-            startDate,
-            endDate,
-          },
+          { crRoute, startDate, endDate },
           'commuter-rail'
         );
       }
     }
-    if (lineKind === 'bus' && BUS_ROUTES.includes(shortName as BusRoute)) {
+    if (lineKind === 'bus' && isOneOf(BUS_ROUTES, shortName)) {
       return generateHref(
         ALL_PAGES.singleTrips,
         'serviceAndRidership',
-        { busRoute: shortName as BusRoute, startDate, endDate },
+        { busRoute: shortName, startDate, endDate },
         'bus'
       );
     }
     return null;
   }, [generateHref, id, lineKind, shortName, startDate, endDate]);
 
+  // Each heading names its chart's x-axis, so the two aren't read against each other (#1710)
   const ridershipAndFrequencyLabel = ridershipHistory
-    ? 'Weekday ridership and service levels'
-    : 'Weekday service levels (ridership not available)';
+    ? 'Weekday ridership and service by week'
+    : 'Weekday service by week (ridership not available)';
 
-  const renderSectionLabel = (title: string, rightElement: React.ReactNode = null) => {
+  const renderSectionLabel = (label: string, rightElement: ReactNode = null) => {
     return (
       <h3 className={styles.sectionLabel}>
-        <div className="label">{title}</div>
+        <div className="label">{label}</div>
         {rightElement}
       </h3>
     );
@@ -129,10 +125,10 @@ export const LineCard = (props: Props) => {
   };
 
   return (
-    <CardFrame title={title} details={renderDetails()} titleHref={href}>
-      {renderSectionLabel('Current service levels')}
+    <Widget title={title} titleHref={href} details={renderDetails()} className="pb-16">
+      {renderSectionLabel('Trips per hour by time of day')}
       <ButtonGroup
-        options={serviceDayItems.map((item) => [item.value, item.label])}
+        options={serviceDayItems.map((item): [ServiceDay, string] => [item.value, item.label])}
         pressFunction={setServiceDay}
         selectedIndex={serviceDayItems.findIndex((item) => item.value === serviceDay)}
         additionalDivClass="mb-2"
@@ -143,16 +139,17 @@ export const LineCard = (props: Props) => {
         color={color}
         highestTph={highestTph}
       />
-      {renderSectionLabel(ridershipAndFrequencyLabel)}
-      <ServiceRidershipChart
-        lineId={lineData.id}
-        lineTitle={`${title}, ${serviceDay}`}
-        startDate={startDate}
-        endDate={endDate}
-        ridershipHistory={ridershipHistory}
-        serviceHistory={serviceHistory}
-        color={color}
-      />
-    </CardFrame>
+      <div className="mt-6 border-t border-stone-200 dark:border-stone-800">
+        {renderSectionLabel(ridershipAndFrequencyLabel)}
+        <ServiceRidershipChart
+          lineId={lineData.id}
+          startDate={startDate}
+          endDate={endDate}
+          ridershipHistory={ridershipHistory}
+          serviceHistory={serviceHistory}
+          color={color}
+        />
+      </div>
+    </Widget>
   );
 };

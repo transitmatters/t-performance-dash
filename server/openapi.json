@@ -610,6 +610,52 @@
           "/api"
         ],
         "summary": "Fetch current live alerts from the MBTA v3 API.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "route",
+            "required": false,
+            "schema": {
+              "default": null,
+              "nullable": true,
+              "type": "string"
+            },
+            "description": "Comma-separated MBTA route IDs (e.g. `Red`, `CR-Fairmount` or `1,66`)."
+          },
+          {
+            "in": "query",
+            "name": "route_type",
+            "required": false,
+            "schema": {
+              "default": null,
+              "nullable": true,
+              "type": "string"
+            },
+            "description": "Comma-separated GTFS route types: `0` light rail, `1` subway, `2` commuter rail, `3` bus, `4` ferry."
+          },
+          {
+            "in": "query",
+            "name": "activity",
+            "required": false,
+            "schema": {
+              "default": null,
+              "nullable": true,
+              "type": "string"
+            },
+            "description": "Comma-separated rider activities an alert affects (e.g. `BOARD,EXIT,RIDE` or `USING_WHEELCHAIR`)."
+          },
+          {
+            "in": "query",
+            "name": "stop",
+            "required": false,
+            "schema": {
+              "default": null,
+              "nullable": true,
+              "type": "string"
+            },
+            "description": "Comma-separated MBTA stop IDs."
+          }
+        ],
         "operationId": "getCurrentAlerts"
       }
     },
@@ -669,7 +715,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "MBTA line identifier. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc."
+            "description": "MBTA line identifier. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc. Bus: comma-separated GTFS route ids, summed (e.g. `1` or `114,116,117`; SL1 is `741`), or `Bus` for all bus routes."
           },
           {
             "in": "query",
@@ -687,6 +733,68 @@
           }
         ],
         "operationId": "getLineDelays"
+      }
+    },
+    "/api/shutdowns": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShutdownsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A required query parameter is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "/api"
+        ],
+        "summary": "Retrieve shuttles, suspensions, and station closures on a line that overlap a date range.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "description": "Start of the date range, inclusive (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "description": "End of the date range, inclusive (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "line",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "MBTA line identifier. Rapid transit: `Red`, `Orange`, `Blue`, `Green` (every branch), `Green-B`-`Green-E`, `Mattapan`. Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc."
+          }
+        ],
+        "operationId": "getShutdowns"
       }
     },
     "/api/tripmetrics": {
@@ -1112,7 +1220,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs."
+            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together."
           },
           {
             "in": "query",
@@ -1194,6 +1302,110 @@
         "operationId": "getRidership"
       }
     },
+    "/api/station_ridership": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationRidershipResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A required query parameter is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "/api"
+        ],
+        "summary": "Retrieve weekly ridership at each gated station on a rapid transit line over a date range.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "description": "Start of the date range, inclusive (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "description": "End of the date range, inclusive (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "line_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Rapid transit line identifier: `line-Red`, `line-Orange`, `line-Blue` or `line-Green`."
+          }
+        ],
+        "operationId": "getStationRidership"
+      }
+    },
+    "/api/bus_stop_ridership": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusStopRidershipResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A required query parameter is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "/api"
+        ],
+        "summary": "Retrieve a bus route's average weekday boardings and alightings at each stop, for each fall season.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "route_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "GTFS bus route ID, e.g. `28`, `34E` or `741` (SL1). Combined routes like `17/19` are one request per route."
+          }
+        ],
+        "operationId": "getBusStopRidership"
+      }
+    },
     "/api/reliability": {
       "get": {
         "responses": {
@@ -1221,7 +1433,7 @@
         "tags": [
           "/api"
         ],
-        "summary": "Retrieve on-time performance counts for The RIDE or commuter rail over a date range.",
+        "summary": "Retrieve on-time counts for The RIDE or commuter rail, or headway counts for a subway line or bus route.",
         "parameters": [
           {
             "in": "query",
@@ -1230,7 +1442,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "`RIDE` for The RIDE, a commuter rail route ID (e.g. `CR-Worcester`), or `commuter-rail` for every commuter rail route combined."
+            "description": "`RIDE` for The RIDE, a commuter rail route ID (e.g. `CR-Worcester`), `commuter-rail` for every commuter rail route combined, a subway line (`line-red`, `line-orange`, `line-blue`, `line-green`, `line-mattapan`), or raw GTFS bus route IDs (e.g. `28`, or `741` for SL1), comma-separated to combine them (e.g. `114,116,117`)."
           },
           {
             "in": "query",
@@ -1268,6 +1480,87 @@
           }
         ],
         "operationId": "getReliability"
+      }
+    },
+    "/api/excess_trip_time": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExcessTripTimeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A required query parameter is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "/api"
+        ],
+        "summary": "Retrieve the MBTA's excess trip time for the Red, Orange or Blue Line: riders and their wait and travel minutes against a baseline.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "line",
+            "required": true,
+            "schema": {
+              "enum": [
+                "line-red",
+                "line-orange",
+                "line-blue"
+              ],
+              "type": "string"
+            },
+            "description": "The subway line. The MBTA publishes excess trip time for the Red, Orange and Blue Lines."
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "description": "Start of the date range, inclusive (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "description": "End of the date range, inclusive (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "agg",
+            "required": true,
+            "schema": {
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ],
+              "type": "string"
+            },
+            "description": "Aggregation period: `daily`, `weekly`, or `monthly`."
+          }
+        ],
+        "operationId": "getExcessTripTime"
       }
     },
     "/api/crscorecard": {
@@ -2033,6 +2326,41 @@
         "title": "DwellsAggregateResponse",
         "type": "array"
       },
+      "LiveAlertsParams": {
+        "description": "Query parameters for `/api/alerts`.\n\nEach is passed to the MBTA v3 API as a `filter[...]`, so a list is one comma-separated value.\n\nAttributes:\n    route: Comma-separated route IDs.\n    route_type: Comma-separated GTFS route types.\n    activity: Comma-separated rider activities an alert affects.\n    stop: Comma-separated stop IDs.",
+        "properties": {
+          "route": {
+            "default": null,
+            "description": "Comma-separated MBTA route IDs (e.g. `Red`, `CR-Fairmount` or `1,66`).",
+            "title": "Route",
+            "nullable": true,
+            "type": "string"
+          },
+          "route_type": {
+            "default": null,
+            "description": "Comma-separated GTFS route types: `0` light rail, `1` subway, `2` commuter rail, `3` bus, `4` ferry.",
+            "title": "Route Type",
+            "nullable": true,
+            "type": "string"
+          },
+          "activity": {
+            "default": null,
+            "description": "Comma-separated rider activities an alert affects (e.g. `BOARD,EXIT,RIDE` or `USING_WHEELCHAIR`).",
+            "title": "Activity",
+            "nullable": true,
+            "type": "string"
+          },
+          "stop": {
+            "default": null,
+            "description": "Comma-separated MBTA stop IDs.",
+            "title": "Stop",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "title": "LiveAlertsParams",
+        "type": "object"
+      },
       "LiveAlertsResponse": {
         "description": "Response for `/api/alerts`: current MBTA alerts with one of the effects listed on `LiveAlert`.",
         "items": {
@@ -2042,7 +2370,7 @@
         "type": "array"
       },
       "AlertDelaysByLineParams": {
-        "description": "Parameters for the `/api/linedelays` endpoint.\n\nAttributes:\n    start_date: Start of date range (YYYY-MM-DD).\n    end_date: End of date range (YYYY-MM-DD).\n    line: Line identifier (e.g., `Red`, `Orange`, `Green-B`).\n    agg: Aggregation level \u2014 `daily` or `weekly`. Defaults to `weekly`.",
+        "description": "Parameters for the `/api/linedelays` endpoint.\n\nAttributes:\n    start_date: Start of date range (YYYY-MM-DD).\n    end_date: End of date range (YYYY-MM-DD).\n    line: Line identifier (e.g., `Red`, `Orange`, `Green-B`), or comma-separated bus route ids.\n    agg: Aggregation level \u2014 `daily` or `weekly`. Defaults to `weekly`.",
         "properties": {
           "start_date": {
             "description": "Start of the date range, inclusive (YYYY-MM-DD).",
@@ -2057,7 +2385,7 @@
             "type": "string"
           },
           "line": {
-            "description": "MBTA line identifier. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc.",
+            "description": "MBTA line identifier. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc. Bus: comma-separated GTFS route ids, summed (e.g. `1` or `114,116,117`; SL1 is `741`), or `Bus` for all bus routes.",
             "title": "Line",
             "type": "string"
           },
@@ -2086,6 +2414,43 @@
           "$ref": "#/components/schemas/LineDelayEntry"
         },
         "title": "LineDelaysResponse",
+        "type": "array"
+      },
+      "ShutdownsParams": {
+        "description": "Parameters for the `/api/shutdowns` endpoint.\n\nAttributes:\n    start_date: Start of date range (YYYY-MM-DD).\n    end_date: End of date range (YYYY-MM-DD).\n    line: Line identifier (e.g., `Red`, `Green`, `Green-B`, `CR-Worcester`).",
+        "properties": {
+          "start_date": {
+            "description": "Start of the date range, inclusive (YYYY-MM-DD).",
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "end_date": {
+            "description": "End of the date range, inclusive (YYYY-MM-DD).",
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "line": {
+            "description": "MBTA line identifier. Rapid transit: `Red`, `Orange`, `Blue`, `Green` (every branch), `Green-B`-`Green-E`, `Mattapan`. Commuter rail: `CR-Fairmount`, `CR-Lowell`, etc.",
+            "title": "Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_date",
+          "end_date",
+          "line"
+        ],
+        "title": "ShutdownsParams",
+        "type": "object"
+      },
+      "ShutdownsResponse": {
+        "description": "Response for `/api/shutdowns`: shutdowns overlapping the date range, sorted by start date.",
+        "items": {
+          "$ref": "#/components/schemas/ShutdownEntry"
+        },
+        "title": "ShutdownsResponse",
         "type": "array"
       },
       "TripMetricsByLineParams": {
@@ -2296,7 +2661,7 @@
         "type": "array"
       },
       "ScheduledServiceParams": {
-        "description": "Parameters for the `/api/scheduledservice` endpoint.\n\nAttributes:\n    start_date: Start of date range.\n    end_date: End of date range.\n    route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`).\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
+        "description": "Parameters for the `/api/scheduledservice` endpoint.\n\nAttributes:\n    start_date: Start of date range.\n    end_date: End of date range.\n    route_id: Route identifier (e.g., `Red`, `1`, `CR-Fairmount`), or several comma-separated\n        route identifiers (e.g., `17,19`) to sum their service together.\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
         "properties": {
           "start_date": {
             "description": "Start of the date range, inclusive (YYYY-MM-DD).",
@@ -2311,7 +2676,7 @@
             "type": "string"
           },
           "route_id": {
-            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs.",
+            "description": "MBTA route ID. Rapid transit: `Red`, `Orange`, `Blue`, `Green-B`-`Green-E`, `Mattapan`. Bus: numeric string (e.g. `1`, `66`). Commuter rail: `CR-{line}` (e.g. `CR-Fairmount`). Ferry: `Boat-F1`, `Boat-F4`, etc. Use `/api/routes` to list all valid route IDs. Pass several comma-separated route IDs (e.g. `17,19`) to get their service summed together.",
             "title": "Route Id",
             "type": "string"
           },
@@ -2408,11 +2773,93 @@
         "title": "RidershipResponse",
         "type": "array"
       },
-      "ReliabilityParams": {
-        "description": "Parameters for the `/api/reliability` endpoint.\n\nAttributes:\n    route_id: `RIDE`, a commuter rail route, or `commuter-rail` for all of commuter rail.\n    start_date: Start of date range.\n    end_date: End of date range.\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
+      "StationRidershipParams": {
+        "description": "Parameters for the `/api/station_ridership` endpoint.\n\nAttributes:\n    start_date: Start of date range.\n    end_date: End of date range.\n    line_id: Rapid transit line identifier.",
+        "properties": {
+          "start_date": {
+            "description": "Start of the date range, inclusive (YYYY-MM-DD).",
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "end_date": {
+            "description": "End of the date range, inclusive (YYYY-MM-DD).",
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "line_id": {
+            "description": "Rapid transit line identifier: `line-Red`, `line-Orange`, `line-Blue` or `line-Green`.",
+            "title": "Line Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_date",
+          "end_date",
+          "line_id"
+        ],
+        "title": "StationRidershipParams",
+        "type": "object"
+      },
+      "StationRidershipResponse": {
+        "description": "Response for `/api/station_ridership`: weekly ridership by station over the date range.",
+        "items": {
+          "$ref": "#/components/schemas/StationRidershipEntry"
+        },
+        "title": "StationRidershipResponse",
+        "type": "array"
+      },
+      "BusStopRidershipParams": {
+        "description": "Parameters for the `/api/bus_stop_ridership` endpoint.\n\nAttributes:\n    route_id: GTFS bus route ID.",
         "properties": {
           "route_id": {
-            "description": "`RIDE` for The RIDE, a commuter rail route ID (e.g. `CR-Worcester`), or `commuter-rail` for every commuter rail route combined.",
+            "description": "GTFS bus route ID, e.g. `28`, `34E` or `741` (SL1). Combined routes like `17/19` are one request per route.",
+            "title": "Route Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route_id"
+        ],
+        "title": "BusStopRidershipParams",
+        "type": "object"
+      },
+      "BusStopRidershipResponse": {
+        "description": "Response for `/api/bus_stop_ridership`: average weekday boardings and alightings at each stop of a bus route.\n\nFrom the MBTA's seasonal per-trip ridership counts, published about once a year. It doesn't follow a date range.\n\nAttributes:\n    route_id: GTFS bus route ID.\n    seasons: Each fall season the MBTA has counted the route in, oldest first. Empty if the route isn't covered.\n    stop_names: Names of the stops in `seasons`, keyed by GTFS stop ID.",
+        "properties": {
+          "route_id": {
+            "title": "Route Id",
+            "type": "string"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/BusStopRidershipSeason"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
+          "stop_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Stop Names",
+            "type": "object"
+          }
+        },
+        "required": [
+          "route_id",
+          "seasons",
+          "stop_names"
+        ],
+        "title": "BusStopRidershipResponse",
+        "type": "object"
+      },
+      "ReliabilityParams": {
+        "description": "Parameters for the `/api/reliability` endpoint.\n\nAttributes:\n    route_id: `RIDE`, a commuter rail route, `commuter-rail` for all of commuter rail, a subway line, or\n        comma-separated bus route IDs.\n    start_date: Start of date range.\n    end_date: End of date range.\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
+        "properties": {
+          "route_id": {
+            "description": "`RIDE` for The RIDE, a commuter rail route ID (e.g. `CR-Worcester`), `commuter-rail` for every commuter rail route combined, a subway line (`line-red`, `line-orange`, `line-blue`, `line-green`, `line-mattapan`), or raw GTFS bus route IDs (e.g. `28`, or `741` for SL1), comma-separated to combine them (e.g. `114,116,117`).",
             "title": "Route Id",
             "type": "string"
           },
@@ -2449,11 +2896,64 @@
         "type": "object"
       },
       "ReliabilityResponse": {
-        "description": "Response for `/api/reliability`: on-time performance counts, one entry per period.",
+        "description": "Response for `/api/reliability`: on-time performance or headway counts, one entry per period.",
         "items": {
           "$ref": "#/components/schemas/ReliabilityEntry"
         },
         "title": "ReliabilityResponse",
+        "type": "array"
+      },
+      "ExcessTripTimeParams": {
+        "description": "Parameters for the `/api/excess_trip_time` endpoint.\n\nAttributes:\n    line: The subway line.\n    start_date: Start of date range.\n    end_date: End of date range.\n    agg: Aggregation level \u2014 `daily`, `weekly`, or `monthly`.",
+        "properties": {
+          "line": {
+            "description": "The subway line. The MBTA publishes excess trip time for the Red, Orange and Blue Lines.",
+            "enum": [
+              "line-red",
+              "line-orange",
+              "line-blue"
+            ],
+            "title": "Line",
+            "type": "string"
+          },
+          "start_date": {
+            "description": "Start of the date range, inclusive (YYYY-MM-DD).",
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "end_date": {
+            "description": "End of the date range, inclusive (YYYY-MM-DD).",
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "agg": {
+            "description": "Aggregation period: `daily`, `weekly`, or `monthly`.",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Agg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "start_date",
+          "end_date",
+          "agg"
+        ],
+        "title": "ExcessTripTimeParams",
+        "type": "object"
+      },
+      "ExcessTripTimeResponse": {
+        "description": "Response for `/api/excess_trip_time`: excess trip time sums for a subway line, one entry per period.",
+        "items": {
+          "$ref": "#/components/schemas/ExcessTripTimeEntry"
+        },
+        "title": "ExcessTripTimeResponse",
         "type": "array"
       },
       "CrScorecardParams": {
@@ -2790,7 +3290,7 @@
       },
       "StopsResponse": {
         "additionalProperties": true,
-        "description": "Response for `/api/stops/{route_id}` \u2014 station/stop info for a route.\n\nAttributes:\n    type: Route type: `rapidtransit`, `bus`, `commuter-rail` or `ferry`.\n    direction: Map of direction ID to direction name (e.g., `{\"0\": \"Southbound\"}`).\n    stations: Ordered list of stations/stops along the route.\n    service_start: Service start date, if applicable.\n    service_end: Service end date, if applicable.",
+        "description": "Response for `/api/stops/{route_id}` \u2014 station/stop info for a route.\n\nAttributes:\n    type: Route type: `rapidtransit`, `bus`, `commuter-rail` or `ferry`.\n    direction: Map of direction key to direction name. Bus, commuter rail and ferry keys are the GTFS\n        `direction_id` (`{\"0\": \"outbound\", \"1\": \"inbound\"}`). Rapid transit keys are the reverse of GTFS:\n        `{\"0\": \"northbound\", \"1\": \"southbound\"}` on Red, but GTFS calls northbound direction 1.\n    gtfs_direction_id: Map of direction key to GTFS `direction_id`. Only set on rapid transit routes, where it is\n        `{\"0\": 1, \"1\": 0}`.\n    stations: Ordered list of stations/stops along the route.\n    service_start: Service start date, if applicable.\n    service_end: Service end date, if applicable.",
         "properties": {
           "type": {
             "title": "Type",
@@ -2801,6 +3301,15 @@
               "type": "string"
             },
             "title": "Direction",
+            "type": "object"
+          },
+          "gtfs_direction_id": {
+            "default": null,
+            "title": "Gtfs Direction Id",
+            "nullable": true,
+            "additionalProperties": {
+              "type": "integer"
+            },
             "type": "object"
           },
           "stations": {
@@ -2848,7 +3357,7 @@
       },
       "HeadwayEvent": {
         "additionalProperties": true,
-        "description": "The time between two consecutive departures from the requested stop(s).\n\nTimes are local (Eastern) wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`, with no offset.\n\nAttributes:\n    route_id: Route of the departing trip (e.g. `Red`, `28`, `CR-Fairmount`).\n    direction: Direction ID as a string (`\"0\"` or `\"1\"`). Dwells and travel times use integers.\n    current_dep_dt: Departure time.\n    headway_time_sec: Seconds since the previous departure.\n    benchmark_headway_time_sec: Scheduled headway in seconds, or `null` when unavailable.\n    vehicle_consist: Car numbers separated by `|` (e.g. `1850|1851`), or `null` when unavailable.\n    vehicle_label: Vehicle label; may be empty.",
+        "description": "The time between two consecutive departures from the requested stop(s).\n\nTimes are local (Eastern) wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`, with no offset.\n\nAttributes:\n    route_id: Route of the departing trip (e.g. `Red`, `28`, `CR-Fairmount`).\n    direction: Direction ID as a string (`\"0\"` or `\"1\"`). Dwells and travel times use integers.\n    current_dep_dt: Departure time.\n    headway_time_sec: Seconds since the previous departure.\n    benchmark_headway_time_sec: Scheduled headway in seconds, or `null` when unavailable.\n    vehicle_consist: Car numbers separated by `|` (e.g. `1850|1851`), or `null` when unavailable.\n    occupancy_status: GTFS-RT occupancy status of each car, separated by `|` in `vehicle_consist` order\n        (e.g. `MANY_SEATS_AVAILABLE|STANDING_ROOM_ONLY`). A car without a reading is `NO_DATA_AVAILABLE`.\n        `null` when no car reported, which covers everything but Red and Orange Line cars with sensors and\n        any day before 2026-10-22. Read on arrival at the next stop, so it shows how full the train left this one.\n    occupancy_percentage: Occupancy percentage of each car, separated by `|` in the same order, with an\n        empty slot for a car without a reading (e.g. `6.0||4.0`), or `null` when no car reported.\n    vehicle_label: Vehicle label; may be empty.",
         "properties": {
           "route_id": {
             "title": "Route Id",
@@ -2878,6 +3387,18 @@
             "nullable": true,
             "type": "string"
           },
+          "occupancy_status": {
+            "default": null,
+            "title": "Occupancy Status",
+            "nullable": true,
+            "type": "string"
+          },
+          "occupancy_percentage": {
+            "default": null,
+            "title": "Occupancy Percentage",
+            "nullable": true,
+            "type": "string"
+          },
           "vehicle_label": {
             "title": "Vehicle Label",
             "type": "string"
@@ -2895,7 +3416,7 @@
       },
       "DwellEvent": {
         "additionalProperties": true,
-        "description": "The time a vehicle spent stopped at the requested stop(s).\n\nTimes are local (Eastern) wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`, with no offset.\n\nAttributes:\n    route_id: Route of the trip (e.g. `Red`, `1`, `CR-Fairmount`).\n    direction: Direction ID (`0` or `1`).\n    arr_dt: Arrival time.\n    dep_dt: Departure time.\n    dwell_time_sec: Seconds between arrival and departure.\n    vehicle_consist: Car numbers separated by `|`, or `null` when unavailable.\n    vehicle_label: Vehicle label; may be empty.",
+        "description": "The time a vehicle spent stopped at the requested stop(s).\n\nTimes are local (Eastern) wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`, with no offset.\n\nAttributes:\n    route_id: Route of the trip (e.g. `Red`, `1`, `CR-Fairmount`).\n    direction: Direction ID (`0` or `1`).\n    arr_dt: Arrival time.\n    dep_dt: Departure time.\n    dwell_time_sec: Seconds between arrival and departure.\n    vehicle_consist: Car numbers separated by `|`, or `null` when unavailable.\n    occupancy_status: GTFS-RT occupancy status of each car, separated by `|` in `vehicle_consist` order\n        (e.g. `MANY_SEATS_AVAILABLE|STANDING_ROOM_ONLY`). A car without a reading is `NO_DATA_AVAILABLE`.\n        `null` when no car reported, which covers everything but Red and Orange Line cars with sensors and\n        any day before 2026-10-22. Read on arrival at the next stop, so it shows how full the train left this one.\n    occupancy_percentage: Occupancy percentage of each car, separated by `|` in the same order, with an\n        empty slot for a car without a reading (e.g. `6.0||4.0`), or `null` when no car reported.\n    vehicle_label: Vehicle label; may be empty.",
         "properties": {
           "route_id": {
             "title": "Route Id",
@@ -2923,6 +3444,18 @@
             "nullable": true,
             "type": "string"
           },
+          "occupancy_status": {
+            "default": null,
+            "title": "Occupancy Status",
+            "nullable": true,
+            "type": "string"
+          },
+          "occupancy_percentage": {
+            "default": null,
+            "title": "Occupancy Percentage",
+            "nullable": true,
+            "type": "string"
+          },
           "vehicle_label": {
             "title": "Vehicle Label",
             "type": "string"
@@ -2941,7 +3474,7 @@
       },
       "TravelTimeEvent": {
         "additionalProperties": true,
-        "description": "A trip's travel time between the requested origin and destination stops.\n\nTimes are local (Eastern) wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`, with no offset.\n\nAttributes:\n    route_id: Route of the trip (e.g. `Red`, `28`, `CR-Fairmount`).\n    direction: Direction ID (`0` or `1`).\n    dep_dt: Departure time from the origin.\n    arr_dt: Arrival time at the destination.\n    travel_time_sec: Travel time in seconds.\n    benchmark_travel_time_sec: Scheduled travel time in seconds, or `null` when unavailable.\n    tm_benchmark_travel_time_sec: TransitMatters benchmark travel time in seconds for the stop pair\n        (the same on every event), or `null` when there is none (bus, commuter rail, ferry).\n    vehicle_consist: Car numbers separated by `|`, or `null` when unavailable.\n    vehicle_label: Vehicle label; may be empty.",
+        "description": "A trip's travel time between the requested origin and destination stops.\n\nTimes are local (Eastern) wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`, with no offset.\n\nAttributes:\n    route_id: Route of the trip (e.g. `Red`, `28`, `CR-Fairmount`).\n    direction: Direction ID (`0` or `1`).\n    dep_dt: Departure time from the origin.\n    arr_dt: Arrival time at the destination.\n    travel_time_sec: Travel time in seconds.\n    benchmark_travel_time_sec: Scheduled travel time in seconds, or `null` when unavailable.\n    tm_benchmark_travel_time_sec: TransitMatters benchmark travel time in seconds for the stop pair\n        (the same on every event), or `null` when there is none (bus, commuter rail, ferry).\n    vehicle_consist: Car numbers separated by `|`, or `null` when unavailable.\n    occupancy_status: GTFS-RT occupancy status of each car, separated by `|` in `vehicle_consist` order\n        (e.g. `MANY_SEATS_AVAILABLE|STANDING_ROOM_ONLY`). A car without a reading is `NO_DATA_AVAILABLE`.\n        `null` when no car reported, which covers everything but Red and Orange Line cars with sensors and\n        any day before 2026-10-22. Read on arrival at the next stop, so it shows how full the train left this one.\n    occupancy_percentage: Occupancy percentage of each car, separated by `|` in the same order, with an\n        empty slot for a car without a reading (e.g. `6.0||4.0`), or `null` when no car reported.\n    vehicle_label: Vehicle label; may be empty.",
         "properties": {
           "route_id": {
             "title": "Route Id",
@@ -2978,6 +3511,18 @@
           "vehicle_consist": {
             "default": null,
             "title": "Vehicle Consist",
+            "nullable": true,
+            "type": "string"
+          },
+          "occupancy_status": {
+            "default": null,
+            "title": "Occupancy Status",
+            "nullable": true,
+            "type": "string"
+          },
+          "occupancy_percentage": {
+            "default": null,
+            "title": "Occupancy Percentage",
             "nullable": true,
             "type": "string"
           },
@@ -3162,7 +3707,7 @@
             "type": "number"
           },
           "dep_time_from_epoch": {
-            "description": "Bucket start as `1970-01-01THH:MM:SS`. Departures after midnight and before 03:30 use `1970-01-02`.",
+            "description": "Bucket start as `1970-01-01THH:MM:SS`. Departures after midnight and before 03:00 use `1970-01-02`.",
             "title": "Dep Time From Epoch",
             "type": "string"
           },
@@ -3265,6 +3810,13 @@
           "on_time": {
             "description": "Number of headways within 25% of the scheduled headway (0 when there is no schedule).",
             "title": "On Time",
+            "type": "integer"
+          },
+          "scheduled": {
+            "default": null,
+            "description": "Number of headways with a scheduled headway to compare against. Bunched and on-time shares are out of this rather than `count`; 0 means the day has no schedule (the subway before 2021). Missing from responses served before it was added, so fall back to `count`.",
+            "title": "Scheduled",
+            "nullable": true,
             "type": "integer"
           }
         },
@@ -3385,7 +3937,7 @@
       },
       "LineDelayEntry": {
         "additionalProperties": true,
-        "description": "Alert-reported delay on a line for one day or week, in minutes, by cause.\n\nAttributes:\n    date: Day, or the Monday starting the week (`YYYY-MM-DD`).\n    line: Line as requested (e.g. `Red`, `Green-B`, `CR-Fairmount`).\n    total_delay_time: Total delay.\n    brake_problem: Delay attributed to brake problems.\n    car_traffic: Delay attributed to car traffic.\n    disabled_vehicle: Delay attributed to disabled vehicles.\n    door_problem: Delay attributed to door problems.\n    fire: Delay attributed to fires.\n    flooding: Delay attributed to flooding.\n    mechanical_problem: Delay attributed to mechanical problems.\n    medical_emergency: Delay attributed to medical emergencies.\n    other: Delay attributed to other causes.\n    police_activity: Delay attributed to police activity.\n    power_problem: Delay attributed to power problems.\n    signal_problem: Delay attributed to signal problems.\n    switch_problem: Delay attributed to switch problems.\n    track_issue: Delay attributed to track issues.\n    track_work: Delay attributed to track work.",
+        "description": "Alert-reported delay on a line for one day or week, in minutes, by cause.\n\nThe per-cause fields add up the delay each alert *stated* (\"delays of about 15\nminutes\"). For subway lines and bus routes, `delay_alert_minutes` is how long those\nsame alerts were actually up; per-cause versions are returned as\n`delay_alert_minutes_<cause>` (e.g. `delay_alert_minutes_signal_problem`). Commuter\nRail has stated delay only.\n\nAttributes:\n    date: Day, or the Monday starting the week (`YYYY-MM-DD`).\n    line: Line as requested (e.g. `Red`, `Green-B`, `CR-Fairmount`).\n    total_delay_time: Total stated delay.\n    delay_alert_minutes: Minutes at least one delay alert was up (subway and bus only;\n        absent for days without alert history).\n    brake_problem: Delay attributed to brake problems.\n    car_traffic: Delay attributed to car traffic.\n    disabled_vehicle: Delay attributed to disabled vehicles.\n    door_problem: Delay attributed to door problems.\n    fire: Delay attributed to fires.\n    flooding: Delay attributed to flooding.\n    mechanical_problem: Delay attributed to mechanical problems.\n    medical_emergency: Delay attributed to medical emergencies.\n    other: Delay attributed to other causes.\n    police_activity: Delay attributed to police activity.\n    power_problem: Delay attributed to power problems.\n    signal_problem: Delay attributed to signal problems.\n    switch_problem: Delay attributed to switch problems.\n    track_issue: Delay attributed to track issues.\n    track_work: Delay attributed to track work.",
         "properties": {
           "date": {
             "title": "Date",
@@ -3397,6 +3949,12 @@
           },
           "total_delay_time": {
             "title": "Total Delay Time",
+            "type": "integer"
+          },
+          "delay_alert_minutes": {
+            "default": null,
+            "title": "Delay Alert Minutes",
+            "nullable": true,
             "type": "integer"
           },
           "brake_problem": {
@@ -3483,6 +4041,88 @@
         "title": "LineDelayEntry",
         "type": "object"
       },
+      "ShutdownEntry": {
+        "additionalProperties": true,
+        "description": "A shuttle, suspension, or station closure alert that ran at least 3 hours.\n\nAttributes:\n    line: Line as requested (e.g. `Red`, `Green`, `CR-Worcester`).\n    alert_id: MBTA alert ID.\n    effect: Alert effect: `SHUTTLE`, `SUSPENSION`, or `STATION_CLOSURE`.\n    cause: Alert cause (e.g. `MAINTENANCE`, `CONSTRUCTION`), if given.\n    header: Alert header text.\n    stops: Stop and station IDs the alert lists on this line.\n    periods: When the shutdown was in effect, in order.\n    first_start: Service date of the first period's start (`YYYY-MM-DD`).\n    last_end: Service date of the last period's end (`YYYY-MM-DD`).",
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "alert_id": {
+            "title": "Alert Id",
+            "type": "string"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
+          "cause": {
+            "default": null,
+            "title": "Cause",
+            "nullable": true,
+            "type": "string"
+          },
+          "header": {
+            "title": "Header",
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stops",
+            "type": "array"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/ShutdownPeriod"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "first_start": {
+            "title": "First Start",
+            "type": "string"
+          },
+          "last_end": {
+            "title": "Last End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "alert_id",
+          "effect",
+          "header",
+          "stops",
+          "periods",
+          "first_start",
+          "last_end"
+        ],
+        "title": "ShutdownEntry",
+        "type": "object"
+      },
+      "ShutdownPeriod": {
+        "additionalProperties": true,
+        "description": "When a shutdown was in effect.\n\nAttributes:\n    start: Start, as an ISO 8601 timestamp with offset.\n    end: End, as an ISO 8601 timestamp with offset. Cut short if the alert was taken down early.",
+        "properties": {
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "ShutdownPeriod",
+        "type": "object"
+      },
       "TripMetricsEntry": {
         "additionalProperties": true,
         "description": "Delivered trip metrics for a line over one day, week or month.\n\nEntries can also have per-fleet share fields named `fleet_mix_<type>` (e.g. `fleet_mix_red1`,\n`fleet_mix_type7`), which vary by line and are omitted when unknown.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    line: Line ID (e.g. `line-red`).\n    count: Trips delivered (the median daily count for weekly and monthly data).\n    total_time: Total trip time in seconds.\n    miles_covered: Total miles covered.\n    avg_car_age: Average car age in years, if known.\n    pct_new_trips: Percentage of trips run with new cars, if known.",
@@ -3530,9 +4170,57 @@
         "title": "TripMetricsEntry",
         "type": "object"
       },
+      "BusBandTotals": {
+        "additionalProperties": true,
+        "description": "A bus route's totals for one time band, as in `BusTripMetricsEntry.time_bands`.\n\nAttributes:\n    count: Trips delivered.\n    n_traversals: Segment traversals measured.\n    n_interpolated: Traversals whose times were interpolated.\n    miles_covered: Total miles covered.\n    total_time: Total trip time in seconds.\n    total_dwell: Seconds spent around the stops in `n_dwell_stops`.\n    n_dwell_stops: Stops with an observed dwell.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "number"
+          },
+          "n_traversals": {
+            "title": "N Traversals",
+            "type": "number"
+          },
+          "n_interpolated": {
+            "default": null,
+            "title": "N Interpolated",
+            "nullable": true,
+            "type": "number"
+          },
+          "miles_covered": {
+            "title": "Miles Covered",
+            "type": "number"
+          },
+          "total_time": {
+            "title": "Total Time",
+            "type": "number"
+          },
+          "total_dwell": {
+            "default": null,
+            "title": "Total Dwell",
+            "nullable": true,
+            "type": "number"
+          },
+          "n_dwell_stops": {
+            "default": null,
+            "title": "N Dwell Stops",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "n_traversals",
+          "miles_covered",
+          "total_time"
+        ],
+        "title": "BusBandTotals",
+        "type": "object"
+      },
       "BusTripMetricsEntry": {
         "additionalProperties": true,
-        "description": "Delivered trip metrics for a bus route (or group of routes) over one day, week or month.\n\nEntries can also have fleet fields: `fleet_trips` (trips with a known vehicle), `avg_bus_age`,\n`pct_<type>_trips` and per-propulsion shares named `fleet_mix_<type>` (e.g. `fleet_mix_hybrid`).\nThese are omitted when unknown. Daily entries for the whole day (no `time_band`) also have\n`median_speed_mph` and `mean_speed_mph`.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    route: Route ID, or the comma-separated group that was requested.\n    count: Trips delivered.\n    total_time: Total trip time in seconds.\n    miles_covered: Total miles covered.\n    n_traversals: Segment traversals measured.",
+        "description": "Delivered trip metrics for a bus route (or group of routes) over one day, week or month.\n\nEntries can also have `pct_<type>_trips` fields and per-propulsion shares named\n`fleet_mix_<type>` (e.g. `fleet_mix_hybrid`), omitted when unknown.\n\nThe `headways_*` fields count headways at mid-route timepoints by their ratio to the scheduled\nheadway, in the same buckets as `/api/reliability`. They're counted from 2025-12-24 and for the\nwhole day only, so they're omitted before then and when a `time_band` is requested.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    route: Route ID, or the comma-separated group that was requested.\n    count: Trips delivered.\n    total_time: Total trip time in seconds, arrival to arrival, so including dwell.\n    miles_covered: Total miles covered.\n    n_traversals: Segment traversals measured.\n    headways_under_50: Headways at most half the scheduled headway (bunched).\n    headways_50_75: Headways over 50% and up to 75% of scheduled.\n    headways_75_125: Headways over 75% and under 125% of scheduled.\n    headways_125_150: Headways 125% up to 150% of scheduled.\n    headways_over_150: Headways 150% of scheduled or more.\n    scheduled_trips: Trips scheduled. From 2025-12-24, and omitted when a `time_band` is set.\n    unobserved_trips: Scheduled trips with no observed stop, an estimate of trips dropped.\n        Omitted with `scheduled_trips`.\n    total_dwell: Seconds spent around the stops in `n_dwell_stops`. Missing from daily rows\n        written before the pipeline recorded dwell.\n    n_dwell_stops: Stops with an observed dwell, leaving out each trip's first stop (layover).\n        Average dwell per stop is `total_dwell / n_dwell_stops`.\n    n_interpolated: Traversals whose times were interpolated.\n    median_speed_mph: Median traversal speed. Daily, whole-day entries only.\n    mean_speed_mph: Mean traversal speed. Daily, whole-day entries only.\n    day_type: `business_day` or `weekend_or_holiday`, on daily entries.\n    fleet_trips: Trips with a known vehicle. Omitted when unknown.\n    avg_bus_age: Average bus age in years. Omitted when unknown.\n    pct_battery_trips: Percentage of trips run by battery buses. Omitted when unknown.\n    time_bands: The same totals by departure window, keyed by time band (`am_peak`, ...).\n        Absent before 2025-12-24 and when a `time_band` is requested.",
         "properties": {
           "date": {
             "title": "Date",
@@ -3556,6 +4244,111 @@
           },
           "n_traversals": {
             "title": "N Traversals",
+            "type": "number"
+          },
+          "n_interpolated": {
+            "default": null,
+            "title": "N Interpolated",
+            "nullable": true,
+            "type": "number"
+          },
+          "median_speed_mph": {
+            "default": null,
+            "title": "Median Speed Mph",
+            "nullable": true,
+            "type": "number"
+          },
+          "mean_speed_mph": {
+            "default": null,
+            "title": "Mean Speed Mph",
+            "nullable": true,
+            "type": "number"
+          },
+          "day_type": {
+            "default": null,
+            "title": "Day Type",
+            "nullable": true,
+            "type": "string"
+          },
+          "fleet_trips": {
+            "default": null,
+            "title": "Fleet Trips",
+            "nullable": true,
+            "type": "number"
+          },
+          "avg_bus_age": {
+            "default": null,
+            "title": "Avg Bus Age",
+            "nullable": true,
+            "type": "number"
+          },
+          "pct_battery_trips": {
+            "default": null,
+            "title": "Pct Battery Trips",
+            "nullable": true,
+            "type": "number"
+          },
+          "time_bands": {
+            "default": null,
+            "title": "Time Bands",
+            "nullable": true,
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BusBandTotals"
+            },
+            "type": "object"
+          },
+          "headways_under_50": {
+            "default": null,
+            "title": "Headways Under 50",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_50_75": {
+            "default": null,
+            "title": "Headways 50 75",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_75_125": {
+            "default": null,
+            "title": "Headways 75 125",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_125_150": {
+            "default": null,
+            "title": "Headways 125 150",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_over_150": {
+            "default": null,
+            "title": "Headways Over 150",
+            "nullable": true,
+            "type": "integer"
+          },
+          "scheduled_trips": {
+            "default": null,
+            "title": "Scheduled Trips",
+            "nullable": true,
+            "type": "integer"
+          },
+          "unobserved_trips": {
+            "default": null,
+            "title": "Unobserved Trips",
+            "nullable": true,
+            "type": "integer"
+          },
+          "total_dwell": {
+            "default": null,
+            "title": "Total Dwell",
+            "nullable": true,
+            "type": "number"
+          },
+          "n_dwell_stops": {
+            "default": null,
+            "title": "N Dwell Stops",
+            "nullable": true,
             "type": "number"
           }
         },
@@ -3572,7 +4365,7 @@
       },
       "CrTripMetricsEntry": {
         "additionalProperties": true,
-        "description": "Commuter Rail fleet metrics for a route over one day, week or month.\n\nEntries also have per-fleet shares named `fleet_mix_<type>` (e.g. `fleet_mix_rotem`), and\n`avg_cab_car_age` when known.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    route: Route ID, or `all`.\n    fleet_trips: Trips with a known cab car.",
+        "description": "Commuter Rail fleet metrics for a route over one day, week or month.\n\nEntries also have per-fleet shares named `fleet_mix_<type>` (e.g. `fleet_mix_rotem`).\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    route: Route ID, or `all`.\n    fleet_trips: Trips with a known cab car.\n    avg_cab_car_age: Average cab car age in years, when known.",
         "properties": {
           "date": {
             "title": "Date",
@@ -3587,6 +4380,12 @@
             "title": "Fleet Trips",
             "nullable": true,
             "type": "number"
+          },
+          "avg_cab_car_age": {
+            "default": null,
+            "title": "Avg Cab Car Age",
+            "nullable": true,
+            "type": "number"
           }
         },
         "required": [
@@ -3598,7 +4397,7 @@
       },
       "BusSpeedLeaderboardEntry": {
         "additionalProperties": true,
-        "description": "A bus route's totals over the date range. Speed in mph is `miles_covered / (total_time / 3600)`.\n\nAttributes:\n    route: Route ID.\n    count: Trips delivered.\n    total_time: Total trip time in seconds.\n    miles_covered: Total miles covered.\n    n_traversals: Segment traversals measured.",
+        "description": "A bus route's totals over the date range. Speed in mph is `miles_covered / (total_time / 3600)`.\n\n`total_dwell`, `n_dwell_stops` and `n_days` are missing from leaderboards computed before they\nwere added, such as the static sample data.\n\nThe `headways_*` fields are as in `BusTripMetricsEntry`, summed over the days that have them, and\nomitted when none do.\n\nRoutes with fleet data also have its stats for the range, each day weighted by `fleet_trips`:\nthe fields below and per-propulsion shares named `fleet_mix_<type>` (e.g. `fleet_mix_hybrid`).\nThese are omitted when unknown.\n\nAttributes:\n    route: Route ID.\n    count: Trips delivered.\n    total_time: Total trip time in seconds, arrival to arrival, so including dwell.\n    miles_covered: Total miles covered.\n    n_traversals: Segment traversals measured.\n    headways_under_50: Headways at most half the scheduled headway (bunched).\n    headways_50_75: Headways over 50% and up to 75% of scheduled.\n    headways_75_125: Headways over 75% and under 125% of scheduled.\n    headways_125_150: Headways 125% up to 150% of scheduled.\n    headways_over_150: Headways 150% of scheduled or more.\n    scheduled_trips: Trips scheduled, on the days in the range from 2025-12-24.\n    unobserved_trips: Scheduled trips with no observed stop, an estimate of trips dropped.\n        Omitted with `scheduled_trips`.\n    total_dwell: Seconds spent around the stops in `n_dwell_stops`. Its share of the route's\n        time is `total_dwell / total_time`.\n    n_dwell_stops: Stops with an observed dwell, leaving out each trip's first stop (layover).\n        Average dwell per stop is `total_dwell / n_dwell_stops`.\n    n_days: Days in the range with recorded speed data for the route.\n    fleet_trips: Trips with a known vehicle.\n    pct_battery_trips: Percentage of those trips run by battery-electric buses.\n    avg_bus_age: Average bus age in years.",
         "properties": {
           "route": {
             "title": "Route",
@@ -3618,6 +4417,84 @@
           },
           "n_traversals": {
             "title": "N Traversals",
+            "type": "number"
+          },
+          "headways_under_50": {
+            "default": null,
+            "title": "Headways Under 50",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_50_75": {
+            "default": null,
+            "title": "Headways 50 75",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_75_125": {
+            "default": null,
+            "title": "Headways 75 125",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_125_150": {
+            "default": null,
+            "title": "Headways 125 150",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_over_150": {
+            "default": null,
+            "title": "Headways Over 150",
+            "nullable": true,
+            "type": "integer"
+          },
+          "scheduled_trips": {
+            "default": null,
+            "title": "Scheduled Trips",
+            "nullable": true,
+            "type": "integer"
+          },
+          "unobserved_trips": {
+            "default": null,
+            "title": "Unobserved Trips",
+            "nullable": true,
+            "type": "integer"
+          },
+          "total_dwell": {
+            "default": null,
+            "title": "Total Dwell",
+            "nullable": true,
+            "type": "number"
+          },
+          "n_dwell_stops": {
+            "default": null,
+            "title": "N Dwell Stops",
+            "nullable": true,
+            "type": "number"
+          },
+          "n_days": {
+            "default": null,
+            "title": "N Days",
+            "nullable": true,
+            "type": "integer"
+          },
+          "fleet_trips": {
+            "default": null,
+            "title": "Fleet Trips",
+            "nullable": true,
+            "type": "number"
+          },
+          "pct_battery_trips": {
+            "default": null,
+            "title": "Pct Battery Trips",
+            "nullable": true,
+            "type": "number"
+          },
+          "avg_bus_age": {
+            "default": null,
+            "title": "Avg Bus Age",
+            "nullable": true,
             "type": "number"
           }
         },
@@ -3712,6 +4589,130 @@
         "title": "RidershipEntry",
         "type": "object"
       },
+      "StationRidershipEntry": {
+        "description": "Ridership at each gated station on a line for one week.\n\nFare validations at a transfer station count riders for every line there.\n\nAttributes:\n    date: Week start date (`YYYY-MM-DD`).\n    stations: Average weekday (non-holiday) fare validations, keyed by parent stop ID (e.g. `place-pktrm`).",
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "stations": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Stations",
+            "type": "object"
+          }
+        },
+        "required": [
+          "date",
+          "stations"
+        ],
+        "title": "StationRidershipEntry",
+        "type": "object"
+      },
+      "BusStopRidershipDirection": {
+        "description": "One direction of a route in one season.\n\nAttributes:\n    direction_id: GTFS direction: `0` (outbound) or `1` (inbound).\n    stops: Every stop the direction served that season, in order along the route. Stops that only some trips\n        serve, like a short turn or deviation, sit among the stops around them.",
+        "properties": {
+          "direction_id": {
+            "title": "Direction Id",
+            "type": "integer"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/BusStopRidershipStop"
+            },
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "direction_id",
+          "stops"
+        ],
+        "title": "BusStopRidershipDirection",
+        "type": "object"
+      },
+      "BusStopRidershipSeason": {
+        "description": "A route's ridership by stop in one season.\n\nAttributes:\n    season: The season, e.g. `Fall 2025`.\n    directions: Each direction the route ran.",
+        "properties": {
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "directions": {
+            "items": {
+              "$ref": "#/components/schemas/BusStopRidershipDirection"
+            },
+            "title": "Directions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "season",
+          "directions"
+        ],
+        "title": "BusStopRidershipSeason",
+        "type": "object"
+      },
+      "BusStopRidershipStop": {
+        "description": "Average weekday riders at one stop in one direction.\n\nAttributes:\n    stop_id: GTFS stop ID. Each side of the street has its own.\n    boardings: Average weekday riders getting on here.\n    alightings: Average weekday riders getting off here.",
+        "properties": {
+          "stop_id": {
+            "title": "Stop Id",
+            "type": "string"
+          },
+          "boardings": {
+            "title": "Boardings",
+            "type": "number"
+          },
+          "alightings": {
+            "title": "Alightings",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stop_id",
+          "boardings",
+          "alightings"
+        ],
+        "title": "BusStopRidershipStop",
+        "type": "object"
+      },
+      "HeadwayCounts": {
+        "description": "Headways by their ratio to the scheduled headway.\n\nAttributes:\n    headways_under_50: At most half the scheduled headway (bunched).\n    headways_50_75: Over 50% and up to 75%.\n    headways_75_125: Over 75% and under 125%.\n    headways_125_150: 125% up to 150%.\n    headways_over_150: 150% or more.",
+        "properties": {
+          "headways_under_50": {
+            "title": "Headways Under 50",
+            "type": "integer"
+          },
+          "headways_50_75": {
+            "title": "Headways 50 75",
+            "type": "integer"
+          },
+          "headways_75_125": {
+            "title": "Headways 75 125",
+            "type": "integer"
+          },
+          "headways_125_150": {
+            "title": "Headways 125 150",
+            "type": "integer"
+          },
+          "headways_over_150": {
+            "title": "Headways Over 150",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "headways_under_50",
+          "headways_50_75",
+          "headways_75_125",
+          "headways_125_150",
+          "headways_over_150"
+        ],
+        "title": "HeadwayCounts",
+        "type": "object"
+      },
       "ReliabilityCounts": {
         "additionalProperties": true,
         "description": "On-time and cancellation counts for one commuter rail time period.\n\nAttributes:\n    otpNumerator: Trips that ran on time.\n    otpDenominator: Trips measured for on-time performance.\n    cancelled: Cancelled trips.",
@@ -3740,7 +4741,7 @@
       },
       "ReliabilityEntry": {
         "additionalProperties": true,
-        "description": "Summed on-time performance counts for one day, week, or month.\n\nThe RIDE entries have `completed` and `onTime`, plus `requests`, `noShows` and `missed` for periods\nwhere every day recorded them. Commuter rail entries have `otpNumerator`, `otpDenominator`,\n`cancelled`, `peak` and `offPeak`.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    days: Service days with data in the period.\n    completed: The RIDE completed trips.\n    onTime: The RIDE trips completed on time.\n    requests: The RIDE trip requests.\n    noShows: The RIDE rider no-shows.\n    missed: The RIDE missed trips.\n    otpNumerator: Commuter rail trips that ran on time.\n    otpDenominator: Commuter rail trips measured.\n    cancelled: Commuter rail cancelled trips.\n    peak: Commuter rail peak-period counts.\n    offPeak: Commuter rail off-peak counts.",
+        "description": "Summed reliability counts for one day, week, or month.\n\nThe RIDE entries have `completed` and `onTime`, plus `requests`, `noShows` and `missed` for periods\nwhere every day recorded them. Commuter rail entries have `otpNumerator`, `otpDenominator`,\n`cancelled`, `peak` and `offPeak`. Subway entries have the five headway counts and `byDirection`. Bus entries\nhave the five headway counts, measured at mid-route timepoints from 2025-12-24.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    days: Service days with data in the period.\n    completed: The RIDE completed trips.\n    onTime: The RIDE trips completed on time.\n    requests: The RIDE trip requests.\n    noShows: The RIDE rider no-shows.\n    missed: The RIDE missed trips.\n    otpNumerator: Commuter rail trips that ran on time.\n    otpDenominator: Commuter rail trips measured.\n    cancelled: Commuter rail cancelled trips.\n    peak: Commuter rail peak-period counts.\n    offPeak: Commuter rail off-peak counts.\n    headways_under_50: Subway or bus headways at most half the scheduled headway.\n    headways_50_75: Subway or bus headways over 50% and up to 75% of scheduled.\n    headways_75_125: Subway or bus headways over 75% and under 125% of scheduled.\n    headways_125_150: Subway or bus headways 125% up to 150% of scheduled.\n    headways_over_150: Subway or bus headways 150% of scheduled or more.\n    byDirection: Subway headway counts per direction ID (`\"0\"`, `\"1\"`).",
         "properties": {
           "date": {
             "title": "Date",
@@ -3803,6 +4804,45 @@
           },
           "offPeak": {
             "$ref": "#/components/schemas/ReliabilityCounts"
+          },
+          "headways_under_50": {
+            "default": null,
+            "title": "Headways Under 50",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_50_75": {
+            "default": null,
+            "title": "Headways 50 75",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_75_125": {
+            "default": null,
+            "title": "Headways 75 125",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_125_150": {
+            "default": null,
+            "title": "Headways 125 150",
+            "nullable": true,
+            "type": "integer"
+          },
+          "headways_over_150": {
+            "default": null,
+            "title": "Headways Over 150",
+            "nullable": true,
+            "type": "integer"
+          },
+          "byDirection": {
+            "default": null,
+            "title": "Bydirection",
+            "nullable": true,
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HeadwayCounts"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -3810,6 +4850,230 @@
           "days"
         ],
         "title": "ReliabilityEntry",
+        "type": "object"
+      },
+      "ExcessTripTimeEntry": {
+        "description": "Excess trip time sums for one day, week, or month.\n\nAttributes:\n    date: Day, Monday of the week, or first day of the month (`YYYY-MM-DD`).\n    days: Service days with data in the period.\n    byDirection: The same sums, and per-period sums, per GTFS direction ID (`\"0\"`, `\"1\"`).",
+        "properties": {
+          "riders": {
+            "title": "Riders",
+            "type": "number"
+          },
+          "waitTime": {
+            "title": "Waittime",
+            "type": "number"
+          },
+          "travelTime": {
+            "title": "Traveltime",
+            "type": "number"
+          },
+          "baselineTripTime": {
+            "title": "Baselinetriptime",
+            "type": "number"
+          },
+          "baselineWaitTime": {
+            "title": "Baselinewaittime",
+            "type": "number"
+          },
+          "baselineTravelTime": {
+            "title": "Baselinetraveltime",
+            "type": "number"
+          },
+          "withinFiveMin": {
+            "title": "Withinfivemin",
+            "type": "number"
+          },
+          "withinTwentyMin": {
+            "title": "Withintwentymin",
+            "type": "number"
+          },
+          "withinTwentyPct": {
+            "title": "Withintwentypct",
+            "type": "number"
+          },
+          "withinThirtyPct": {
+            "title": "Withinthirtypct",
+            "type": "number"
+          },
+          "byPeriod": {
+            "$ref": "#/components/schemas/ExcessTripTimePeriods"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "byDirection": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExcessTripTimeScope"
+            },
+            "title": "Bydirection",
+            "type": "object"
+          }
+        },
+        "required": [
+          "riders",
+          "waitTime",
+          "travelTime",
+          "baselineTripTime",
+          "baselineWaitTime",
+          "baselineTravelTime",
+          "withinFiveMin",
+          "withinTwentyMin",
+          "withinTwentyPct",
+          "withinThirtyPct",
+          "byPeriod",
+          "date",
+          "days",
+          "byDirection"
+        ],
+        "title": "ExcessTripTimeEntry",
+        "type": "object"
+      },
+      "ExcessTripTimePeriods": {
+        "description": "Excess trip time sums per service period, as the MBTA's Service Delivery Policy defines them.\n\nAttributes:\n    amPeak: Weekdays 7\u20139am.\n    pmPeak: Weekdays 4\u20136:30pm.\n    offPeak: Every other time, and all weekend and holiday service.",
+        "properties": {
+          "amPeak": {
+            "$ref": "#/components/schemas/ExcessTripTimeSums"
+          },
+          "pmPeak": {
+            "$ref": "#/components/schemas/ExcessTripTimeSums"
+          },
+          "offPeak": {
+            "$ref": "#/components/schemas/ExcessTripTimeSums"
+          }
+        },
+        "required": [
+          "amPeak",
+          "pmPeak",
+          "offPeak"
+        ],
+        "title": "ExcessTripTimePeriods",
+        "type": "object"
+      },
+      "ExcessTripTimeScope": {
+        "description": "Excess trip time sums for both directions or one, with the same sums per service period.\n\nAttributes:\n    byPeriod: The same sums per service period.",
+        "properties": {
+          "riders": {
+            "title": "Riders",
+            "type": "number"
+          },
+          "waitTime": {
+            "title": "Waittime",
+            "type": "number"
+          },
+          "travelTime": {
+            "title": "Traveltime",
+            "type": "number"
+          },
+          "baselineTripTime": {
+            "title": "Baselinetriptime",
+            "type": "number"
+          },
+          "baselineWaitTime": {
+            "title": "Baselinewaittime",
+            "type": "number"
+          },
+          "baselineTravelTime": {
+            "title": "Baselinetraveltime",
+            "type": "number"
+          },
+          "withinFiveMin": {
+            "title": "Withinfivemin",
+            "type": "number"
+          },
+          "withinTwentyMin": {
+            "title": "Withintwentymin",
+            "type": "number"
+          },
+          "withinTwentyPct": {
+            "title": "Withintwentypct",
+            "type": "number"
+          },
+          "withinThirtyPct": {
+            "title": "Withinthirtypct",
+            "type": "number"
+          },
+          "byPeriod": {
+            "$ref": "#/components/schemas/ExcessTripTimePeriods"
+          }
+        },
+        "required": [
+          "riders",
+          "waitTime",
+          "travelTime",
+          "baselineTripTime",
+          "baselineWaitTime",
+          "baselineTravelTime",
+          "withinFiveMin",
+          "withinTwentyMin",
+          "withinTwentyPct",
+          "withinThirtyPct",
+          "byPeriod"
+        ],
+        "title": "ExcessTripTimeScope",
+        "type": "object"
+      },
+      "ExcessTripTimeSums": {
+        "description": "Riders and their passenger-weighted trip times, summed over a period (and a direction or service\nperiod, when nested). Divide minutes by `riders` for per-rider averages. Excess trip time is\n`waitTime + travelTime - baselineTripTime`.\n\nAttributes:\n    riders: Estimated riders, from fare taps.\n    waitTime: Total minutes riders waited for a train (each train's headway halved).\n    travelTime: Total minutes riders spent on board, including dwells.\n    baselineTripTime: Total baseline trip (wait plus travel) minutes, as the MBTA measures it.\n    baselineWaitTime: Total baseline wait minutes, from the best schedule for the fleet.\n    baselineTravelTime: Total baseline travel minutes, from the fastest monthly median since 2021.\n    withinFiveMin: Riders whose trip took at most 5 minutes longer than the baseline.\n    withinTwentyMin: Riders whose trip took at most 20 minutes longer than the baseline.\n    withinTwentyPct: Riders whose trip took at most 20% longer than the baseline.\n    withinThirtyPct: Riders whose trip took at most 30% longer than the baseline.",
+        "properties": {
+          "riders": {
+            "title": "Riders",
+            "type": "number"
+          },
+          "waitTime": {
+            "title": "Waittime",
+            "type": "number"
+          },
+          "travelTime": {
+            "title": "Traveltime",
+            "type": "number"
+          },
+          "baselineTripTime": {
+            "title": "Baselinetriptime",
+            "type": "number"
+          },
+          "baselineWaitTime": {
+            "title": "Baselinewaittime",
+            "type": "number"
+          },
+          "baselineTravelTime": {
+            "title": "Baselinetraveltime",
+            "type": "number"
+          },
+          "withinFiveMin": {
+            "title": "Withinfivemin",
+            "type": "number"
+          },
+          "withinTwentyMin": {
+            "title": "Withintwentymin",
+            "type": "number"
+          },
+          "withinTwentyPct": {
+            "title": "Withintwentypct",
+            "type": "number"
+          },
+          "withinThirtyPct": {
+            "title": "Withinthirtypct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "riders",
+          "waitTime",
+          "travelTime",
+          "baselineTripTime",
+          "baselineWaitTime",
+          "baselineTravelTime",
+          "withinFiveMin",
+          "withinTwentyMin",
+          "withinTwentyPct",
+          "withinThirtyPct"
+        ],
+        "title": "ExcessTripTimeSums",
         "type": "object"
       },
       "CrScorecardDirection": {

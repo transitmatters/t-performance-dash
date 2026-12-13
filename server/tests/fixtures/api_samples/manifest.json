@@ -94,6 +94,11 @@
     "status": 200,
     "captured_at": "2026-10-14T18:52:08+00:00"
   },
+  "bus_stop_ridership/bus": {
+    "url": "https://dashboard-api.labs.transitmatters.org/api/bus_stop_ridership?route_id=742",
+    "status": 200,
+    "captured_at": null
+  },
   "busspeedleaderboard/week": {
     "url": "https://dashboard-api-beta.labs.transitmatters.org/api/busspeedleaderboard?start_date=2026-09-01&end_date=2026-09-07&limit=5",
     "status": 200,
@@ -105,9 +110,9 @@
     "captured_at": "2026-10-17T00:51:11+00:00"
   },
   "bustripmetrics/daily": {
-    "url": "https://dashboard-api-beta.labs.transitmatters.org/api/bustripmetrics?start_date=2026-09-01&end_date=2026-09-07&route=1",
+    "url": "https://dashboard-api.labs.transitmatters.org/api/bustripmetrics?start_date=2026-09-01&end_date=2026-09-07&route=1",
     "status": 200,
-    "captured_at": "2026-10-17T00:51:11+00:00"
+    "captured_at": "2026-11-09T22:45:10+00:00"
   },
   "bustripmetrics/grouped_weekly": {
     "url": "https://dashboard-api-beta.labs.transitmatters.org/api/bustripmetrics?start_date=2026-09-01&end_date=2026-09-30&route=114%2C116%2C117&agg=weekly",
@@ -154,6 +159,11 @@
     "status": 200,
     "captured_at": "2026-10-14T18:52:05+00:00"
   },
+  "dwells/rapid_transit_occupancy": {
+    "url": "http://127.0.0.1:5000/api/dwells/2026-10-23?stop=70063",
+    "status": 200,
+    "captured_at": "2026-10-28T00:18:14+00:00"
+  },
   "errors/aggregate_headways_missing_dates": {
     "url": "https://dashboard-api.labs.transitmatters.org/api/aggregate/headways?stop=70061",
     "status": 400,
@@ -183,6 +193,12 @@
     "url": "https://dashboard-api.labs.transitmatters.org/api/tripmetrics?start_date=2025-01-01&end_date=2026-06-30&line=line-red&agg=daily",
     "status": 403,
     "captured_at": "2026-10-14T19:12:24+00:00"
+  },
+  "excess_trip_time/red_weekly": {
+    "url": "https://dashboard-api-beta.labs.transitmatters.org/api/excess_trip_time?line=line-red&start_date=2026-09-01&end_date=2026-09-30&agg=weekly",
+    "status": 200,
+    "captured_at": "2026-11-12T15:29:32+00:00",
+    "note": "Generated locally from the MBTA open data CSV through the branch's ingest and API code, before the ingest was deployed. Recapture with capture_api_samples."
   },
   "facilities/alewife": {
     "url": "https://dashboard-api.labs.transitmatters.org/api/facilities?stop=place-alfcl",
@@ -218,6 +234,11 @@
     "url": "https://dashboard-api.labs.transitmatters.org/api/headways/2026-10-07?stop=70061",
     "status": 200,
     "captured_at": "2026-10-14T18:52:03+00:00"
+  },
+  "headways/rapid_transit_occupancy": {
+    "url": "http://127.0.0.1:5000/api/headways/2026-10-23?stop=70036",
+    "status": 200,
+    "captured_at": "2026-10-28T00:18:13+00:00"
   },
   "healthcheck/pass": {
     "url": "https://dashboard-api.labs.transitmatters.org/api/healthcheck",
@@ -314,6 +335,11 @@
     "status": 200,
     "captured_at": "2026-10-14T18:52:27+00:00"
   },
+  "shutdowns/green_quarter": {
+    "url": "https://dashboard-api-beta.labs.transitmatters.org/api/shutdowns?start_date=2026-06-01&end_date=2026-09-30&line=Green",
+    "status": 200,
+    "captured_at": null
+  },
   "speed_restrictions/available": {
     "url": "https://dashboard-api.labs.transitmatters.org/api/speed_restrictions?line_id=line-Red&date=2025-12-01",
     "status": 200,
@@ -323,6 +349,11 @@
     "url": "https://dashboard-api.labs.transitmatters.org/api/speed_restrictions?line_id=line-Red&date=2010-01-01",
     "status": 200,
     "captured_at": "2026-10-14T18:52:26+00:00"
+  },
+  "station_ridership/rapid_transit": {
+    "url": "https://dashboard-api-beta.labs.transitmatters.org/api/station_ridership?start_date=2026-06-01&end_date=2026-09-30&line_id=line-Blue",
+    "status": 200,
+    "captured_at": null
   },
   "stops/bus": {
     "url": "https://dashboard-api.labs.transitmatters.org/api/stops/1",
@@ -378,6 +409,11 @@
     "url": "https://dashboard-api.labs.transitmatters.org/api/traveltimes/2026-10-07?from_stop=70061&to_stop=70105",
     "status": 200,
     "captured_at": "2026-10-14T18:52:06+00:00"
+  },
+  "traveltimes/rapid_transit_occupancy": {
+    "url": "http://127.0.0.1:5000/api/traveltimes/2026-10-23?from_stop=70061&to_stop=70105",
+    "status": 200,
+    "captured_at": "2026-10-28T00:18:28+00:00"
   },
   "tripmetrics/green_monthly": {
     "url": "https://dashboard-api.labs.transitmatters.org/api/tripmetrics?start_date=2026-01-01&end_date=2026-09-30&line=line-green&agg=monthly",

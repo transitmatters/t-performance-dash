@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 
 import type { LineMetadata } from '../../../common/types/lines';
 
@@ -21,14 +21,14 @@ const LABEL_INNER_PADDING = 2;
 const LABEL_HEIGHT = 4;
 const FONT_SIZE = 3;
 
-const SlowZoneLabel: React.FC<SlowZoneLabelProps> = ({
+const SlowZoneLabel = ({
   direction,
   color,
   containingWidth,
   offset,
   isHorizontal,
   slowZone: { dayDelay, baseline },
-}) => {
+}: SlowZoneLabelProps) => {
   const delayString = useMemo(
     () =>
       getClockFormattedTimeString(dayDelay, {
@@ -55,10 +55,22 @@ const SlowZoneLabel: React.FC<SlowZoneLabelProps> = ({
     </tspan>
   );
 
-  const delayText = <tspan fontWeight={isBold ? 'bold' : undefined}>{delayString}</tspan>;
+  const delayText = (
+    <tspan className="tabular-nums" fontWeight={isBold ? 'bold' : undefined}>
+      {delayString}
+    </tspan>
+  );
 
   return (
-    <text y={offset} x={containingWidth / 2} textAnchor="middle" fontSize={LABEL_HEIGHT}>
+    // currentColor is the card's text color, like the map's station names; SVG text with no fill
+    // is black whatever the theme
+    <text
+      y={offset}
+      x={containingWidth / 2}
+      textAnchor="middle"
+      fontSize={LABEL_HEIGHT}
+      fill="currentColor"
+    >
       {indicatorBeforeText ? <>{indicator} </> : null}
       {delayText}
       {!indicatorBeforeText ? <> {indicator}</> : null}
@@ -99,7 +111,7 @@ const getDirectionLabelOffsets = (slowZones: ByDirection<MapSlowZone[]>, height:
   return {};
 };
 
-export const SlowSegmentLabel: React.FC<SlowSegmentLabelProps> = (props) => {
+export const SlowSegmentLabel = (props: SlowSegmentLabelProps) => {
   const {
     isHorizontal,
     segment: { slowZones },

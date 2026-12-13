@@ -1,55 +1,64 @@
-import React from 'react';
-import { useTripExplorerQueries } from '../../common/api/datadashboard';
-import type { Station } from '../../common/types/stations';
-import type { AggregateAPIOptions, SingleDayAPIOptions } from '../../common/types/api';
+import { useTripPage } from '../../common/hooks/usePageParams';
+import { newestChunkSubtitle } from '../../common/utils/dateChunks';
 import { WidgetDiv } from '../../common/components/widgets/WidgetDiv';
 import { WidgetTitle } from '../../common/components/widgets/WidgetTitle';
+import {
+  DAY_FILTER_OPTIONS,
+  PEAK_TIME_OPTIONS,
+  useChartToggle,
+} from '../../common/hooks/useChartToggle';
 import { getLocationDetails } from '../../common/utils/stations';
-import type { Line } from '../../common/types/lines';
 import { AggregateChartWrapper } from '../../common/components/charts/AggregateChartWrapper';
-import { ButtonGroup } from '../../common/components/general/ButtonGroup';
 import { TravelTimesAggregateWrapper } from '../traveltimes/TravelTimesAggregateWrapper';
 import { TravelTimesSingleWrapper } from '../traveltimes/TravelTimesSingleWrapper';
+import {
+  ByVehicleTitle,
+  TravelTimesByVehicleWrapper,
+} from '../traveltimes/TravelTimesByVehicleWrapper';
 import { HeadwaysSingleWrapper } from '../headways/HeadwaysSingleWrapper';
 import { HeadwaysAggregateWrapper } from '../headways/HeadwaysAggregateWrapper';
+import { DelayInsight } from '../../common/components/notices/DelayInsight';
+import { BenchmarkFieldKeys, MetricFieldKeys } from '../../common/types/charts';
+import { useTripMetrics } from './useTripMetrics';
 
-interface BusTripGraphsProps {
-  fromStation: Station;
-  toStation: Station;
-  parameters: AggregateAPIOptions | SingleDayAPIOptions; // TODO
-  aggregate: boolean;
-  enabled: boolean;
-  line: Line | undefined;
-}
-
-export const BusTripGraphs: React.FC<BusTripGraphsProps> = ({
-  fromStation,
-  toStation,
-  parameters,
-  aggregate,
-  enabled,
-  line,
-}) => {
-  const { traveltimes, headways } = useTripExplorerQueries(
-    'bus',
-    parameters,
-    // @ts-expect-error The overloading doesn't seem to handle this const
-    aggregate,
-    enabled
-  );
+export const BusTripGraphs = () => {
+  const { line, fromStation, toStation, busRoute, dates } = useTripPage();
+  const { single, multi } = useTripMetrics('bus');
   const location = getLocationDetails(fromStation, toStation);
-  const [peakTime, setPeakTime] = React.useState<'weekday' | 'weekend'>('weekday');
+  const busRouteLabel = busRoute ? `Route ${busRoute}` : undefined;
+  const { value: peakTime, control: peakTimeControl } = useChartToggle(
+    'weekday' as const,
+    PEAK_TIME_OPTIONS,
+    { paramKey: 'peak' }
+  );
+  const { value: travelTimesDayFilter, control: travelTimesDayFilterControl } = useChartToggle(
+    'all' as const,
+    DAY_FILTER_OPTIONS,
+    { paramKey: 'ttDays' }
+  );
+  const { value: headwaysDayFilter, control: headwaysDayFilterControl } = useChartToggle(
+    'all' as const,
+    DAY_FILTER_OPTIONS,
+    { paramKey: 'hwDays' }
+  );
 
   return (
-    <div className="flex flex-col gap-4">
-      {aggregate ? (
+    <>
+      {dates.kind === 'range' ? (
         <>
           <WidgetDiv>
-            <WidgetTitle title="Travel times" location={location} line={line} both />
+            <WidgetTitle
+              title="Travel times"
+              location={location}
+              line={line}
+              both
+              action={travelTimesDayFilterControl}
+            />
             <TravelTimesAggregateWrapper
-              query={traveltimes}
+              query={multi.traveltimes}
               fromStation={fromStation}
               toStation={toStation}
+              dayFilter={travelTimesDayFilter}
             />
           </WidgetDiv>
           <WidgetDiv>
@@ -58,43 +67,52 @@ export const BusTripGraphs: React.FC<BusTripGraphsProps> = ({
               subtitle="Time between buses"
               location={location}
               line={line}
+              action={headwaysDayFilterControl}
             />
             <HeadwaysAggregateWrapper
-              query={headways}
+              query={multi.headways}
               toStation={toStation}
               fromStation={fromStation}
+              dayFilter={headwaysDayFilter}
             />
           </WidgetDiv>
           <WidgetDiv className="flex flex-col justify-center">
-            <WidgetTitle title="Travel times by hour" location={location} line={line} both />
+            <WidgetTitle
+              title="Travel times by hour"
+              subtitle={newestChunkSubtitle(multi.traveltimes.chunks)}
+              location={location}
+              line={line}
+              both
+              action={peakTimeControl}
+            />
             <AggregateChartWrapper
-              query={traveltimes}
+              startDate={dates.startDate}
+              endDate={dates.endDate}
+              query={multi.traveltimes}
               toStation={toStation}
               fromStation={fromStation}
               type={'traveltimes'}
               timeUnit={'by_time'}
-              peakTime={peakTime === 'weekday' ? true : false}
+              peakTime={peakTime === 'weekday'}
             />
-            <div className={'flex w-full justify-center pt-2'}>
-              <ButtonGroup
-                line={line}
-                pressFunction={setPeakTime}
-                options={[
-                  ['weekday', 'Weekday'],
-                  ['weekend', 'Weekend/holiday'],
-                ]}
-                additionalDivClass="md:w-auto"
-                additionalButtonClass="md:w-fit"
-              />
-            </div>
           </WidgetDiv>
         </>
       ) : (
         <>
+          {single.traveltimes.data && (
+            <DelayInsight
+              data={single.traveltimes.data}
+              metricField={MetricFieldKeys.travelTimeSec}
+              benchmarkField={BenchmarkFieldKeys.benchmarkTravelTimeSec}
+              date={dates.date}
+              subject={busRouteLabel}
+              line={line}
+            />
+          )}
           <WidgetDiv>
             <WidgetTitle title="Travel times" location={location} line={line} both />
             <TravelTimesSingleWrapper
-              query={traveltimes}
+              query={single.traveltimes}
               toStation={toStation}
               fromStation={fromStation}
             />
@@ -107,13 +125,28 @@ export const BusTripGraphs: React.FC<BusTripGraphsProps> = ({
               line={line}
             />
             <HeadwaysSingleWrapper
-              query={headways}
+              query={single.headways}
               toStation={toStation}
               fromStation={fromStation}
             />
           </WidgetDiv>
+          <WidgetDiv>
+            <WidgetTitle
+              title={<ByVehicleTitle vehicleNoun="Bus" />}
+              subtitle="Median travel time of each bus"
+              location={location}
+              line={line}
+              both
+            />
+            <TravelTimesByVehicleWrapper
+              query={single.traveltimes}
+              toStation={toStation}
+              fromStation={fromStation}
+              vehicleNoun="Bus"
+            />
+          </WidgetDiv>
         </>
       )}
-    </div>
+    </>
   );
 };

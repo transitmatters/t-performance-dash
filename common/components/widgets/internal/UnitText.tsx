@@ -1,15 +1,9 @@
-import classNames from 'classnames';
-import React from 'react';
-
 interface UnitTextProps {
   text: string;
   isLarge?: boolean;
 }
 
-export const UnitText: React.FC<UnitTextProps> = ({ text, isLarge = false }) => {
-  return (
-    <span className={classNames('text-design-subtitleGrey', isLarge ? 'text-md' : 'text-sm')}>
-      {text}
-    </span>
-  );
-};
+export const UnitText = ({ text }: UnitTextProps) => (
+  // Regular weight, so the unit stays quieter than the semibold figure it rides beside.
+  <span className="text-sm font-normal text-muted-foreground">{text}</span>
+);

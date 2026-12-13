@@ -1,7 +1,6 @@
-import dayjs from 'dayjs';
-import { DATE_FORMAT } from '../constants/dates';
 import type { BusRoute, CommuterRailRoute, FerryRoute, Line } from '../types/lines';
 import { RIDERSHIP_KEYS } from '../types/lines';
+import { stripLegacySuffix } from '../constants/lines';
 
 export const getRidershipLineId = (
   line: Line | undefined,
@@ -24,20 +23,14 @@ export const getRidershipLineId = (
       case 'SL4/SL5':
         return 'line-SLWashington';
       default:
-        return `line-${busRoute.replaceAll('/', '')}`;
+        // A retired route's counts are filed under its route_id, which its replacement now uses.
+        return `line-${stripLegacySuffix(busRoute).replaceAll('/', '')}`;
     }
   } else if (line === 'line-commuter-rail' && crRoute) {
     return `line-${crRoute.substring(3)}`;
   } else if (line === 'line-ferry' && ferryRoute) {
     return `line-${ferryRoute}`;
   } else {
-    return RIDERSHIP_KEYS[line ?? ''];
+    return line ? RIDERSHIP_KEYS[line] : undefined;
   }
-};
-
-// Ridership is weekly, keyed on the Monday of each week. Start from the Monday of the
-// start date's week so a range that begins mid-week still includes that week.
-export const getRidershipWeekStart = (date: string) => {
-  const day = dayjs(date);
-  return day.subtract((day.day() + 6) % 7, 'day').format(DATE_FORMAT);
 };

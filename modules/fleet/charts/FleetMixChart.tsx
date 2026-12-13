@@ -1,54 +1,78 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
-import { round } from 'lodash';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { COLORS, LINE_COLORS } from '../../../common/constants/colors';
-import type { DeliveredTripMetrics } from '../../../common/types/dataPoints';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import type { FleetMetrics } from '../../../common/types/dataPoints';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { useChartTheme } from '../../../common/utils/chartTheme';
 import { hexWithAlpha } from '../../../common/utils/general';
+import { formatPercent } from '../../../common/utils/percent';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import { getShuttlingBlockAnnotations } from '../../service/utils/graphUtils';
+import {
+  getNoDataSinceLatestAnnotation,
+  getShuttlingBlockAnnotations,
+} from '../../service/utils/graphUtils';
+import {
+  getMajorEventAnnotations,
+  hideGapsExplainedByEvents,
+  useMajorEvents,
+} from '../../../common/utils/majorEvents';
 import type { ParamsType } from '../../speed/constants/speeds';
+import { explainGaps, useOtherLineShutdowns, usePageShutdowns } from '../../shutdowns';
 import type { FleetType } from '../constants/fleetTypes';
 import { getFleetMixValue, hasFleetMix } from '../constants/fleetTypes';
 
 interface FleetMixChartProps {
-  data: DeliveredTripMetrics[];
+  data: FleetMetrics[];
   types: FleetType[];
+  showShuttling: boolean;
   config: ParamsType;
   startDate: string;
   endDate: string;
   showTitle?: boolean;
 }
 
-export const FleetMixChart: React.FC<FleetMixChartProps> = ({
+export const FleetMixChart = ({
   data,
   types,
+  showShuttling,
   config,
   startDate,
   endDate,
   showTitle = false,
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
+}: FleetMixChartProps) => {
+  const { line, color: lineColor, linePath, lineShort } = useLinePage();
   const { tooltipFormat, unit, callbacks } = config;
-  const ref = useRef();
+  const ref = useRef(null);
+  const chartTheme = useChartTheme();
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.date);
-  const lineColor = LINE_COLORS[line ?? 'default'];
-  const shuttlingBlocks = getShuttlingBlockAnnotations(data, (datapoint) =>
-    hasFleetMix(datapoint, types)
-  );
+  const shutdowns = usePageShutdowns('line', startDate, endDate);
+  const events = useMajorEvents(line, startDate, endDate);
+  const otherShutdowns = useOtherLineShutdowns(lineShort, startDate, endDate);
+  const shuttlingBlocks = showShuttling
+    ? hideGapsExplainedByEvents(
+        explainGaps(
+          getShuttlingBlockAnnotations(data, (datapoint) => hasFleetMix(datapoint, types)),
+          shutdowns,
+          {
+            startDate,
+            endDate,
+            agg: config.agg,
+          }
+        ),
+        events
+      )
+    : [];
 
   return (
-    <ChartBorder>
+    <ChartStack>
       <ChartDiv isMobile={isMobile}>
         <Line
           id={`fleet-mix-${linePath}`}
@@ -60,7 +84,7 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
             datasets: types.map((type, index) => {
               const color = hexWithAlpha(lineColor, 0.25 + (0.75 * index) / (types.length - 1));
               return {
-                label: `${type.label} (${type.years})`,
+                label: type.years ? `${type.label} (${type.years})` : type.label,
                 borderColor: lineColor,
                 borderWidth: 1,
                 pointRadius: 0,
@@ -86,8 +110,6 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
@@ -96,7 +118,7 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
                   ...callbacks,
                   label: (context) => {
                     if (context.parsed.y === null || context.parsed.y === undefined) return '';
-                    return `${types[context.datasetIndex].label}: ${round(context.parsed.y, 1)}%`;
+                    return `${types[context.datasetIndex].label}: ${formatPercent(context.parsed.y)}`;
                   },
                 },
               },
@@ -104,6 +126,7 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
                 position: 'bottom',
                 labels: {
                   boxWidth: 15,
+                  color: chartTheme.tick,
                 },
               },
               title: {
@@ -112,7 +135,12 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
                 text: '',
               },
               annotation: {
-                annotations: [...shuttlingBlocks],
+                annotations: [
+                  ...shuttlingBlocks,
+                  ...getNoDataSinceLatestAnnotation(labels),
+                  ...getMajorEventAnnotations(events),
+                  ...otherShutdowns.annotations,
+                ],
               },
             },
             scales: {
@@ -121,20 +149,25 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
                 min: 0,
                 max: 100,
                 display: true,
+                border: { display: false },
+                grid: { color: chartTheme.grid },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                   callback: (value) => `${value}%`,
                 },
                 title: {
                   display: true,
                   text: 'Share of cars',
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                 },
               },
               x: {
                 min: startDate,
                 max: endDate,
                 type: 'time',
+                // Vertical rules add noise without helping readers compare values.
+                grid: { display: false },
+                border: { color: chartTheme.axisBorder },
                 time: {
                   unit: unit,
                   tooltipFormat: tooltipFormat,
@@ -143,7 +176,7 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
                   },
                 },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
                 },
                 adapters: {
                   date: {
@@ -165,10 +198,16 @@ export const FleetMixChart: React.FC<FleetMixChartProps> = ({
                 if (showTitle) drawSimpleTitle(`Fleet mix`, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
       </ChartDiv>
-    </ChartBorder>
+      <ChartActions
+        datasetName="fleet-mix"
+        chartRef={ref}
+        csv={data}
+        startDate={startDate}
+        endDate={endDate}
+      />
+    </ChartStack>
   );
 };

@@ -1,234 +1,114 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 import dayjs from 'dayjs';
-import { max, min } from 'date-fns';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import classNames from 'classnames';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { COLORS, LINE_COLORS } from '../../../common/constants/colors';
+import { useLinePage } from '../../../common/hooks/usePageParams';
 import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { useChartTheme } from '../../../common/utils/chartTheme';
+import { formatPercent } from '../../../common/utils/percent';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
+import { ChartActions } from '../../../common/components/charts/ChartActions';
+import { ChartDiv } from '../../../common/components/charts/ChartDiv';
+import { DelaysEmbedButton } from '../DelaysEmbedButton';
 import type { LineDelays } from '../../../common/types/delays';
-import { getFormattedTimeString } from '../../../common/utils/time';
-import { hexWithAlpha } from '../../../common/utils/general';
+import {
+  type DelayAgg,
+  axisStart,
+  delayAxisTicks,
+  delayPeriodTitle,
+  delayTimeAxis,
+  formatDelay,
+} from '../format';
 import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
 import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
-import { filterOutZeroValueDatasets } from './utils';
+import type { ReasonSeries } from '../reasonSeries';
+import { hasShare, minShareMinutes, periodTotals, shareValues } from '../reasonSeries';
+import { hideZeroUnlessAllZero } from '../../../common/components/charts/hoverCard/external';
 
 interface DelayBreakdownGraphProps {
   data: LineDelays[];
+  series: ReasonSeries[];
+  /** Minutes stacks absolute delay time; share normalises each period to 100% of all delay. */
+  mode: 'minutes' | 'share';
   startDate: string;
   endDate: string;
+  /** Text alternative for the canvas. */
+  summary?: string;
   showTitle?: boolean;
-  agg?: 'daily' | 'weekly';
+  agg?: DelayAgg;
+  /** Fill the parent's height and leave out the buttons, as an embed does. */
+  fill?: boolean;
 }
 
-export const DelayBreakdownGraph: React.FC<DelayBreakdownGraphProps> = ({
+export const DelayBreakdownGraph = ({
   data,
+  series,
+  mode,
   startDate,
   endDate,
+  summary,
   showTitle = false,
   agg = 'weekly',
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
-  const ref = useRef();
+  fill = false,
+}: DelayBreakdownGraphProps) => {
+  const { linePath } = useLinePage();
+  const ref = useRef(null);
+  const chartTheme = useChartTheme();
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.date);
+  const isShare = mode === 'share';
+  // An embed has no cause list beside it to read the colors from, so it always takes the legend.
+  const showLegend = isMobile || fill;
+  const timeAxis = delayTimeAxis(agg);
 
-  const lineColor = LINE_COLORS[line ?? 'default'];
-
+  // ISO date strings sort chronologically
+  const sortedDates = [...labels].toSorted();
   const remainingBlocks = getRemainingBlockAnnotation(
-    dayjs(max(data.map((delay) => dayjs(delay.date).toDate()))).format(DATE_FORMAT) ??
-      TODAY.format(DATE_FORMAT)
+    sortedDates.length
+      ? dayjs(sortedDates[sortedDates.length - 1]).format(DATE_FORMAT)
+      : TODAY.format(DATE_FORMAT)
   );
   const earlierBlocks = getRemainingBlockAnnotation(
     undefined,
-    dayjs(min(data.map((delay) => dayjs(delay.date).toDate()))).format(DATE_FORMAT)
+    sortedDates.length ? dayjs(sortedDates[0]).format(DATE_FORMAT) : undefined
   );
 
+  const totals = periodTotals(data);
+  const floor = minShareMinutes(totals);
+  // Too little delay to say anything about the mix, so the period is left blank.
+  const showsShare = (index: number) => !isShare || hasShare(totals[index], floor);
+  const minutesOf = (item: { datasetIndex: number; dataIndex: number }) =>
+    series[item.datasetIndex].values[item.dataIndex];
+
   return (
-    <ChartBorder>
-      <div className={classNames('h-72', 'flex w-full flex-row')}>
+    <ChartStack className={fill ? 'h-full' : undefined}>
+      <ChartDiv isMobile={isMobile} fill={fill}>
         <Line
-          id={`breakdownDelay-${linePath}`}
-          height={isMobile ? 200 : 240}
+          id={`breakdownDelay-${mode}-${linePath}`}
+          role="img"
+          aria-label={summary}
+          height={isMobile ? 240 : 200}
           ref={ref}
-          redraw={true}
           data={{
             labels,
-            datasets: filterOutZeroValueDatasets([
-              {
-                label: `🚉 Disabled Train`,
-                borderColor: '#dc2626',
-                backgroundColor: hexWithAlpha('#dc2626', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.disabled_vehicle),
-              },
-              {
-                label: `🚪 Door Problem`,
-                borderColor: '#3f6212',
-                backgroundColor: hexWithAlpha('#3f6212', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.door_problem),
-              },
-              {
-                label: `🔌 Power/Wire Issue`,
-                borderColor: '#eab308',
-                backgroundColor: hexWithAlpha('#eab308', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.power_problem),
-              },
-              {
-                label: `🚦 Signal Problem`,
-                borderColor: '#84cc16',
-                backgroundColor: hexWithAlpha('#84cc16', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.signal_problem),
-              },
-              {
-                label: `🚙 Cars/Traffic`,
-                borderColor: '#f59e0b',
-                backgroundColor: hexWithAlpha('#f59e0b', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.car_traffic),
-              },
-              {
-                label: `🚧 Track Work`,
-                borderColor: '#f87171',
-                backgroundColor: hexWithAlpha('#f87171', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.track_work),
-              },
-              {
-                label: `🎚️ Switch Problem`,
-                borderColor: '#10b981',
-                backgroundColor: hexWithAlpha('#10b981', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.switch_problem),
-              },
-              {
-                label: `🛑 Brake Issue`,
-                borderColor: '#4c1d95',
-                backgroundColor: hexWithAlpha('#4c1d95', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.brake_problem),
-              },
-              {
-                label: `🛤️ Track Issue`,
-                borderColor: '#8b5cf6',
-                backgroundColor: hexWithAlpha('#8b5cf6', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.track_issue),
-              },
-              {
-                label: `🔧 Mechanical Problem`,
-                borderColor: '#451a03',
-                backgroundColor: hexWithAlpha('#451a03', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.mechanical_problem),
-              },
-              {
-                label: `🌊 Flooding`,
-                borderColor: '#0ea5e9',
-                backgroundColor: hexWithAlpha('#0ea5e9', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.flooding),
-              },
-              {
-                label: `🚓 Police Activity`,
-                borderColor: '#1d4ed8',
-                backgroundColor: hexWithAlpha('#1d4ed8', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.police_activity),
-              },
-              {
-                label: `🚑 Medical Emergency`,
-                borderColor: '#be123c',
-                backgroundColor: hexWithAlpha('#be123c', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.medical_emergency),
-              },
-              {
-                label: `🚒 Fire Department Activity`,
-                borderColor: '#ea580c',
-                backgroundColor: hexWithAlpha('#ea580c', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.fire),
-              },
-              {
-                label: `Other/No Reason Given`,
-                borderColor: '#6b7280',
-                backgroundColor: hexWithAlpha('#6b7280', 0.8),
-                pointRadius: 0,
-                pointBorderWidth: 0,
-                fill: true,
-                pointHoverRadius: 6,
-                pointHoverBackgroundColor: lineColor,
-                data: data.map((datapoint) => datapoint.other),
-              },
-            ]),
+            datasets: series.map((layer, index) => ({
+              label: layer.label,
+              borderColor: 'rgba(255,255,255,0.55)',
+              borderWidth: 0.75,
+              backgroundColor: layer.fill,
+              pointRadius: 0,
+              pointHoverRadius: 6,
+              pointBorderWidth: 0,
+              pointHoverBackgroundColor: layer.color,
+              stepped: true,
+              // Fill to the layer below; filling to zero lets the top layer cover the rest
+              fill: index === 0 ? 'origin' : '-1',
+              data: isShare ? shareValues(layer.values, totals, floor) : layer.values,
+            })),
           }}
           options={{
             responsive: true,
@@ -241,29 +121,37 @@ export const DelayBreakdownGraph: React.FC<DelayBreakdownGraphProps> = ({
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
                 position: 'nearest',
+                // Biggest contributor first, and no rows for reasons that were silent that period.
+                itemSort: (a, b) => minutesOf(b) - minutesOf(a),
+                // A period left blank still lists the causes it had, by minutes.
+                filter: (item, index, items) =>
+                  showsShare(item.dataIndex)
+                    ? hideZeroUnlessAllZero(item, index, items)
+                    : minutesOf(item) > 0 || totals[item.dataIndex] === 0,
                 callbacks: {
-                  title: (context) => {
-                    return agg === 'weekly' ? `Week of ${context[0].label}` : `${context[0].label}`;
-                  },
+                  title: (context) => delayPeriodTitle(agg, context[0]?.label ?? ''),
                   label: (tooltipItem) => {
-                    if (!tooltipItem.parsed.y) return '';
-                    return `${tooltipItem.dataset.label}: ${getFormattedTimeString(
-                      tooltipItem.parsed.y,
-                      'minutes'
-                    )}`;
+                    const { y } = tooltipItem.parsed;
+                    const time = formatDelay(minutesOf(tooltipItem));
+                    return showsShare(tooltipItem.dataIndex) && isShare
+                      ? `${tooltipItem.dataset.label}: ${formatPercent(y ?? 0)} (${time})`
+                      : `${tooltipItem.dataset.label}: ${time}`;
                   },
                 },
               },
+              // The cause list is the color key on wider screens; on a phone and in an embed a legend
+              // stands in. It never filters: the cause list is the only filter.
               legend: {
+                display: showLegend,
                 position: 'bottom',
+                onClick: () => undefined,
                 labels: {
-                  boxWidth: 15,
+                  boxWidth: 12,
+                  color: chartTheme.tick,
                 },
               },
               title: {
@@ -272,39 +160,39 @@ export const DelayBreakdownGraph: React.FC<DelayBreakdownGraphProps> = ({
                 text: '',
               },
               annotation: {
-                // Add your annotations here
                 annotations: [...earlierBlocks, ...remainingBlocks],
               },
             },
             scales: {
               y: {
                 stacked: true,
-                suggestedMin: 0,
                 min: 0,
+                // Chart.js treats undefined as unset, falling back to its defaults
+                max: isShare ? 100 : undefined,
                 display: true,
+                border: { display: false },
+                grid: { color: chartTheme.grid },
                 ticks: {
-                  color: COLORS.design.subtitleGrey,
+                  color: chartTheme.tick,
+                  ...(isShare
+                    ? { callback: (value: string | number) => `${value}%` }
+                    : delayAxisTicks(Math.max(0, ...totals))),
                 },
                 title: {
                   display: true,
-                  text: 'Time delayed (minutes)',
-                  color: COLORS.design.subtitleGrey,
+                  text: isShare ? 'Share of all delay time' : 'Time delayed',
+                  color: chartTheme.tick,
                 },
               },
               x: {
-                min: startDate,
+                min: axisStart(data, startDate),
                 max: endDate,
                 type: 'time',
-                time: {
-                  unit: 'day',
-                  tooltipFormat: 'MMM d, yyyy',
-                  displayFormats: {
-                    month: 'MMM',
-                  },
-                },
-                ticks: {
-                  color: COLORS.design.subtitleGrey,
-                },
+                // Vertical rules add noise without helping readers compare values.
+                grid: { display: false },
+                border: { color: chartTheme.axisBorder },
+                time: timeAxis.time,
+                ticks: { ...timeAxis.ticks, color: chartTheme.tick },
                 adapters: {
                   date: {
                     locale: enUS,
@@ -322,27 +210,20 @@ export const DelayBreakdownGraph: React.FC<DelayBreakdownGraphProps> = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Speed`, chart);
+                if (showTitle) drawSimpleTitle(`Delays`, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
-      </div>
-    </ChartBorder>
+      </ChartDiv>
+      <ChartActions
+        datasetName="delays-by-reason"
+        chartRef={ref}
+        csv={data}
+        startDate={startDate}
+        endDate={endDate}
+        embed={<DelaysEmbedButton chart="breakdown" />}
+      />
+    </ChartStack>
   );
 };

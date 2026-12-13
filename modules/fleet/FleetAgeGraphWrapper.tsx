@@ -1,29 +1,41 @@
-import React from 'react';
-import { CarouselGraphDiv } from '../../common/components/charts/CarouselGraphDiv';
-import type { DeliveredTripMetrics } from '../../common/types/dataPoints';
+import { ChartStack } from '../../common/components/charts/ChartStack';
+import type { FleetMetrics } from '../../common/types/dataPoints';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import type { ParamsType } from '../speed/constants/speeds';
 import { FleetAgeChart } from './charts/FleetAgeChart';
+import type { FleetMetric } from './constants/fleetTypes';
+import { hasFleetMetric } from './constants/fleetTypes';
 
 interface FleetAgeGraphWrapperProps {
-  data: DeliveredTripMetrics[];
+  data: FleetMetrics[];
+  metric: FleetMetric;
+  showShuttling: boolean;
   config: ParamsType;
   startDate: string;
   endDate: string;
 }
 
-export const FleetAgeGraphWrapper: React.FC<FleetAgeGraphWrapperProps> = ({
+export const FleetAgeGraphWrapper = ({
   data,
+  metric,
+  showShuttling,
   config,
   startDate,
   endDate,
-}) => {
-  if (!data.some((datapoint) => datapoint.avg_car_age !== undefined)) {
-    return <NoDataNotice isLineMetric />;
+}: FleetAgeGraphWrapperProps) => {
+  if (!data.some((datapoint) => hasFleetMetric(datapoint, metric.field))) {
+    return <NoDataNotice isLineMetric shutdownScope="line" />;
   }
   return (
-    <CarouselGraphDiv>
-      <FleetAgeChart config={config} data={data} startDate={startDate} endDate={endDate} />
-    </CarouselGraphDiv>
+    <ChartStack>
+      <FleetAgeChart
+        config={config}
+        data={data}
+        metric={metric}
+        showShuttling={showShuttling}
+        startDate={startDate}
+        endDate={endDate}
+      />
+    </ChartStack>
   );
 };

@@ -1,8 +1,8 @@
-import { flatten } from 'lodash';
+import { flatten } from '@lodash-utils';
 import type { Location } from '../types/charts';
-import type { DeliveredTripMetrics, TimePredictionWeek } from '../types/dataPoints';
+import type { SpeedTripMetrics, TimePredictionWeek } from '../types/dataPoints';
 
-const directionAbbrs = {
+const directionAbbrs: Partial<Record<Location['direction'], string>> = {
   northbound: 'NB',
   southbound: 'SB',
   eastbound: 'EB',
@@ -27,7 +27,10 @@ function getBaseFilename(options: GetCsvFilenameOptions) {
   const dir = location && directionAbbrs[location.direction];
 
   //Location does not exist on all widgets - in that case, 'where' will just be the name of the line
-  const where = location ? `${fromStop}-${includeBothStopsForLocation ? toStop : dir}` : line;
+  // Systemwide pages have no line.
+  const where = location
+    ? `${fromStop}-${includeBothStopsForLocation ? toStop : dir}`
+    : (line ?? 'system');
   const what = datasetName;
   const date1 = startDate.replaceAll('-', '');
   const date2 = endDate ? `-${endDate.replaceAll('-', '')}` : '';
@@ -58,7 +61,7 @@ export const addAccuracyPercentageToData = (data: TimePredictionWeek[]) => {
   return newData;
 };
 
-export const addMPHToSpeedData = (data: DeliveredTripMetrics[]) => {
+export const addMPHToSpeedData = (data: SpeedTripMetrics[]) => {
   const newData = data.map((item) => {
     const hours = item.total_time / 3600;
     const mph = item.miles_covered / hours;

@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { SingleDayLineChart } from '../../../common/components/charts/SingleDayLineChart';
 import type { SingleDayDataPoint } from '../../../common/types/charts';
 import { BenchmarkFieldKeys, PointFieldKeys, MetricFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
-import { useDelimitatedRoute } from '../../../common/utils/router';
+import { useLinePage } from '../../../common/hooks/usePageParams';
 import { getLocationDetails } from '../../../common/utils/stations';
 
 interface TravelTimesSingleChartProps {
@@ -11,18 +11,24 @@ interface TravelTimesSingleChartProps {
   toStation: Station;
   fromStation: Station;
   showLegend?: boolean;
+  date: string;
+  fill?: boolean;
+  height?: number;
+  showAxisTitles?: boolean;
 }
 
-export const TravelTimesSingleChart: React.FC<TravelTimesSingleChartProps> = ({
+export const TravelTimesSingleChart = ({
   traveltimes,
   toStation,
   fromStation,
   showLegend = true,
-}) => {
-  const {
-    linePath,
-    query: { date },
-  } = useDelimitatedRoute();
+  date,
+  fill = false,
+  height,
+  showAxisTitles,
+}: TravelTimesSingleChartProps) => {
+  const linePage = useLinePage();
+  const { linePath } = linePage;
 
   const anyTravelBenchmarks =
     Array.isArray(traveltimes) &&
@@ -43,9 +49,26 @@ export const TravelTimesSingleChart: React.FC<TravelTimesSingleChartProps> = ({
         location={getLocationDetails(fromStation, toStation)}
         fname={'traveltimes'}
         showLegend={showLegend && anyTravelBenchmarks}
+        fill={fill}
+        embedChart="traveltimes"
+        alerts={linePage}
+        height={height}
+        showAxisTitles={showAxisTitles}
       />
     );
-  }, [linePath, traveltimes, date, fromStation, toStation, showLegend, anyTravelBenchmarks]);
+  }, [
+    linePath,
+    linePage,
+    traveltimes,
+    date,
+    fromStation,
+    toStation,
+    showLegend,
+    anyTravelBenchmarks,
+    fill,
+    height,
+    showAxisTitles,
+  ]);
 
   return chart;
 };

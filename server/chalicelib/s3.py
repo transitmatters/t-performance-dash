@@ -1,17 +1,17 @@
 """S3 data access layer for downloading and uploading transit event data."""
 
-from datetime import date
-import boto3
-import botocore
-import pandas as pd
-from botocore.exceptions import ClientError
 import csv
 import itertools
 import sys
 import zlib
+from datetime import date
 
-from chalicelib import parallel
-from chalicelib import date_utils
+import boto3
+import botocore
+import pandas as pd
+from botocore.exceptions import ClientError
+
+from chalicelib import date_utils, parallel
 from chalicelib.constants import EVENT_PREDICTED
 
 BUCKET = "tm-mbta-performance"
@@ -67,13 +67,16 @@ def is_bus(stop_id: str):
 def is_cr(stop_id: str):
     """Check if a stop ID belongs to a commuter rail route.
 
+    Matches the standard "CR-" prefix as well as the CapeFlyer, whose stop IDs and
+    GTFS route_id use the "CapeFlyer" prefix rather than "CR-".
+
     Args:
       stop_id: str: The stop identifier.
 
     Returns:
-      bool: True if the stop ID starts with "CR-".
+      bool: True if the stop ID is a commuter rail (incl. CapeFlyer) identifier.
     """
-    return stop_id.startswith("CR-")
+    return stop_id.startswith("CR-") or stop_id.startswith("CapeFlyer")
 
 
 def is_ferry(stop_id: str):
@@ -107,87 +110,133 @@ def get_gobble_folder(stop_id: str):
         return "daily-rapid-data"
 
 
-def get_lamp_folder():
-    """Return the S3 folder name for LAMP-ingested data."""
-    return "daily-data"
+def get_lamp_folder(stop_id: str):
+    """Return the S3 folder name for LAMP-ingested data based on the stop's mode.
+
+    Args:
+      stop_id: str: The stop identifier.
+
+    Returns:
+      str: "bus-daily-data" for bus stops, "daily-data" for rapid transit.
+    """
+    return "bus-daily-data" if is_bus(stop_id) else "daily-data"
 
 
-def is_rapid_transit(stop_id: str):
-    """Check if a stop ID belongs to a rapid transit (subway) route."""
-    return not (is_bus(stop_id) or is_cr(stop_id) or is_ferry(stop_id))
+def _historic_key(date: pd.Timestamp, stop_id: str):
+    """S3 key for the stop's monthly archive covering ``date``, or None if there isn't one."""
+    if is_cr(stop_id):
+        return None
+    if is_ferry(stop_id):
+        if date.date() > date_utils.get_max_ferry_monthly_data_date():
+            return None
+        folder = "monthly-ferry-data"
+    else:
+        if date.date() > date_utils.get_max_monthly_data_date():
+            return None
+        folder = "monthly-bus-data" if is_bus(stop_id) else "monthly-data"
+    return f"Events/{folder}/{stop_id}/Year={date.year}/Month={date.month}/events.csv.gz"
 
 
-def download_one_event_file(
-    date: pd.Timestamp, stop_id: str, use_gobble=False, route_context=None, prefer_lamp=False, event_types=None
-):
-    """Download and parse a single day's event CSV for a stop from S3.
+def _lamp_key(date: pd.Timestamp, stop_id: str):
+    """S3 key for the stop's LAMP file on ``date``, or None if LAMP can't have it."""
+    # Commuter Rail LAMP doesn't exist yet; add it here when it does
+    if is_cr(stop_id) or is_ferry(stop_id):
+        return None
+    if is_bus(stop_id):
+        # Bus LAMP is published a day late, so today always comes from Gobble
+        if date.date() < date_utils.get_lamp_bus_start_date() or date.date() >= date_utils.current_service_date():
+            return None
+    folder = get_lamp_folder(stop_id)
+    return f"Events-lamp/{folder}/{stop_id}/Year={date.year}/Month={date.month}/Day={date.day}/events.csv"
 
-    Selects the appropriate S3 path based on the stop's mode (bus, CR, ferry, rapid
-    transit) and data recency (monthly archives vs. daily LAMP/Gobble feeds). Falls
-    back to Gobble data if the LAMP key is not found.
+
+def _gobble_key(date: pd.Timestamp, stop_id: str):
+    """S3 key for the stop's Gobble file on ``date``."""
+    folder = get_gobble_folder(stop_id)
+    return f"Events-live/{folder}/{stop_id}/Year={date.year}/Month={date.month}/Day={date.day}/events.csv.gz"
+
+
+SINGLE_DAY_SOURCES = (_lamp_key, _historic_key, _gobble_key)
+DAILY_FALLBACK_SOURCES = (_lamp_key, _gobble_key)
+
+
+def _download_first(keys, event_types=None):
+    """Download and parse the first of ``keys`` that exists, skipping Nones.
+
+    Args:
+      keys: S3 keys to try in order.
+      event_types: Event types to keep, or None for all. (Default value = None)
+
+    Returns:
+      list[dict] | None: Rows sorted by event_time, or None if no key exists.
+    """
+    for key in keys:
+        if key is None:
+            continue
+        try:
+            csv_text = download(key, "ascii", key.endswith(".gz"))
+            return _parse_events(csv_text, fix_dst_eve=key.startswith("Events/monthly-data/"), event_types=event_types)
+        except ClientError as ex:
+            if ex.response["Error"]["Code"] != "NoSuchKey":
+                raise
+            print(f"WARNING: No data available on S3 for key: {key}")
+    return None
+
+
+def download_one_event_file(date: pd.Timestamp, stop_id: str, event_types=None):
+    """Download a single day's events for a stop, for single-day (trip view) requests.
+
+    Tries LAMP first for the most detail, then the monthly archive, then Gobble.
 
     Args:
       date: pd.Timestamp: The date to fetch events for.
       stop_id: str: The stop identifier.
-      use_gobble: Force using Gobble data instead of LAMP. (Default value = False)
-      route_context: Unused, reserved for future use. (Default value = None)
-      prefer_lamp: For rapid transit, try LAMP before the monthly archive, which is less
-        detailed. Used for single-day requests. (Default value = False)
       event_types: Event types to keep, or None for all. (Default value = None)
 
     Returns:
       list[dict]: Rows of event data sorted by event_time, or empty list if unavailable.
     """
-    year, month, day = date.year, date.month, date.day
+    return _download_first((source(date, stop_id) for source in SINGLE_DAY_SOURCES), event_types) or []
 
-    if prefer_lamp and is_rapid_transit(stop_id) and date.date() <= date_utils.get_max_monthly_data_date():
-        lamp_key = f"Events-lamp/{get_lamp_folder()}/{stop_id}/Year={year}/Month={month}/Day={day}/events.csv"
-        try:
-            return _parse_events(download(lamp_key, "ascii", False), event_types=event_types)
-        except ClientError as ex:
-            if ex.response["Error"]["Code"] != "NoSuchKey":
-                raise
-        return download_one_event_file(date, stop_id, use_gobble, route_context, event_types=event_types)
 
-    if is_cr(stop_id):
-        folder = get_gobble_folder(stop_id)
-        key = f"Events-live/{folder}/{stop_id}/Year={year}/Month={month}/Day={day}/events.csv.gz"
-    elif is_ferry(stop_id):
-        if date.date() > date_utils.get_max_ferry_monthly_data_date():
-            folder = get_gobble_folder(stop_id)
-            key = f"Events-live/{folder}/{stop_id}/Year={year}/Month={month}/Day={day}/events.csv.gz"
-        else:
-            folder = "monthly-ferry-data"
-            key = f"Events/{folder}/{stop_id}/Year={year}/Month={month}/events.csv.gz"
-    # if current date is newer than the max monthly data date, use LAMP
-    elif date.date() > date_utils.get_max_monthly_data_date():
-        # if we've asked to use gobble data or bus data, check gobble
-        if use_gobble or is_bus(stop_id):
-            folder = get_gobble_folder(stop_id)
-            key = f"Events-live/{folder}/{stop_id}/Year={year}/Month={month}/Day={day}/events.csv.gz"
-        else:
-            folder = get_lamp_folder()
-            key = f"Events-lamp/{folder}/{stop_id}/Year={year}/Month={month}/Day={day}/events.csv"
+def download_range_event_file(date: pd.Timestamp, stop_id: str, start_date: date, end_date: date, event_types=None):
+    """Download one ``parallel.s3_date_range`` entry for a stop, for ranged (aggregate) requests.
+
+    Reads the monthly archive first since it's the most complete. If the stop has no
+    archive for that month, or the date is past the archive, each day falls back to
+    LAMP and then Gobble.
+
+    Args:
+      date: pd.Timestamp: A month-end date (monthly archive) or a single day.
+      stop_id: str: The stop identifier.
+      start_date: date: Start of the requested range, to limit the daily fallback.
+      end_date: date: End of the requested range, to limit the daily fallback.
+      event_types: Event types to keep, or None for all. (Default value = None)
+
+    Returns:
+      list[dict]: Rows of event data, or empty list if unavailable.
+    """
+    historic_key = _historic_key(date, stop_id)
+    if historic_key is None:
+        days = [date]
     else:
-        folder = "monthly-bus-data" if is_bus(stop_id) else "monthly-data"
-        key = f"Events/{folder}/{stop_id}/Year={year}/Month={month}/events.csv.gz"
+        rows = _download_first([historic_key], event_types)
+        if rows is not None:
+            return rows
+        month_start = date.replace(day=1)
+        month_end = month_start + pd.offsets.MonthEnd(0)
+        days = pd.date_range(max(month_start, pd.Timestamp(start_date)), min(month_end, pd.Timestamp(end_date)))
 
-    # Download events from S3
-    try:
-        decompressed = download(key, "ascii", ".gz" in key)
+    rows = []
+    for day in days:
+        rows.extend(_download_first((source(day, stop_id) for source in DAILY_FALLBACK_SOURCES), event_types) or [])
+    return rows
 
-    except ClientError as ex:
-        if ex.response["Error"]["Code"] == "NoSuchKey":
-            # raise Exception(f"Data not available on S3 for key {key} ") from None
-            print(f"WARNING: No data available on S3 for key: {key}")
-            # Only rapid transit has a second source to try; CR and ferry would request the same key again
-            if not use_gobble and is_rapid_transit(stop_id):
-                return download_one_event_file(date, stop_id, use_gobble=True, event_types=event_types)
-            return []
-        else:
-            raise
 
-    return _parse_events(decompressed, fix_dst_eve=key.startswith("Events/monthly-data/"), event_types=event_types)
+def _event_instant(row: dict):
+    """Sort key for event rows. Sorting the raw strings would interleave the two 1am hours on the
+    night clocks fall back, since the offsets differ but the wall-clock times repeat."""
+    return date_utils.parse_event_date(row["event_time"])
 
 
 def _fix_dst_eve_prediction(row: dict):
@@ -211,6 +260,8 @@ EVENT_FIELDS = (
     "event_time",
     "vehicle_label",
     "vehicle_consist",
+    "occupancy_status",
+    "occupancy_percentage",
     "scheduled_headway",
     "scheduled_tt",
     "scheduled_travel_time",
@@ -244,51 +295,58 @@ def _parse_events(csv_text: str, fix_dst_eve=False, event_types=None):
         rows = map(_fix_dst_eve_prediction, rows)
     if event_types is not None:
         rows = (row for row in rows if row["event_type"] in event_types)
-    return sorted(map(_slim_event, rows), key=lambda row: row["event_time"])
+    return sorted(map(_slim_event, rows), key=_event_instant)
 
 
 @parallel.make_parallel
-def parallel_download_events(datestop: itertools.product, prefer_lamp=False, event_types=None):
+def parallel_download_events(
+    datestop: itertools.product, single_day=False, start_date=None, end_date=None, event_types=None
+):
     """Download event data for a single (date, stop) pair. Parallelized via @make_parallel.
 
     Args:
       datestop: A (date, stop_id) tuple from an itertools.product iterator.
-      prefer_lamp: Passed through to ``download_one_event_file``. (Default value = False)
+      single_day: Use the single-day source order instead of the ranged one. (Default value = False)
+      start_date: Start of the requested range, for ranged requests. (Default value = None)
+      end_date: End of the requested range, for ranged requests. (Default value = None)
       event_types: Event types to keep, or None for all. (Default value = None)
 
     Returns:
       list[dict]: Event rows for the given date and stop.
     """
     (date, stop) = datestop
-    return download_one_event_file(date, stop, prefer_lamp=prefer_lamp, event_types=event_types)
+    if single_day:
+        return download_one_event_file(date, stop, event_types)
+    return download_range_event_file(date, stop, start_date, end_date, event_types)
 
 
-def download_events(start_date: date, end_date: date, stops: list, event_types=None):
+def download_events(start_date: date, end_date: date, stops: list, single_day=False, event_types=None):
     """Download event data for multiple stops over a date range, in parallel.
 
-    Fetches all combinations of dates and stops, then filters to the exact date range
-    and sorts by event time.
+    Single-day requests (trip views) read LAMP, then the monthly archive, then Gobble.
+    Ranged requests (aggregates) read the monthly archive, then LAMP, then Gobble.
+    Each source falls back to the next when a stop's file is missing.
 
     Args:
       start_date: date: Start of the date range (inclusive).
       end_date: date: End of the date range (inclusive).
       stops: list: List of stop IDs to fetch data for.
+      single_day: Whether this is a single-day request. (Default value = False)
       event_types: Event types to keep, or None for all. (Default value = None)
 
     Returns:
       list[dict]: All event rows sorted by event_time.
     """
-    if start_date == end_date:
-        # Single day: fetch that exact date (not its month file) so rapid transit can read LAMP first
+    if single_day:
         datestops = [(pd.Timestamp(start_date), stop) for stop in stops]
-        result = parallel_download_events(datestops, prefer_lamp=True, event_types=event_types)
+        result = parallel_download_events(datestops, single_day=True, event_types=event_types)
     else:
         datestops = itertools.product(parallel.s3_date_range(start_date, end_date, stops), stops)
-        result = parallel_download_events(datestops, event_types=event_types)
+        result = parallel_download_events(datestops, start_date=start_date, end_date=end_date, event_types=event_types)
     result = filter(
         lambda row: start_date.strftime("%Y-%m-%d") <= row["service_date"] <= end_date.strftime("%Y-%m-%d"), result
     )
-    return sorted(result, key=lambda row: row["event_time"])
+    return sorted(result, key=_event_instant)
 
 
 def get_all_s3_objects(s3, **base_kwargs):

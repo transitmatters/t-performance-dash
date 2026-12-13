@@ -1,12 +1,16 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { AggregateLineChart } from '../../../common/components/charts/AggregateLineChart';
 import { CHART_COLORS } from '../../../common/constants/colors';
-import type { AggregateDataResponse, TravelTimesUnit } from '../../../common/types/charts';
+import type {
+  AggregateDataResponse,
+  AggregateLineProps,
+  TravelTimesUnit,
+} from '../../../common/types/charts';
 import { PointFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
-import { useDelimitatedRoute } from '../../../common/utils/router';
+import { useLinePage } from '../../../common/hooks/usePageParams';
 import { getLocationDetails } from '../../../common/utils/stations';
-import { convertToAggregateStationSpeedDataset } from '../../landing/utils';
+import { convertToAggregateStationSpeedDataset } from '../utils/stationSpeed';
 
 interface SpeedBetweenStationsAggregateChartProps {
   traveltimes: AggregateDataResponse;
@@ -14,14 +18,31 @@ interface SpeedBetweenStationsAggregateChartProps {
   fromStation: Station;
   timeUnit?: TravelTimesUnit;
   peakTime?: boolean;
+  startDate: string;
+  endDate: string;
+  fill?: boolean;
+  trendline?: boolean;
+  loadingRanges?: AggregateLineProps['loadingRanges'];
 }
 
-export const SpeedBetweenStationsAggregateChart: React.FC<
-  SpeedBetweenStationsAggregateChartProps
-> = ({ traveltimes, toStation, fromStation, timeUnit, peakTime = true }) => {
-  const {
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
+export const SpeedBetweenStationsAggregateChart = ({
+  traveltimes,
+  toStation,
+  fromStation,
+  timeUnit,
+  peakTime = true,
+  startDate,
+  endDate,
+  fill = false,
+  trendline = false,
+  loadingRanges,
+}: SpeedBetweenStationsAggregateChartProps) => {
+  const { lineShort, color } = useLinePage();
+
+  const slowZonesTrip = useMemo(
+    () => ({ fromStation, toStation, lineShort, color }),
+    [fromStation, toStation, lineShort, color]
+  );
 
   const chart = useMemo(() => {
     const timeUnitByDate = timeUnit === 'by_date';
@@ -42,7 +63,7 @@ export const SpeedBetweenStationsAggregateChart: React.FC<
         pointField={timeUnitByDate ? PointFieldKeys.serviceDate : PointFieldKeys.depTimeFromEpoch}
         timeUnit={timeUnitByDate ? 'day' : 'hour'}
         byTime={!timeUnitByDate}
-        timeFormat={timeUnitByDate ? 'MMM d yyyy' : 'h:mm aaaa'}
+        timeFormat={timeUnitByDate ? 'MMM d, yyyy' : 'h:mm a'}
         seriesName={'Median Speed'}
         startDate={startDate}
         endDate={endDate}
@@ -51,10 +72,27 @@ export const SpeedBetweenStationsAggregateChart: React.FC<
         includeBothStopsForLocation={true}
         fname="speeds"
         chartTitle="Speeds"
-        yUnit="MPH"
+        yUnit="mph"
+        fill={fill}
+        trendline={trendline}
+        slowZonesTrip={slowZonesTrip}
+        loadingRanges={loadingRanges}
+        embedChart={timeUnitByDate ? 'speeds' : undefined}
       />
     );
-  }, [timeUnit, traveltimes, startDate, endDate, fromStation, toStation, peakTime]);
+  }, [
+    timeUnit,
+    traveltimes,
+    startDate,
+    endDate,
+    fromStation,
+    toStation,
+    peakTime,
+    fill,
+    trendline,
+    slowZonesTrip,
+    loadingRanges,
+  ]);
 
   return chart;
 };

@@ -1,30 +1,38 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { AggregateLineChart } from '../../../common/components/charts/AggregateLineChart';
 import { CHART_COLORS } from '../../../common/constants/colors';
-import type { AggregateDataResponse, DayFilter } from '../../../common/types/charts';
+import type {
+  AggregateDataResponse,
+  AggregateLineProps,
+  DayFilter,
+} from '../../../common/types/charts';
 import { PointFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
-import { useDelimitatedRoute } from '../../../common/utils/router';
 import { getLocationDetails } from '../../../common/utils/stations';
 
 interface DwellsAggregateChartProps {
-  dwells: AggregateDataResponse;
+  dwells: Pick<AggregateDataResponse, 'by_date'>;
   toStation: Station;
   fromStation: Station;
-  showLegend?: boolean;
   dayFilter?: DayFilter;
+  startDate: string;
+  endDate: string;
+  fill?: boolean;
+  trendline?: boolean;
+  loadingRanges?: AggregateLineProps['loadingRanges'];
 }
 
-export const DwellsAggregateChart: React.FC<DwellsAggregateChartProps> = ({
+export const DwellsAggregateChart = ({
   dwells,
   toStation,
   fromStation,
   dayFilter = 'all',
-}) => {
-  const {
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
-
+  startDate,
+  endDate,
+  fill = false,
+  trendline = false,
+  loadingRanges,
+}: DwellsAggregateChartProps) => {
   const chart = useMemo(() => {
     // Filter data based on dayFilter
     let filteredData = dwells.by_date?.filter((datapoint) => datapoint.peak === 'all') || [];
@@ -44,7 +52,7 @@ export const DwellsAggregateChart: React.FC<DwellsAggregateChartProps> = ({
         // This is service date when agg by date. dep_time_from_epoch when agg by hour. Can probably remove this prop.
         pointField={PointFieldKeys.serviceDate}
         timeUnit={'day'}
-        timeFormat={'MMM d yyyy'}
+        timeFormat={'MMM d, yyyy'}
         seriesName={'Median dwell time'}
         startDate={startDate}
         endDate={endDate}
@@ -53,9 +61,23 @@ export const DwellsAggregateChart: React.FC<DwellsAggregateChartProps> = ({
         includeBothStopsForLocation={false}
         fname="dwells"
         yUnit="Minutes"
+        fill={fill}
+        trendline={trendline}
+        loadingRanges={loadingRanges}
+        embedChart={'dwells'}
       />
     );
-  }, [dwells.by_date, startDate, endDate, fromStation, toStation, dayFilter]);
+  }, [
+    dwells.by_date,
+    startDate,
+    endDate,
+    fromStation,
+    toStation,
+    dayFilter,
+    fill,
+    trendline,
+    loadingRanges,
+  ]);
 
   return chart;
 };

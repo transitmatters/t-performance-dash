@@ -1,46 +1,50 @@
-import React, { useRef } from 'react';
-import { Line } from 'react-chartjs-2';
+import { useRef } from 'react';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
 import dayjs from 'dayjs';
 import { max, min } from 'date-fns';
 
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import { useDelimitatedRoute } from '../../../common/utils/router';
-import { COLORS, LINE_COLORS } from '../../../common/constants/colors';
-import { drawSimpleTitle } from '../../../common/components/charts/Title';
+import { useLinePage } from '../../../common/hooks/usePageParams';
+import { CHART_COLORS, COLORS } from '../../../common/constants/colors';
+import { drawEmptyChartMessage, drawSimpleTitle } from '../../../common/components/charts/Title';
 import { useBreakpoint } from '../../../common/hooks/useBreakpoint';
-import { watermarkLayout } from '../../../common/constants/charts';
-import { ChartBorder } from '../../../common/components/charts/ChartBorder';
+import { ChartStack } from '../../../common/components/charts/ChartStack';
 import { ChartDiv } from '../../../common/components/charts/ChartDiv';
-import type { LineDelays } from '../../../common/types/delays';
+import type { DisplayedDelays } from '../../../common/types/delays';
 import { getFormattedTimeString } from '../../../common/utils/time';
 import { hexWithAlpha } from '../../../common/utils/general';
 import { getRemainingBlockAnnotation } from '../../service/utils/graphUtils';
+import { getMajorEventAnnotations, useMajorEvents } from '../../../common/utils/majorEvents';
+import { useOtherLineShutdowns } from '../../shutdowns';
 import { DATE_FORMAT, TODAY } from '../../../common/constants/dates';
+import { hideZeroUnlessAllZero } from '../../../common/components/charts/hoverCard/external';
 
 interface TotalDelayGraphProps {
-  data: LineDelays[];
+  data: DisplayedDelays[];
+  /** Whether `total_delay_time` is the actual delay, to compare against the stated delay */
+  isActual?: boolean;
   startDate: string;
   endDate: string;
   showTitle?: boolean;
   agg?: 'daily' | 'weekly';
 }
 
-export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
+export const TotalDelayGraph = ({
   data,
+  isActual = false,
   startDate,
   endDate,
   showTitle = false,
   agg = 'weekly',
-}) => {
-  const { line, linePath } = useDelimitatedRoute();
-  const ref = useRef();
+}: TotalDelayGraphProps) => {
+  const { line, color: lineColor, linePath, lineShort } = useLinePage();
+  const ref = useRef(null);
   const isMobile = !useBreakpoint('md');
   const labels = data.map((point) => point.date);
-
-  const lineColor = LINE_COLORS[line ?? 'default'];
+  const events = useMajorEvents(line, startDate, endDate);
+  const otherShutdowns = useOtherLineShutdowns(lineShort, startDate, endDate);
 
   const remainingBlocks = getRemainingBlockAnnotation(
     dayjs(max(data.map((delay) => dayjs(delay.date).toDate()))).format(DATE_FORMAT) ??
@@ -52,7 +56,7 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
   );
 
   return (
-    <ChartBorder>
+    <ChartStack>
       <ChartDiv isMobile={isMobile}>
         <Line
           id={`totaldelay-${linePath}`}
@@ -63,7 +67,7 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
             labels,
             datasets: [
               {
-                label: `Total time delayed`,
+                label: isActual ? `Time under a delay alert` : `MBTA’s estimated delay`,
                 borderColor: lineColor,
                 backgroundColor: hexWithAlpha(lineColor, 0.8),
                 pointRadius: 0,
@@ -73,6 +77,23 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
                 pointHoverBackgroundColor: lineColor,
                 data: data.map((datapoint) => datapoint.total_delay_time),
               },
+              ...(isActual
+                ? [
+                    {
+                      label: `MBTA’s estimated delay`,
+                      borderColor: CHART_COLORS.DARK_LINE,
+                      backgroundColor: CHART_COLORS.DARK_LINE,
+                      borderDash: [5, 5],
+                      borderWidth: 2,
+                      pointRadius: 0,
+                      pointBorderWidth: 0,
+                      fill: false,
+                      pointHoverRadius: 6,
+                      pointHoverBackgroundColor: CHART_COLORS.DARK_LINE,
+                      data: data.map((datapoint) => datapoint.stated_delay_time),
+                    },
+                  ]
+                : []),
             ],
           }}
           options={{
@@ -86,27 +107,29 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
             interaction: {
               intersect: false,
             },
-            // @ts-expect-error The watermark plugin doesn't have typescript support
-            watermark: watermarkLayout(isMobile),
             plugins: {
               tooltip: {
                 mode: 'index',
                 position: 'nearest',
+                filter: hideZeroUnlessAllZero,
                 callbacks: {
                   title: (context) => {
-                    return agg === 'weekly' ? `Week of ${context[0].label}` : `${context[0].label}`;
+                    return agg === 'weekly' ? `Week of ${context[0].label}` : context[0].label;
                   },
                   label: (tooltipItem) => {
-                    if (!tooltipItem.parsed.y) return '';
                     return `${tooltipItem.dataset.label}: ${getFormattedTimeString(
-                      tooltipItem.parsed.y,
+                      tooltipItem.parsed.y ?? 0,
                       'minutes'
                     )}`;
                   },
                 },
               },
               legend: {
-                display: false,
+                display: isActual,
+                position: 'bottom',
+                labels: {
+                  boxWidth: 15,
+                },
               },
               title: {
                 // empty title to set font and leave room for drawTitle fn
@@ -115,7 +138,12 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
               },
               annotation: {
                 // Add your annotations here
-                annotations: [...earlierBlocks, ...remainingBlocks],
+                annotations: [
+                  ...earlierBlocks,
+                  ...remainingBlocks,
+                  ...getMajorEventAnnotations(events),
+                  ...otherShutdowns.annotations,
+                ],
               },
             },
             scales: {
@@ -128,7 +156,7 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
                 },
                 title: {
                   display: true,
-                  text: 'Total time delayed (minutes)',
+                  text: isActual ? 'Minutes' : 'MBTA’s estimated delay (minutes)',
                   color: COLORS.design.subtitleGrey,
                 },
               },
@@ -163,27 +191,13 @@ export const TotalDelayGraph: React.FC<TotalDelayGraphProps> = ({
             {
               id: 'customTitle',
               afterDraw: (chart) => {
-                if (!data) {
-                  // No data is present
-                  const { ctx } = chart;
-                  const { width } = chart;
-                  const { height } = chart;
-                  chart.clear();
-
-                  ctx.save();
-                  ctx.textAlign = 'center';
-                  ctx.textBaseline = 'middle';
-                  ctx.font = "16px normal 'Helvetica Nueue'";
-                  ctx.fillText('No data to display', width / 2, height / 2);
-                  ctx.restore();
-                }
-                if (showTitle) drawSimpleTitle(`Speed`, chart);
+                if (!data) drawEmptyChartMessage(chart);
+                if (showTitle) drawSimpleTitle(`Delays`, chart);
               },
             },
-            ChartjsPluginWatermark,
           ]}
         />
       </ChartDiv>
-    </ChartBorder>
+    </ChartStack>
   );
 };

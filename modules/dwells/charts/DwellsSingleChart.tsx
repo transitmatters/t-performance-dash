@@ -1,26 +1,28 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { SingleDayLineChart } from '../../../common/components/charts/SingleDayLineChart';
 import type { SingleDayDataPoint } from '../../../common/types/charts';
 import { PointFieldKeys, MetricFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
-import { useDelimitatedRoute } from '../../../common/utils/router';
+import { useLinePage } from '../../../common/hooks/usePageParams';
 import { getLocationDetails } from '../../../common/utils/stations';
 
 interface DwellsSingleChartProps {
   dwells: SingleDayDataPoint[];
   toStation: Station;
   fromStation: Station;
+  date: string;
+  fill?: boolean;
 }
 
-export const DwellsSingleChart: React.FC<DwellsSingleChartProps> = ({
+export const DwellsSingleChart = ({
   dwells,
   toStation,
   fromStation,
-}) => {
-  const {
-    linePath,
-    query: { date },
-  } = useDelimitatedRoute();
+  date,
+  fill = false,
+}: DwellsSingleChartProps) => {
+  const linePage = useLinePage();
+  const { linePath } = linePage;
 
   const chart = useMemo(() => {
     return (
@@ -34,9 +36,12 @@ export const DwellsSingleChart: React.FC<DwellsSingleChartProps> = ({
         fname={'dwells'}
         units={'Minutes'}
         showLegend={false}
+        fill={fill}
+        embedChart="dwells"
+        alerts={linePage}
       />
     );
-  }, [dwells, fromStation, linePath, date, toStation]);
+  }, [dwells, fromStation, linePath, linePage, date, toStation, fill]);
 
   return chart;
 };

@@ -5,10 +5,11 @@ from datetime import date
 
 import pytest
 from chalice import BadRequestError
+from chalice.app import MultiDict
 from chalice.test import Client
 
 import app as chalice_app
-from app import parse_user_date, validate_query_params
+from app import parse_user_date, tag_span_with_request_size, validate_query_params
 
 
 # ---------------------------------------------------------------------------
@@ -213,6 +214,22 @@ class TestRidershipValidation:
         assert result.status_code == 400
 
 
+class TestStationRidershipValidation:
+    def test_missing_line_id_returns_400(self, client):
+        result = client.http.get("/api/station_ridership?start_date=2024-01-01&end_date=2024-02-01")
+        assert result.status_code == 400
+
+
+class TestBusStopRidershipValidation:
+    def test_missing_route_id_returns_400(self, client):
+        result = client.http.get("/api/bus_stop_ridership")
+        assert result.status_code == 400
+
+    def test_route_id_that_is_not_a_gtfs_id_returns_400(self, client):
+        result = client.http.get("/api/bus_stop_ridership?route_id=..%2F28")
+        assert result.status_code == 400
+
+
 class TestReliabilityValidation:
     def test_missing_params_returns_400(self, client):
         result = client.http.get("/api/reliability?route_id=RIDE&start_date=2024-01-01")
@@ -224,6 +241,29 @@ class TestReliabilityValidation:
 
     def test_valid_request_returns_200(self, client):
         result = client.http.get("/api/reliability?route_id=RIDE&start_date=2024-01-01&end_date=2024-02-01&agg=weekly")
+        assert result.status_code == 200
+
+
+class TestExcessTripTimeValidation:
+    PARAMS = "start_date=2026-09-01&end_date=2026-09-30&agg=weekly"
+
+    def test_missing_line_returns_400(self, client):
+        result = client.http.get(f"/api/excess_trip_time?{self.PARAMS}")
+        assert result.status_code == 400
+
+    def test_line_without_data_returns_400(self, client):
+        result = client.http.get(f"/api/excess_trip_time?line=line-mattapan&{self.PARAMS}")
+        assert result.status_code == 400
+        assert "line-red" in json.loads(result.body)["Message"]
+
+    def test_invalid_agg_returns_400(self, client):
+        result = client.http.get(
+            "/api/excess_trip_time?line=line-red&start_date=2026-09-01&end_date=2026-09-30&agg=hourly"
+        )
+        assert result.status_code == 400
+
+    def test_valid_request_returns_200(self, client):
+        result = client.http.get(f"/api/excess_trip_time?line=line-red&{self.PARAMS}")
         assert result.status_code == 200
 
 
@@ -337,3 +377,129 @@ class TestHappyPaths:
         result = client.http.get("/api/stops/made-up-route")
         body = json.loads(result.body)
         assert "made-up-route" in body["error"]
+
+
+class TestGitId:
+    def test_returns_git_id_on_localhost(self, client, monkeypatch):
+        monkeypatch.setattr(chalice_app, "TM_FRONTEND_HOST", chalice_app.localhost)
+        monkeypatch.setattr(chalice_app.subprocess, "check_output", lambda args: b"d8bdd97e12-dirty\n")
+        result = client.http.get("/api/git_id")
+        assert result.status_code == 200
+        assert json.loads(result.body) == {"git_id": "d8bdd97e12-dirty"}
+
+    def test_returns_409_on_a_deployed_host(self, client, monkeypatch):
+        monkeypatch.setattr(chalice_app, "TM_FRONTEND_HOST", "dashboard.transitmatters.org")
+        result = client.http.get("/api/git_id")
+        assert result.status_code == 409
+
+
+class TestHealthcheck:
+    def test_hides_api_keys_in_exception_messages(self, client, monkeypatch):
+        v3_key = "v3-key-1234567890abcdef"
+        monkeypatch.setattr(chalice_app.config, "MBTA_V3_API_KEY", v3_key)
+        # The empty string stands in for an unset key
+        monkeypatch.setattr(chalice_app.config, "HEALTHCHECK_HIDE_SECRETS", ["", v3_key])
+
+        def failing_headways(*args, **kwargs):
+            raise RuntimeError(f"GET https://api-v3.mbta.com/predictions?api_key={v3_key} returned 503")
+
+        monkeypatch.setattr(chalice_app.data_funcs, "headways", failing_headways)
+
+        result = client.http.get("/api/healthcheck")
+
+        assert result.status_code == 500
+        assert v3_key not in result.body.decode()
+        assert json.loads(result.body)["failed_checks"] == {
+            "S3 Headway Fetching": (
+                "Check threw an exception: GET https://api-v3.mbta.com/predictions?api_key=HIDDEN returned 503"
+            )
+        }
+
+
+class TestDateRangeValidation:
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/api/tripmetrics?line=line-red&agg=daily",
+            "/api/bustripmetrics?route=1&agg=daily",
+            "/api/ridership?line_id=line-Red",
+            "/api/reliability?route_id=RIDE&agg=daily",
+            "/api/excess_trip_time?line=line-red&agg=daily",
+            "/api/linedelays?line=Red&agg=weekly",
+            "/api/scheduledservice?route_id=Red&agg=daily",
+        ],
+    )
+    def test_reversed_range_returns_400(self, client, path):
+        result = client.http.get(f"{path}&start_date=2026-02-01&end_date=2026-01-01")
+        assert result.status_code == 400
+        assert "start_date must be on or before end_date" in json.loads(result.body)["Message"]
+
+    def test_malformed_date_returns_400(self, client):
+        result = client.http.get("/api/tripmetrics?line=line-red&agg=daily&start_date=abc&end_date=2026-01-01")
+        assert result.status_code == 400
+
+    def test_same_day_range_is_allowed(self, client):
+        result = client.http.get("/api/ridership?line_id=line-Red&start_date=2026-01-01&end_date=2026-01-01")
+        assert result.status_code != 400
+
+
+class TestServiceParamsValidation:
+    def test_service_hours_requires_line_id(self, client):
+        result = client.http.get("/api/service_hours?start_date=2026-01-01&end_date=2026-01-31&agg=daily")
+        assert result.status_code == 400
+        assert "line_id" in json.loads(result.body)["Message"]
+
+    def test_service_hours_rejects_unknown_line(self, client):
+        result = client.http.get(
+            "/api/service_hours?line_id=line-purple&start_date=2026-01-01&end_date=2026-01-31&agg=daily"
+        )
+        assert result.status_code == 400
+
+    @pytest.mark.parametrize("path", ["/api/service_hours?line_id=line-red", "/api/scheduledservice?route_id=Red"])
+    def test_unknown_agg_returns_400(self, client, path):
+        result = client.http.get(f"{path}&start_date=2026-01-01&end_date=2026-01-31&agg=yearly")
+        assert result.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Unit tests: tag_span_with_request_size
+# ---------------------------------------------------------------------------
+
+
+class FakeSpan:
+    def __init__(self):
+        self.tags = {}
+        self.metrics = {}
+
+    def set_tag(self, key, value):
+        self.tags[key] = value
+
+    def set_metric(self, key, value):
+        self.metrics[key] = value
+
+
+class TestTagSpanWithRequestSize:
+    def test_tags_date_range_and_stop_count(self):
+        span = FakeSpan()
+        params = MultiDict(
+            {
+                "start_date": ["2025-01-01"],
+                "end_date": ["2025-12-31"],
+                "from_stop": ["70061"],
+                "to_stop": ["70105", "70107"],
+            }
+        )
+        tag_span_with_request_size(span, params)
+        assert span.tags == {"tm.start_date": "2025-01-01", "tm.end_date": "2025-12-31"}
+        assert span.metrics == {"tm.range_days": 365, "tm.stop_count": 3}
+
+    def test_skips_range_days_for_malformed_date(self):
+        span = FakeSpan()
+        tag_span_with_request_size(span, MultiDict({"start_date": ["abc"], "end_date": ["2025-12-31"]}))
+        assert "tm.range_days" not in span.metrics
+
+    def test_no_params_or_span_is_a_no_op(self):
+        span = FakeSpan()
+        tag_span_with_request_size(span, None)
+        tag_span_with_request_size(None, MultiDict({"start_date": ["2025-01-01"], "end_date": ["2025-01-02"]}))
+        assert span.tags == {} and span.metrics == {}

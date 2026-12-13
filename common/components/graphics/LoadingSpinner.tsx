@@ -1,25 +1,25 @@
-import React from 'react';
-import { useDelimitatedRoute } from '../../utils/router';
+import type { Line } from '../../types/lines';
 import { spinnerFillColor } from './styles/spinnerFillColor';
 
 interface LoadingSpinnerProps {
   isWidget?: boolean;
+  /** Spins in the line's color; neutral without one. */
+  line?: Line;
 }
 
-export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ isWidget }) => {
-  const { line } = useDelimitatedRoute();
+export const LoadingSpinner = ({ isWidget, line }: LoadingSpinnerProps) => {
   return (
     <div
       role={'status'}
-      className={`absolute bottom-0 left-0 right-0 top-0 flex h-auto w-auto items-center justify-center rounded-md ${
-        isWidget && 'bg-white bg-opacity-90'
+      className={`absolute top-0 right-0 bottom-0 left-0 flex h-auto w-auto items-center justify-center rounded-md ${
+        isWidget ? 'bg-card/90' : ''
       }`}
     >
       <svg
         aria-hidden="true"
-        className={`mr-2 h-8 w-8 animate-spin ${
-          line ? spinnerFillColor[line] : 'fill-gray-900'
-        } text-gray-200 dark:text-gray-600`}
+        className={`mr-2 h-8 w-8 animate-spin text-muted ${
+          line ? spinnerFillColor[line] : 'fill-foreground'
+        }`}
         viewBox="0 0 100 101"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -33,7 +33,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ isWidget }) => {
           fill="currentFill"
         />
       </svg>
-      <span className="sr-only">Loading...</span>
+      <span className="sr-only">Loading…</span>
     </div>
   );
 };

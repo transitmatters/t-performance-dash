@@ -1,30 +1,60 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { AggregateLineChart } from '../../../common/components/charts/AggregateLineChart';
 import { CHART_COLORS } from '../../../common/constants/colors';
-import type { AggregateDataResponse, DayFilter } from '../../../common/types/charts';
+import type { HoverCardRow } from '../../../common/components/charts/hoverCard/types';
+import type {
+  AggregateDataPoint,
+  AggregateDataResponse,
+  AggregateLineProps,
+  DayFilter,
+} from '../../../common/types/charts';
 import { PointFieldKeys } from '../../../common/types/charts';
 import type { Station } from '../../../common/types/stations';
-import { useDelimitatedRoute } from '../../../common/utils/router';
+import { SEVERITY_COLORS } from '../../../common/utils/chartTheme';
+import { formatShare } from '../../../common/utils/percent';
 import { getLocationDetails } from '../../../common/utils/stations';
 
+/**
+ * The day's share of the Bunched and On time stats under the chart, out of the headways with a
+ * scheduled headway (every headway, in responses from before `scheduled` existed).
+ */
+const bunchingRows = ({
+  count,
+  scheduled,
+  bunched,
+  on_time,
+}: AggregateDataPoint): HoverCardRow[] => {
+  const total = scheduled ?? count;
+  if (!total || bunched == null || on_time == null) return [];
+  return [
+    { label: 'Bunched', value: formatShare(bunched / total), color: SEVERITY_COLORS.off50 },
+    { label: 'On time', value: formatShare(on_time / total), color: SEVERITY_COLORS.onTime },
+  ];
+};
+
 interface HeadwaysAggregateChartProps {
-  headways: AggregateDataResponse;
+  headways: Pick<AggregateDataResponse, 'by_date'>;
   toStation: Station;
   fromStation: Station;
-  showLegend?: boolean;
   dayFilter?: DayFilter;
+  startDate: string;
+  endDate: string;
+  fill?: boolean;
+  trendline?: boolean;
+  loadingRanges?: AggregateLineProps['loadingRanges'];
 }
 
-export const HeadwaysAggregateChart: React.FC<HeadwaysAggregateChartProps> = ({
+export const HeadwaysAggregateChart = ({
   headways,
   toStation,
   fromStation,
   dayFilter = 'all',
-}) => {
-  const {
-    query: { startDate, endDate },
-  } = useDelimitatedRoute();
-
+  startDate,
+  endDate,
+  fill = false,
+  trendline = false,
+  loadingRanges,
+}: HeadwaysAggregateChartProps) => {
   const chart = useMemo(() => {
     // Filter data based on dayFilter
     let filteredData = headways.by_date.filter((datapoint) => datapoint.peak === 'all');
@@ -44,7 +74,7 @@ export const HeadwaysAggregateChart: React.FC<HeadwaysAggregateChartProps> = ({
         // This is service date when agg by date. dep_time_from_epoch when agg by hour. Can probably remove this prop.
         pointField={PointFieldKeys.serviceDate}
         timeUnit={'day'}
-        timeFormat={'MMM d yyyy'}
+        timeFormat={'MMM d, yyyy'}
         seriesName={'Median headway'}
         startDate={startDate}
         endDate={endDate}
@@ -53,9 +83,24 @@ export const HeadwaysAggregateChart: React.FC<HeadwaysAggregateChartProps> = ({
         includeBothStopsForLocation={false}
         fname="headways"
         yUnit="Minutes"
+        hoverRows={bunchingRows}
+        fill={fill}
+        trendline={trendline}
+        loadingRanges={loadingRanges}
+        embedChart={'headways'}
       />
     );
-  }, [headways.by_date, startDate, endDate, fromStation, toStation, dayFilter]);
+  }, [
+    headways.by_date,
+    startDate,
+    endDate,
+    fromStation,
+    toStation,
+    dayFilter,
+    fill,
+    trendline,
+    loadingRanges,
+  ]);
 
   return chart;
 };

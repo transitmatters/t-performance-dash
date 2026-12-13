@@ -1,7 +1,5 @@
-import React from 'react';
 import type { TimePredictionWeek } from '../../../common/types/dataPoints';
 import { NoDataNotice } from '../../../common/components/notices/NoDataNotice';
-import { WidgetTitle } from '../../../common/components/widgets/WidgetTitle';
 import { PredictionsBinsGraph } from './PredictionsBinsGraph';
 
 interface PredictionsBinsGraphWrapperProps {
@@ -10,16 +8,11 @@ interface PredictionsBinsGraphWrapperProps {
   endDate: string;
 }
 
-export const PredictionsBinsGraphWrapper: React.FC<PredictionsBinsGraphWrapperProps> = ({
+export const PredictionsBinsGraphWrapper = ({
   data,
   startDate,
   endDate,
-}) => {
+}: PredictionsBinsGraphWrapperProps) => {
   if (data.length < 1) return <NoDataNotice isLineMetric />;
-  return (
-    <>
-      <WidgetTitle title="Arrival Predictions by bin" />
-      <PredictionsBinsGraph data={data} startDate={startDate} endDate={endDate} />
-    </>
-  );
+  return <PredictionsBinsGraph data={data} startDate={startDate} endDate={endDate} />;
 };

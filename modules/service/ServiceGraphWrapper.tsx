@@ -1,55 +1,40 @@
-import React from 'react';
 import type { DeliveredTripMetrics, ScheduledService } from '../../common/types/dataPoints';
 import type { ParamsType } from '../speed/constants/speeds';
-import { WidgetCarousel } from '../../common/components/general/WidgetCarousel';
-import { TripsWidgetValue } from '../../common/types/basicWidgets';
-import { WidgetForCarousel } from '../../common/components/widgets/internal/WidgetForCarousel';
-import { CarouselGraphDiv } from '../../common/components/charts/CarouselGraphDiv';
+import { ChartStack } from '../../common/components/charts/ChartStack';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
-import { getServiceWidgetValues } from './utils/utils';
 import { ServiceGraph } from './ServiceGraph';
 
 interface ServiceGraphWrapperProps {
   data: DeliveredTripMetrics[];
-  predictedData: ScheduledService;
+  predictedData: Pick<ScheduledService, 'counts'>;
   config: ParamsType;
   startDate: string;
   endDate: string;
+  /** Fill the parent's height and leave out the buttons, as an embed does. */
+  fill?: boolean;
 }
 
-export const ServiceGraphWrapper: React.FC<ServiceGraphWrapperProps> = ({
+export const ServiceGraphWrapper = ({
   data,
   predictedData,
   config,
   startDate,
   endDate,
-}) => {
-  if (!data.some((datapoint) => datapoint.miles_covered)) return <NoDataNotice isLineMetric />;
-  const { average, peak } = getServiceWidgetValues(data, predictedData);
+  fill = false,
+}: ServiceGraphWrapperProps) => {
+  if (!data.some((datapoint) => datapoint.miles_covered))
+    return <NoDataNotice isLineMetric shutdownScope="line" />;
 
   return (
-    <CarouselGraphDiv>
-      <WidgetCarousel>
-        <WidgetForCarousel
-          analysis={'Average'}
-          sentimentDirection={'positiveOnIncrease'}
-          layoutKind="no-delta"
-          widgetValue={new TripsWidgetValue(average)}
-        />
-        <WidgetForCarousel
-          layoutKind="no-delta"
-          sentimentDirection={'positiveOnIncrease'}
-          analysis={`Max - ${config.getWidgetTitle(peak.date)}`}
-          widgetValue={new TripsWidgetValue(peak ? peak.count : undefined)}
-        />
-      </WidgetCarousel>
+    <ChartStack className={fill ? 'h-full' : undefined}>
       <ServiceGraph
         config={config}
         data={data}
         startDate={startDate}
         endDate={endDate}
         predictedData={predictedData}
+        fill={fill}
       />
-    </CarouselGraphDiv>
+    </ChartStack>
   );
 };

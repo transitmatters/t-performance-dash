@@ -1,22 +1,38 @@
-import { Line } from 'react-chartjs-2';
-import type { Chart as ChartJS } from 'chart.js';
+import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
-import React, { useMemo, useRef, useState } from 'react';
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
-import type { AggregateDataPoint, AggregateLineProps } from '../../types/charts';
+import { useMemo, useRef, useState } from 'react';
+import type {
+  AggregateDataPoint,
+  AggregateLineProps,
+  AggregatePointField,
+} from '../../types/charts';
 import { prettyDate } from '../../utils/date';
 import { CHART_COLORS } from '../../constants/colors';
-import { DownloadButton } from '../buttons/DownloadButton';
-import { SaveChartImageButton } from '../buttons/SaveChartImageButton';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
-import { watermarkLayout } from '../../constants/charts';
-import { writeError } from '../../utils/chartError';
-import { getFormattedTimeString } from '../../utils/time';
+import { useChartTheme } from '../../utils/chartTheme';
+import { formatMinutesTick, getFormattedTimeString } from '../../utils/time';
+import {
+  TEMPERATURE_BAND_OPACITY,
+  TEMPERATURE_SCALE,
+  alignDailyTemperatureSeries,
+  dailyTemperatureOn,
+  getDailyTemperatureSeries,
+  temperatureColor,
+  temperatureGradient,
+  temperaturePointColor,
+} from '../../../modules/weather/utils/temperatureDataset';
+import { TripEmbedButton } from '../../../modules/tripexplorer/TripEmbedButton';
+import { getMajorEventAnnotations, useMajorEvents } from '../../utils/majorEvents';
+import { useLinePage } from '../../hooks/usePageParams';
 import { LegendLongTerm } from './Legend';
-import { ChartBorder } from './ChartBorder';
+import { ChartStack } from './ChartStack';
+import { ChartActions } from './ChartActions';
 import { ChartDiv } from './ChartDiv';
+import { ContextTrack } from './contextTrack/ContextTrack';
+import { useChartLayers } from './contextTrack/useChartLayers';
+import { loadingAnnotations } from './loadingAnnotations';
 
 const xAxisLabel = (startDate: string, endDate: string, hourly: boolean) => {
   if (hourly) {
@@ -28,10 +44,14 @@ const xAxisLabel = (startDate: string, endDate: string, hourly: boolean) => {
   }
 };
 
-const calculateTrendline = (data: AggregateDataPoint[], pointField: string, multiplier: number) => {
+const calculateTrendline = (
+  data: AggregateDataPoint[],
+  pointField: AggregatePointField,
+  multiplier: number
+) => {
   if (data.length < 2) return [];
 
-  const xValues = data.map((item) => new Date(item[pointField]).getTime());
+  const xValues = data.map((item) => new Date(item[pointField] ?? NaN).getTime());
   const yValues = data.map((item) => Number(item['50%']) * multiplier);
 
   const xMean = xValues.reduce((a, b) => a + b, 0) / xValues.length;
@@ -48,7 +68,7 @@ const calculateTrendline = (data: AggregateDataPoint[], pointField: string, mult
 
   // Calculate trendline value for each point
   return data.map((item) => {
-    const x = new Date(item[pointField]).getTime();
+    const x = new Date(item[pointField] ?? NaN).getTime();
     return {
       x: item[pointField],
       y: Number((slope * x + intercept).toFixed(2)),
@@ -56,7 +76,7 @@ const calculateTrendline = (data: AggregateDataPoint[], pointField: string, mult
   });
 };
 
-export const AggregateLineChart: React.FC<AggregateLineProps> = ({
+export const AggregateLineChart = ({
   chartId,
   data,
   location,
@@ -73,22 +93,54 @@ export const AggregateLineChart: React.FC<AggregateLineProps> = ({
   suggestedYMax,
   showLegend = true,
   byTime = false,
-  yUnit = 'Minutes',
+  yUnit,
   chartTitle,
-}) => {
-  const ref = useRef();
+  hoverRows,
+  fill = false,
+  embedChart,
+  trendline = false,
+  slowZonesTrip,
+  loadingRanges,
+}: AggregateLineProps) => {
+  const ref = useRef(null);
+  const chartTheme = useChartTheme();
   const hourly = timeUnit === 'hour';
+  const { line, lineShort } = useLinePage();
+  const {
+    layers,
+    annotations: weatherBlocks,
+    temperatureEnabled: tempEnabled,
+    geometryPlugin,
+    weatherAt,
+    slowZonesAt,
+  } = useChartLayers({
+    startDate,
+    endDate,
+    granularity: 'daily',
+    enabled: !hourly && !fill,
+    // Charts by time of day span many dates at every point, so there's no day to mark.
+    otherShutdownsBesides: hourly || byTime ? undefined : lineShort,
+    slowZonesTrip: byTime ? undefined : slowZonesTrip,
+  });
+  const { weather } = layers;
+  const temperatureSeries = useMemo(
+    () => (!hourly && !fill && tempEnabled && weather ? getDailyTemperatureSeries(weather) : null),
+    [hourly, fill, tempEnabled, weather]
+  );
   const isMobile = !useBreakpoint('md');
-  const labels = useMemo(() => data.map((item) => item[pointField]), [data, pointField]);
-  const [isTrendlineVisible, setIsTrendlineVisible] = useState(false);
+  const labels = useMemo(() => data.map((item) => item[pointField] ?? ''), [data, pointField]);
+  const [isTrendlineVisible, setIsTrendlineVisible] = useState(trendline);
   const multiplier = yUnit === 'Minutes' ? 1 / 60 : 1;
+  // Charts by time of day span many dates at every point, so there's no day to mark.
+  const lineEvents = useMajorEvents(line, startDate, endDate);
+  const events = hourly || byTime ? [] : lineEvents;
 
   const trendlineData = useMemo(() => {
     if (!isTrendlineVisible) return [];
     return calculateTrendline(data, pointField, multiplier);
   }, [data, pointField, multiplier, isTrendlineVisible]);
 
-  const datasets = [
+  const datasets: Array<Record<string, unknown>> = [
     {
       label: 'Trend',
       fill: false,
@@ -102,10 +154,10 @@ export const AggregateLineChart: React.FC<AggregateLineProps> = ({
       label: seriesName,
       fill: false,
       tension: 0.1,
-      borderColor: byTime ? CHART_COLORS.DARK_LINE : undefined,
-      pointBackgroundColor: CHART_COLORS.GREY,
+      borderColor: byTime ? chartTheme.medianLine : undefined,
+      pointBackgroundColor: chartTheme.neutralPoint,
       pointHoverRadius: 3,
-      pointHoverBackgroundColor: CHART_COLORS.GREY,
+      pointHoverBackgroundColor: chartTheme.neutralPoint,
       pointRadius: byTime ? 0 : 3,
       pointHitRadius: 10,
       stepped: byTime,
@@ -131,9 +183,47 @@ export const AggregateLineChart: React.FC<AggregateLineProps> = ({
     },
   ];
 
+  if (temperatureSeries && temperatureSeries.mean.length > 0) {
+    const aligned = alignDailyTemperatureSeries(temperatureSeries, labels);
+    const minIndex = datasets.length;
+    datasets.push({
+      label: 'Daily low',
+      data: aligned.min,
+      yAxisID: 'yTemp',
+      borderColor: 'transparent',
+      pointRadius: 0,
+      pointHitRadius: 0,
+      fill: false,
+      tension: 0.3,
+    });
+    datasets.push({
+      label: 'Daily high',
+      data: aligned.max,
+      yAxisID: 'yTemp',
+      borderColor: 'transparent',
+      backgroundColor: temperatureGradient(TEMPERATURE_BAND_OPACITY),
+      pointRadius: 0,
+      pointHitRadius: 0,
+      fill: { target: minIndex },
+      tension: 0.3,
+    });
+    datasets.push({
+      label: 'Daily mean',
+      data: aligned.mean,
+      yAxisID: 'yTemp',
+      borderColor: temperatureGradient(),
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 3,
+      pointHoverBackgroundColor: temperaturePointColor,
+      fill: false,
+      tension: 0.3,
+    });
+  }
+
   return (
-    <ChartBorder>
-      <ChartDiv isMobile={isMobile}>
+    <ChartStack className={fill ? 'h-full' : undefined}>
+      <ChartDiv isMobile={isMobile} fill={fill}>
         <Line
           id={chartId}
           ref={ref}
@@ -147,22 +237,43 @@ export const AggregateLineChart: React.FC<AggregateLineProps> = ({
           options={{
             scales: {
               y: {
+                grid: { color: chartTheme.grid },
+                border: { display: false },
                 title: {
                   display: true,
                   text: yUnit,
+                  color: chartTheme.tick,
                 },
                 ticks: {
+                  color: chartTheme.tick,
                   precision: 1,
                   callback: (value) => {
                     return yUnit === 'Minutes' && typeof value === 'number'
-                      ? getFormattedTimeString(value, 'minutes')
+                      ? formatMinutesTick(value)
                       : value.toLocaleString();
                   },
                 },
                 suggestedMin: suggestedYMin,
                 suggestedMax: suggestedYMax,
               },
+              yTemp: {
+                type: 'linear',
+                position: 'right',
+                display: !hourly && !fill && tempEnabled,
+                suggestedMin: TEMPERATURE_SCALE.min,
+                suggestedMax: TEMPERATURE_SCALE.max,
+                title: {
+                  display: true,
+                  text: '°F',
+                },
+                grid: {
+                  drawOnChartArea: false,
+                },
+              },
               x: {
+                grid: { display: false },
+                border: { color: chartTheme.axisBorder },
+                ticks: { color: chartTheme.tick },
                 time: {
                   unit: timeUnit,
                   // @ts-expect-error The typing expectations are wrong
@@ -181,18 +292,28 @@ export const AggregateLineChart: React.FC<AggregateLineProps> = ({
                 title: {
                   display: true,
                   text: xAxisLabel(startDate ?? '', endDate ?? '', hourly),
+                  color: chartTheme.tick,
                 },
               },
             },
             responsive: true,
             maintainAspectRatio: false,
+            // Each chunk that arrives rebuilds the chart; replaying the grow-in every time made it
+            // jump.
+            animation: loadingRanges ? false : undefined,
             // Make the tooltip display all 3 datapoints for each x axis entry.
             interaction: {
               mode: 'index',
               intersect: false,
             },
-            watermark: watermarkLayout(isMobile),
             plugins: {
+              annotation: {
+                annotations: [
+                  ...weatherBlocks,
+                  ...getMajorEventAnnotations(events),
+                  ...(hourly ? [] : loadingAnnotations(loadingRanges ?? [], chartTheme)),
+                ],
+              },
               legend: {
                 display: false,
               },
@@ -200,59 +321,103 @@ export const AggregateLineChart: React.FC<AggregateLineProps> = ({
                 mode: 'index',
                 position: 'nearest',
                 callbacks: {
-                  label: (tooltipItem) => {
-                    if (!tooltipItem.parsed.y) return '';
-                    return `${tooltipItem.dataset.label}: ${
+                  hoverCard: (items) => {
+                    const valueOf = (label: string) =>
+                      items.find((item) => item.dataset.label === label)?.parsed.y || undefined;
+                    const format = (value: number) =>
                       yUnit === 'Minutes'
-                        ? getFormattedTimeString(tooltipItem.parsed.y, 'minutes')
-                        : `${tooltipItem.parsed.y} ${yUnit}`
-                    }`;
+                        ? getFormattedTimeString(value, 'minutes')
+                        : `${Number(value.toFixed(1))} ${yUnit}`;
+                    const median = valueOf(seriesName);
+                    const p25 = valueOf('25th percentile');
+                    const p75 = valueOf('75th percentile');
+                    const trend = valueOf('Trend');
+                    const medianItem = items.find((item) => item.dataset.label === seriesName);
+                    // Read by date, as the weather days don't always line up with the data's
+                    const temperature =
+                      temperatureSeries && medianItem
+                        ? dailyTemperatureOn(
+                            temperatureSeries,
+                            String(labels[medianItem.dataIndex]).slice(0, 10)
+                          )
+                        : undefined;
+                    const hoveredDay = medianItem?.parsed.x;
+                    const hasDay = hoveredDay !== undefined && hoveredDay !== null;
+                    const weatherRow = hasDay ? weatherAt(hoveredDay) : undefined;
+                    const slowZonesRow = hasDay ? slowZonesAt(hoveredDay) : undefined;
+                    const extraRows =
+                      hoverRows && medianItem ? hoverRows(data[medianItem.dataIndex]) : [];
+
+                    return {
+                      hero: median
+                        ? {
+                            value: format(median),
+                            caption: seriesName,
+                            color: chartTheme.neutralPoint,
+                          }
+                        : undefined,
+                      rows: [
+                        ...(p75
+                          ? [{ label: '75th percentile', value: format(p75), color: fillColor }]
+                          : []),
+                        ...(p25
+                          ? [{ label: '25th percentile', value: format(p25), color: fillColor }]
+                          : []),
+                        ...extraRows,
+                        ...(slowZonesRow ? [slowZonesRow] : []),
+                        ...(trend
+                          ? [{ label: 'Trend', value: format(trend), color: CHART_COLORS.RED }]
+                          : []),
+                        ...(temperature
+                          ? [
+                              {
+                                label: 'Outdoor temperature',
+                                value: `${Math.round(temperature.mean)} °F`,
+                                detail: `${Math.round(temperature.low)}–${Math.round(temperature.high)} °F`,
+                                color: temperatureColor(temperature.mean),
+                              },
+                            ]
+                          : []),
+                        ...(weatherRow ? [weatherRow] : []),
+                      ],
+                    };
                   },
                 },
               },
             },
           }}
-          plugins={[
-            {
-              id: 'customTitleAggregate',
-              afterDraw: (chart: ChartJS) => {
-                if (startDate === undefined || endDate === undefined || data.length === 0) {
-                  writeError(chart);
-                }
-              },
-            },
-            ChartjsPluginWatermark,
-          ]}
+          plugins={[geometryPlugin]}
         />
       </ChartDiv>
-      <div className="flex flex-row items-end gap-4">
-        {showLegend && (
-          <LegendLongTerm
-            isTrendlineVisible={isTrendlineVisible}
-            onToggleTrendline={() => setIsTrendlineVisible(!isTrendlineVisible)}
-          />
-        )}
-        {startDate && (
-          <>
-            <SaveChartImageButton
-              chartRef={ref}
+      {!fill && <ContextTrack layers={layers} chartRef={ref} />}
+      {!fill && (
+        <div className="flex flex-col">
+          <div className="flex flex-row flex-wrap items-end gap-x-4 gap-y-2">
+            {showLegend && (
+              <LegendLongTerm
+                isTrendlineVisible={isTrendlineVisible}
+                onToggleTrendline={() => setIsTrendlineVisible(!isTrendlineVisible)}
+              />
+            )}
+            <ChartActions
               datasetName={fname}
+              chartRef={ref}
               location={location}
               includeBothStopsForLocation={includeBothStopsForLocation}
+              csv={data}
               startDate={startDate}
               endDate={endDate}
               chartTitle={chartTitle}
+              embed={
+                embedChart && (
+                  <TripEmbedButton page="multi" chart={embedChart} trendline={isTrendlineVisible} />
+                )
+              }
+              className="ml-auto shrink-0 whitespace-nowrap"
             />
-            <DownloadButton
-              data={data}
-              datasetName={fname}
-              location={location}
-              includeBothStopsForLocation={includeBothStopsForLocation}
-              startDate={startDate}
-            />
-          </>
-        )}
-      </div>
-    </ChartBorder>
+          </div>
+        </div>
+      )}
+    </ChartStack>
   );
 };

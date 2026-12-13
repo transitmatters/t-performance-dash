@@ -1,6 +1,5 @@
-import React from 'react';
-import { CarouselGraphDiv } from '../../common/components/charts/CarouselGraphDiv';
-import type { DeliveredTripMetrics } from '../../common/types/dataPoints';
+import { ChartStack } from '../../common/components/charts/ChartStack';
+import type { FleetMetrics } from '../../common/types/dataPoints';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import type { ParamsType } from '../speed/constants/speeds';
 import { FleetMixChart } from './charts/FleetMixChart';
@@ -8,32 +7,35 @@ import type { FleetType } from './constants/fleetTypes';
 import { hasFleetMix } from './constants/fleetTypes';
 
 interface FleetMixGraphWrapperProps {
-  data: DeliveredTripMetrics[];
+  data: FleetMetrics[];
   types: FleetType[];
+  showShuttling: boolean;
   config: ParamsType;
   startDate: string;
   endDate: string;
 }
 
-export const FleetMixGraphWrapper: React.FC<FleetMixGraphWrapperProps> = ({
+export const FleetMixGraphWrapper = ({
   data,
   types,
+  showShuttling,
   config,
   startDate,
   endDate,
-}) => {
+}: FleetMixGraphWrapperProps) => {
   if (!data.some((datapoint) => hasFleetMix(datapoint, types))) {
-    return <NoDataNotice isLineMetric />;
+    return <NoDataNotice isLineMetric shutdownScope="line" />;
   }
   return (
-    <CarouselGraphDiv>
+    <ChartStack>
       <FleetMixChart
         config={config}
         data={data}
         types={types}
+        showShuttling={showShuttling}
         startDate={startDate}
         endDate={endDate}
       />
-    </CarouselGraphDiv>
+    </ChartStack>
   );
 };

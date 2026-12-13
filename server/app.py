@@ -3,18 +3,14 @@
 import json
 import os
 import subprocess
+import boto3
 from urllib.parse import unquote
-from chalice import (
-    BadRequestError,
-    CORSConfig,
-    ConflictError,
-    Response,
-    ConvertToMiddleware,
-)
+from chalice import BadRequestError, CORSConfig, ConflictError, Cron, Response, ConvertToMiddleware
 from chalice_spec import ChaliceWithSpec, PydanticPlugin, Docs, Resp
 from apispec import APISpec
 from datetime import date
 from datadog_lambda.wrapper import datadog_lambda_wrapper
+from ddtrace.trace import tracer
 from chalicelib import (
     aggregation,
     cache,
@@ -32,6 +28,7 @@ from chalicelib import (
     scheduled_service,
     service_hours,
     service_ridership_dashboard,
+    shutdowns,
     speed,
     speed_restrictions,
     static_data,
@@ -49,10 +46,20 @@ app = ChaliceWithSpec(app_name="data-dashboard", spec=spec, generate_default_doc
 localhost = "localhost:3000"
 TM_FRONTEND_HOST = os.environ.get("TM_FRONTEND_HOST", localhost)
 
+# Beta RUM adds these headers to link browser requests to backend traces.
+DD_TRACE_HEADERS = [
+    "x-datadog-trace-id",
+    "x-datadog-parent-id",
+    "x-datadog-origin",
+    "x-datadog-sampling-priority",
+    "traceparent",
+    "tracestate",
+    "baggage",
+]
 cors_config = (
-    CORSConfig(allow_origin="*", max_age=3600)
+    CORSConfig(allow_origin="*", allow_headers=DD_TRACE_HEADERS, max_age=3600)
     if TM_FRONTEND_HOST == localhost
-    else CORSConfig(allow_origin=f"https://{TM_FRONTEND_HOST}", max_age=3600)
+    else CORSConfig(allow_origin=f"https://{TM_FRONTEND_HOST}", allow_headers=DD_TRACE_HEADERS, max_age=3600)
 )
 
 # Error responses documented in the OpenAPI spec. Resp is chalice-spec's response descriptor, not chalice.Response.
@@ -64,6 +71,34 @@ CHECKS_FAILED = Resp(models.HealthcheckResponse, 500, "One or more health checks
 
 if TM_FRONTEND_HOST != localhost:
     app.register_middleware(ConvertToMiddleware(datadog_lambda_wrapper))
+
+STOP_PARAMS = ("stop", "from_stop", "to_stop")
+
+
+def tag_span_with_request_size(span, query_params):
+    """Tag a span with the request's date range and stop count, to tie Lambda memory to request size."""
+    if span is None or not query_params:
+        return
+    start = query_params.get("start_date")
+    end = query_params.get("end_date")
+    if start and end:
+        span.set_tag("tm.start_date", start)
+        span.set_tag("tm.end_date", end)
+        try:
+            span.set_metric("tm.range_days", (parse_user_date(end) - parse_user_date(start)).days + 1)
+        except BadRequestError:
+            pass
+    stop_count = sum(len(query_params.getlist(key)) for key in STOP_PARAMS if key in query_params)
+    if stop_count:
+        span.set_metric("tm.stop_count", stop_count)
+
+
+@app.middleware("http")
+def tag_request_size(event, get_response):
+    # Runs inside the Datadog wrapper, so the current span is the aws.lambda span.
+    tag_span_with_request_size(tracer.current_span(), event.query_params)
+    return get_response(event)
+
 
 # Initialize DynamoDB resource based on backend source
 if config.BACKEND_SOURCE == "aws":
@@ -85,7 +120,7 @@ def parse_user_date(user_date: str):
         date_split = user_date.split("-")
         [year, month, day] = [int(x) for x in date_split[0:3]]
         return date(year=year, month=month, day=day)
-    except (ValueError, IndexError):
+    except ValueError, IndexError:
         raise BadRequestError(f"Invalid date '{user_date}'. Expected format: YYYY-MM-DD.")
 
 
@@ -96,7 +131,34 @@ def validate_query_params(query_params, required: list[str]):
         raise BadRequestError(f"Missing required query parameter(s): {', '.join(missing)}")
 
 
+def parse_date_range(query_params) -> tuple[date, date]:
+    """Parse the required ``start_date`` and ``end_date``, rejecting a malformed or reversed range.
+
+    A reversed range would otherwise reach DynamoDB's ``BETWEEN`` and fail there as a 500.
+
+    Args:
+      query_params: The request's query parameters.
+
+    Returns:
+      tuple[date, date]: The start and end dates.
+    """
+    validate_query_params(query_params, ["start_date", "end_date"])
+    start_date = parse_user_date(query_params["start_date"])
+    end_date = parse_user_date(query_params["end_date"])
+    if start_date > end_date:
+        raise BadRequestError("start_date must be on or before end_date.")
+    return start_date, end_date
+
+
 TWO_YEARS_DAYS = 730
+
+SERVICE_AGGS = ("daily", "weekly", "monthly")
+
+
+def validate_agg(query_params):
+    """Reject an ``agg`` other than daily, weekly or monthly, which would otherwise read as weekly."""
+    if query_params["agg"] not in SERVICE_AGGS:
+        raise BadRequestError(f"Invalid agg '{query_params['agg']}'. Expected one of: {', '.join(SERVICE_AGGS)}.")
 
 
 def is_large_date_range(query_params):
@@ -146,7 +208,9 @@ def healthcheck():
         except Exception as e:
             e_str = str(e)
             for secret in config.HEALTHCHECK_HIDE_SECRETS:
-                e_str.replace(secret, "HIDDEN")
+                # An unset key is "", and replacing "" would put HIDDEN between every character
+                if secret:
+                    e_str = e_str.replace(secret, "HIDDEN")
             failed_checks[check] = f"Check threw an exception: {e_str}"
 
     # Uptime monitors must reach the Lambda, never a cached copy at the edge
@@ -182,7 +246,7 @@ def headways_route(user_date):
     """
     qp = app.current_request.query_params
     stops = qp.getlist("stop") if qp else []
-    cache_max_age = cache.get_cache_max_age({"date": user_date})
+    cache_max_age = cache.get_cache_max_age({"date": user_date}, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_headways(user_date, stops)
@@ -218,7 +282,7 @@ def dwells_route(user_date):
     """
     qp = app.current_request.query_params
     stops = qp.getlist("stop") if qp else []
-    cache_max_age = cache.get_cache_max_age({"date": user_date})
+    cache_max_age = cache.get_cache_max_age({"date": user_date}, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_dwells(user_date, stops)
@@ -256,7 +320,7 @@ def traveltime_route(user_date):
     qp = app.current_request.query_params
     from_stops = qp.getlist("from_stop") if qp else []
     to_stops = qp.getlist("to_stop") if qp else []
-    cache_max_age = cache.get_cache_max_age({"date": user_date})
+    cache_max_age = cache.get_cache_max_age({"date": user_date}, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_traveltimes(user_date, from_stops, to_stops)
@@ -325,15 +389,14 @@ def traveltime_aggregate_route():
     """Retrieve aggregated travel time data over a date range, grouped by date."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
-    cache_max_age = cache.get_cache_max_age(query_params)
+    start_date, end_date = parse_date_range(query_params)
+    cache_max_age = cache.get_cache_max_age(query_params, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_aggregate_traveltimes(query_params)
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/aggregate/traveltimes", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         from_stops = query_params.getlist("from_stop")
         to_stops = query_params.getlist("to_stop")
         data = aggregation.travel_times_over_time(start_date, end_date, from_stops, to_stops)
@@ -360,15 +423,14 @@ def traveltime_aggregate_route_2():
     """Retrieve aggregated travel time data with by-time-of-day and by-date breakdowns."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
-    cache_max_age = cache.get_cache_max_age(query_params)
+    start_date, end_date = parse_date_range(query_params)
+    cache_max_age = cache.get_cache_max_age(query_params, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_aggregate_traveltimes(query_params)
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/aggregate/traveltimes2", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         from_stop = query_params.getlist("from_stop")
         to_stop = query_params.getlist("to_stop")
         data = aggregation.travel_times_all(start_date, end_date, from_stop, to_stop)
@@ -395,15 +457,14 @@ def headways_aggregate_route():
     """Retrieve aggregated headway data over a date range for the given stop(s)."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
-    cache_max_age = cache.get_cache_max_age(query_params)
+    start_date, end_date = parse_date_range(query_params)
+    cache_max_age = cache.get_cache_max_age(query_params, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_aggregate_headways(query_params)
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/aggregate/headways", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         stops = query_params.getlist("stop")
         data = aggregation.headways_over_time(start_date, end_date, stops)
 
@@ -426,15 +487,14 @@ def dwells_aggregate_route():
     """Retrieve aggregated dwell time data over a date range for the given stop(s)."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
-    cache_max_age = cache.get_cache_max_age(query_params)
+    start_date, end_date = parse_date_range(query_params)
+    cache_max_age = cache.get_cache_max_age(query_params, yesterday_max_age=cache.ONE_HOUR)
 
     if config.BACKEND_SOURCE == "static":
         data = static_data.get_aggregate_dwells(query_params)
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/aggregate/dwells", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         stops = query_params.getlist("stop")
         data = aggregation.dwells_over_time(start_date, end_date, stops)
 
@@ -452,14 +512,18 @@ def dwells_aggregate_route():
 def get_git_id():
     """Return the current git commit ID. Only available on localhost."""
     # Only do this on localhost
-    if TM_FRONTEND_HOST == "localhost":
+    if TM_FRONTEND_HOST == localhost:
         git_id = str(subprocess.check_output(["git", "describe", "--always", "--dirty", "--abbrev=10"]))[2:-3]
         return json.dumps({"git_id": git_id})
     else:
         raise ConflictError("Cannot get git id from serverless host")
 
 
-@app.route("/api/alerts", cors=cors_config, docs=Docs(response=models.LiveAlertsResponse))
+@app.route(
+    "/api/alerts",
+    cors=cors_config,
+    docs=Docs(request=models.LiveAlertsParams, responses=[Resp(models.LiveAlertsResponse)]),
+)
 def get_alerts():
     """Fetch current live alerts from the MBTA v3 API."""
     data = mbta_v3.getAlerts(app.current_request.query_params or {})
@@ -481,6 +545,7 @@ def get_alerts():
 def get_delays_by_line():
     """Retrieve alert-based delay data aggregated by line over a date range."""
     query_params = app.current_request.query_params or {}
+    parse_date_range(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -500,6 +565,31 @@ def get_delays_by_line():
 
 
 @app.route(
+    "/api/shutdowns",
+    cors=cors_config,
+    docs=Docs(request=models.ShutdownsParams, responses=[Resp(models.ShutdownsResponse), BAD_REQUEST]),
+)
+def get_shutdowns():
+    """Retrieve shuttles, suspensions, and station closures on a line that overlap a date range."""
+    query_params = app.current_request.query_params or {}
+    validate_query_params(query_params, ["line", "start_date", "end_date"])
+    start_date, end_date = parse_date_range(query_params)
+    cache_max_age = cache.get_cache_max_age(query_params)
+
+    if config.BACKEND_SOURCE == "static":
+        data = static_data.get_shutdowns(query_params)
+    elif config.BACKEND_SOURCE == "prod":
+        data = static_data.proxy_request("/api/shutdowns", query_params)
+    else:
+        data = shutdowns.get_shutdowns(query_params["line"], start_date, end_date)
+
+    return Response(
+        body=json.dumps(data),
+        headers={"Content-Type": "application/json", "Cache-Control": f"public, max-age={cache_max_age}"},
+    )
+
+
+@app.route(
     "/api/tripmetrics",
     cors=cors_config,
     docs=Docs(
@@ -510,6 +600,7 @@ def get_delays_by_line():
 def get_trips_by_line():
     """Retrieve trip metrics (speed, travel time, etc.) aggregated by line over a date range."""
     query_params = app.current_request.query_params or {}
+    parse_date_range(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -540,6 +631,7 @@ def get_bus_trip_metrics():
     """Retrieve daily speed/trip metrics for a single bus route over a date range."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date", "route"])
+    parse_date_range(query_params)
     # Checked here as well as in speed.py so every backend source rejects them alike.
     speed.validate_bus_trip_filters(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
@@ -569,6 +661,7 @@ def get_cr_trip_metrics():
     """Retrieve Commuter Rail fleet metrics for one route, or `all`, over a date range."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date", "route"])
+    parse_date_range(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -596,6 +689,7 @@ def get_bus_speed_leaderboard():
     """Retrieve the slowest bus routes (by average speed) over a date range."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
+    parse_date_range(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
     try:
         # 200 comfortably covers every route the dashboard tracks (~115 as of writing), so a
@@ -630,6 +724,8 @@ def get_scheduled_service():
     """Retrieve scheduled service counts for a route over a date range."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["route_id", "start_date", "end_date", "agg"])
+    start_date, end_date = parse_date_range(query_params)
+    validate_agg(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -637,8 +733,6 @@ def get_scheduled_service():
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/scheduledservice", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         route_id = query_params["route_id"]
         agg = query_params["agg"]
         data = scheduled_service.get_scheduled_service_counts(
@@ -666,6 +760,7 @@ def get_ridership():
     """Retrieve ridership data for a line over a date range."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
+    start_date, end_date = parse_date_range(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -673,8 +768,6 @@ def get_ridership():
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/ridership", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         line_id = query_params.get("line_id")
         data = ridership.get_ridership(
             start_date=start_date,
@@ -692,14 +785,77 @@ def get_ridership():
 
 
 @app.route(
+    "/api/station_ridership",
+    cors=cors_config,
+    docs=Docs(request=models.StationRidershipParams, responses=[Resp(models.StationRidershipResponse), BAD_REQUEST]),
+)
+def get_station_ridership():
+    """Retrieve weekly ridership at each gated station on a rapid transit line over a date range."""
+    query_params = app.current_request.query_params or {}
+    validate_query_params(query_params, ["start_date", "end_date", "line_id"])
+    start_date, end_date = parse_date_range(query_params)
+    cache_max_age = cache.get_cache_max_age(query_params)
+
+    if config.BACKEND_SOURCE == "static":
+        data = static_data.get_station_ridership(query_params)
+    elif config.BACKEND_SOURCE == "prod":
+        data = static_data.proxy_request("/api/station_ridership", query_params)
+    else:
+        data = ridership.get_station_ridership(
+            start_date=start_date,
+            end_date=end_date,
+            line_id=query_params["line_id"],
+        )
+
+    return Response(
+        body=json.dumps(data),
+        headers={
+            "Content-Type": "application/json",
+            "Cache-Control": f"public, max-age={cache_max_age}",
+        },
+    )
+
+
+@app.route(
+    "/api/bus_stop_ridership",
+    cors=cors_config,
+    docs=Docs(request=models.BusStopRidershipParams, responses=[Resp(models.BusStopRidershipResponse), BAD_REQUEST]),
+)
+def get_bus_stop_ridership():
+    """Retrieve a bus route's average weekday boardings and alightings at each stop, for each fall season."""
+    query_params = app.current_request.query_params or {}
+    validate_query_params(query_params, ["route_id"])
+    route_id = query_params["route_id"]
+    if not ridership.BUS_ROUTE_ID_REGEX.match(route_id):
+        raise BadRequestError(f"Invalid route_id '{route_id}'. Expected a GTFS bus route ID like 28 or 741.")
+
+    if config.BACKEND_SOURCE == "static":
+        data = static_data.get_bus_stop_ridership(query_params)
+    elif config.BACKEND_SOURCE == "prod":
+        data = static_data.proxy_request("/api/bus_stop_ridership", query_params)
+    else:
+        data = ridership.get_bus_stop_ridership(route_id)
+
+    return Response(
+        body=json.dumps(data),
+        headers={
+            "Content-Type": "application/json",
+            # The MBTA publishes a season about once a year, so a day at the edge is plenty fresh
+            "Cache-Control": f"public, max-age={cache.ONE_DAY}",
+        },
+    )
+
+
+@app.route(
     "/api/reliability",
     cors=cors_config,
     docs=Docs(request=models.ReliabilityParams, responses=[Resp(models.ReliabilityResponse), BAD_REQUEST]),
 )
 def get_reliability():
-    """Retrieve on-time performance counts for The RIDE or commuter rail over a date range."""
+    """Retrieve on-time counts for The RIDE or commuter rail, or headway counts for a subway line or bus route."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["route_id", "start_date", "end_date", "agg"])
+    start_date, end_date = parse_date_range(query_params)
     if query_params["agg"] not in reliability.AGGS:
         raise BadRequestError(f"Invalid agg '{query_params['agg']}'. Expected one of: {', '.join(reliability.AGGS)}.")
     cache_max_age = cache.get_cache_max_age(query_params)
@@ -711,8 +867,44 @@ def get_reliability():
     else:
         data = reliability.get_reliability(
             route_id=query_params["route_id"],
-            start_date=parse_user_date(query_params["start_date"]),
-            end_date=parse_user_date(query_params["end_date"]),
+            start_date=start_date,
+            end_date=end_date,
+            agg=query_params["agg"],
+        )
+
+    return Response(
+        body=json.dumps(data),
+        headers={"Content-Type": "application/json", "Cache-Control": f"public, max-age={cache_max_age}"},
+    )
+
+
+@app.route(
+    "/api/excess_trip_time",
+    cors=cors_config,
+    docs=Docs(request=models.ExcessTripTimeParams, responses=[Resp(models.ExcessTripTimeResponse), BAD_REQUEST]),
+)
+def get_excess_trip_time():
+    """Retrieve the MBTA's excess trip time for the Red, Orange or Blue Line: riders and their wait and travel minutes against a baseline."""
+    query_params = app.current_request.query_params or {}
+    validate_query_params(query_params, ["line", "start_date", "end_date", "agg"])
+    start_date, end_date = parse_date_range(query_params)
+    if query_params["line"] not in reliability.EXCESS_TRIP_TIME_LINES:
+        raise BadRequestError(
+            f"Invalid line '{query_params['line']}'. Expected one of: {', '.join(reliability.EXCESS_TRIP_TIME_LINES)}."
+        )
+    if query_params["agg"] not in reliability.AGGS:
+        raise BadRequestError(f"Invalid agg '{query_params['agg']}'. Expected one of: {', '.join(reliability.AGGS)}.")
+    cache_max_age = cache.get_cache_max_age(query_params)
+
+    if config.BACKEND_SOURCE == "static":
+        data = static_data.get_excess_trip_time(query_params)
+    elif config.BACKEND_SOURCE == "prod":
+        data = static_data.proxy_request("/api/excess_trip_time", query_params)
+    else:
+        data = reliability.get_excess_trip_time(
+            line=query_params["line"],
+            start_date=start_date,
+            end_date=end_date,
             agg=query_params["agg"],
         )
 
@@ -731,6 +923,7 @@ def get_cr_scorecard():
     """Retrieve a Commuter Rail route's schedule measured against Regional Rail standards."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["route_id", "start_date", "end_date", "agg", "day_kind"])
+    start_date, end_date = parse_date_range(query_params)
     if query_params["agg"] not in regional_rail.AGGS:
         raise BadRequestError(f"Invalid agg '{query_params['agg']}'. Expected one of: {', '.join(regional_rail.AGGS)}.")
     if query_params["day_kind"] not in regional_rail.DAY_KINDS:
@@ -746,8 +939,8 @@ def get_cr_scorecard():
     else:
         data = regional_rail.get_scorecard(
             route_id=query_params["route_id"],
-            start_date=parse_user_date(query_params["start_date"]),
-            end_date=parse_user_date(query_params["end_date"]),
+            start_date=start_date,
+            end_date=end_date,
             agg=query_params["agg"],
             kind=query_params["day_kind"],
         )
@@ -767,6 +960,7 @@ def get_weather():
     """Retrieve hourly weather observations for a date range (downtown Boston)."""
     query_params = app.current_request.query_params or {}
     validate_query_params(query_params, ["start_date", "end_date"])
+    start_date, end_date = parse_date_range(query_params)
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -774,8 +968,6 @@ def get_weather():
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/weather", query_params)
     else:
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
         data = weather.get_weather(start_date=start_date, end_date=end_date)
 
     return Response(
@@ -841,7 +1033,11 @@ def get_speed_restrictions():
 def get_service_hours():
     """Retrieve delivered service hours for a line over a date range."""
     query_params = app.current_request.query_params or {}
-    validate_query_params(query_params, ["start_date", "end_date", "agg"])
+    validate_query_params(query_params, ["line_id", "start_date", "end_date", "agg"])
+    start_date, end_date = parse_date_range(query_params)
+    validate_agg(query_params)
+    if query_params["line_id"] not in service_hours.ROUTE_IDS_BY_LINE:
+        raise BadRequestError(f"Invalid line_id '{query_params['line_id']}'. Expected e.g. line-red.")
     cache_max_age = cache.get_cache_max_age(query_params)
 
     if config.BACKEND_SOURCE == "static":
@@ -849,9 +1045,7 @@ def get_service_hours():
     elif config.BACKEND_SOURCE == "prod":
         data = static_data.proxy_request("/api/service_hours", query_params)
     else:
-        line_id = query_params.get("line_id")
-        start_date = parse_user_date(query_params["start_date"])
-        end_date = parse_user_date(query_params["end_date"])
+        line_id = query_params["line_id"]
         agg = query_params["agg"]
         data = service_hours.get_service_hours(
             single_route_id=line_id,
@@ -978,3 +1172,13 @@ def get_stops(route_id):
             "Cache-Control": f"public, max-age={cache.ONE_DAY}",
         },
     )
+
+
+@app.schedule(Cron(0, 11, "*", "*", "?", "*"), name="render_og_cards")
+def render_og_cards(event):
+    """Redraw the link-preview cards in static/og/ after data-ingestion's morning refresh."""
+    # Imported here so the API handler's cold start doesn't pay for Pillow.
+    from chalicelib import og_cards
+
+    count = og_cards.publish(TM_FRONTEND_HOST, boto3.client("s3"))
+    print(f"og cards: published {count} cards to {TM_FRONTEND_HOST}")

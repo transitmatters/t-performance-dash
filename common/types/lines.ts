@@ -9,6 +9,12 @@ export type Line =
   | 'line-ferry'
   | 'line-RIDE';
 
+/**
+ * The color a line is drawn in. The Silver Line runs as bus routes under `line-bus` but has its own
+ * MBTA brand silver, so its pages are colored `line-silver`.
+ */
+export type LineColorKey = Line | 'line-silver';
+
 export type LineShort =
   | 'Red'
   | 'Orange'
@@ -125,6 +131,7 @@ export type BusRoute =
   | '108'
   | '109'
   | '110'
+  | '110-legacy'
   | '111'
   | '112'
   | '114'
@@ -267,7 +274,8 @@ export type CommuterRailRoute =
   | 'CR-NewBedford'
   | 'CR-Needham'
   | 'CR-Newburyport'
-  | 'CR-Providence';
+  | 'CR-Providence'
+  | 'CR-CapeFlyer';
 
 export type LineMetadata = {
   name: string;
@@ -287,7 +295,7 @@ export type LineRouteId =
   | 'Green-E'
   | CommuterRailRoute;
 
-export const RIDERSHIP_KEYS = {
+export const RIDERSHIP_KEYS: Partial<Record<Line, string>> = {
   'line-red': 'line-Red',
   'line-orange': 'line-Orange',
   'line-blue': 'line-Blue',
@@ -305,14 +313,12 @@ export const GTFS_COLOR_LINE_IDS = [
 ] as const;
 export type GtfsColorLineId = (typeof GTFS_COLOR_LINE_IDS)[number];
 
-export const HEAVY_RAIL_LINES: Line[] = ['line-red', 'line-orange', 'line-blue'];
-export const LANDING_RAIL_LINES: Line[] = [
+export const SUBWAY_LINES: Line[] = [
   'line-red',
   'line-orange',
   'line-blue',
   'line-green',
   'line-mattapan',
-  'line-commuter-rail',
 ];
 
 export const RAIL_LINES = ['red', 'orange', 'green', 'blue', 'mattapan'];
@@ -466,6 +472,7 @@ export const COMMUTER_RAIL_ROUTES: CommuterRailRoute[] = [
   'CR-Needham',
   'CR-Newburyport',
   'CR-Providence',
+  'CR-CapeFlyer',
 ];
 
 export const COMMUTER_RAIL_LINE_NAMES: { [line in CommuterRailRoute]: string } = {
@@ -482,6 +489,7 @@ export const COMMUTER_RAIL_LINE_NAMES: { [line in CommuterRailRoute]: string } =
   'CR-Needham': 'Needham Line',
   'CR-Newburyport': 'Newburyport/Rockport Line',
   'CR-Providence': 'Providence/Stoughton Line',
+  'CR-CapeFlyer': 'CapeFlyer',
 };
 
 export const FERRY_LINE_NAMES: { [line in FerryRoute]: string } = {
@@ -493,36 +501,4 @@ export const FERRY_LINE_NAMES: { [line in FerryRoute]: string } = {
   'Boat-F10': 'Harbor Loop Ferry',
   'Boat-EastBoston': 'East Boston Ferry',
   'Boat-Lynn': 'Lynn Ferry',
-};
-
-export const ALL_LINE_PATHS = RAIL_LINES.map((line) => {
-  return {
-    params: {
-      line: line,
-    },
-  };
-});
-
-export const BUS_PATH = {
-  params: {
-    line: 'bus',
-  },
-};
-
-export const COMMUTER_RAIL_PATH = {
-  params: {
-    line: 'commuter-rail',
-  },
-};
-
-export const FERRY_PATH = {
-  params: {
-    line: 'ferry',
-  },
-};
-
-export const THE_RIDE_PATH = {
-  params: {
-    line: 'the-ride',
-  },
 };

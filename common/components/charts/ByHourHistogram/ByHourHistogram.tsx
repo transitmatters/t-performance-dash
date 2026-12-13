@@ -1,6 +1,8 @@
-import React, { useMemo, useRef } from 'react';
-import { Bar as BarChart } from 'react-chartjs-2';
-import ChartjsPluginWatermark from 'chartjs-plugin-watermark';
+import { useMemo, useRef, useCallback } from 'react';
+import type { RefObject } from 'react';
+import Color from 'color';
+
+import type { Chart, TooltipItem } from 'chart.js';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -8,13 +10,14 @@ import {
   BarElement,
   Tooltip,
   Legend,
-} from 'chart.js';
-import Color from 'color';
-
-import type { Context } from 'chartjs-plugin-datalabels';
+} from '@chartjs-utils';
+import { Bar as BarChart } from '@chartjs-components';
 import { useBreakpoint } from '../../../hooks/useBreakpoint';
-import { watermarkLayout } from '../../../constants/charts';
-import type { ByHourDataset, DisplayStyle, ValueAxis as ValueAxis } from './types';
+import { getFormattedTimeString } from '../../../utils/time';
+import { SERVICE_DAY_START_HOUR } from '../../../constants/time';
+import type { HoverCardContent } from '../hoverCard/types';
+import { ChartDiv } from '../ChartDiv';
+import type { ByHourDataset, DisplayStyle, ValueAxis } from './types';
 import { resolveStyle } from './styles';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
@@ -23,64 +26,102 @@ interface Props {
   style?: Partial<DisplayStyle>;
   data: ByHourDataset[];
   valueAxis: ValueAxis;
-  /** Whether the dataset is roundtrips, and we want to additionally convert and show the values as headways */
-  datasetRoundTrips?: boolean;
+  /**
+   * The values are trips per hour, so hovering also shows the headway they give in each direction.
+   * Round trips are one trip each way; one-way trips count both directions together.
+   */
+  headways?: 'round-trips' | 'one-way-trips';
+  /** The datasets are the same service on two dates, so hovering shows the change between them */
+  compareDatasets?: boolean;
+  /** Take the parent's height instead of a fixed one, as an embed does. */
+  fill?: boolean;
+  /** Receives the Chart.js chart, for saving it as a PNG. */
+  chartRef?: RefObject<Chart<'bar'> | null>;
 }
 
-const allTimeLabels = ['AM', 'PM']
-  .map((label) => Array.from({ length: 12 }, (_, i) => `${i === 0 ? 12 : i} ${label}`))
-  .flat();
+// Gradients and patterns have no CSS color string for the hover card to show.
+const asColorString = (color: unknown) => (typeof color === 'string' ? color : undefined);
 
-const rotate = <T extends string | number>(arr: T[]): T[] => [...arr.slice(1), arr[0]];
+const allTimeLabels = ['AM', 'PM'].flatMap((label) =>
+  Array.from({ length: 12 }, (_, i) => `${i === 0 ? 12 : i} ${label}`)
+);
 
-const stripZeroHoursAndRotateMidnightToEnd = (
+// Order hours by service day, so the trips after midnight come last
+const toServiceDay = <T,>(hours: T[]): T[] => [
+  ...hours.slice(SERVICE_DAY_START_HOUR),
+  ...hours.slice(0, SERVICE_DAY_START_HOUR),
+];
+
+const toServiceDayWithoutEmptyHours = (
   datasets: ByHourDataset[]
 ): { data: ByHourDataset[]; timeLabels: string[] } => {
-  let stripIndex = 0;
-  const rotatedDatasets = datasets.map((dataset) => ({ ...dataset, data: rotate(dataset.data) }));
-  for (let i = 0; i < rotatedDatasets[0].data.length; i++) {
-    if (rotatedDatasets.every((dataset) => dataset.data[i] === 0)) {
-      stripIndex++;
-    } else {
-      break;
-    }
-  }
-  const timeLabels = rotate(allTimeLabels).slice(stripIndex);
-  const strippedDatasets = rotatedDatasets.map((dataset) => {
-    return {
-      ...dataset,
-      data: dataset.data.slice(stripIndex),
-    };
-  });
-  return { data: strippedDatasets, timeLabels };
+  const ordered = datasets.map((dataset) => ({ ...dataset, data: toServiceDay(dataset.data) }));
+  const hasService = (hour: number) => ordered.some((dataset) => dataset.data[hour] !== 0);
+  const hours = ordered[0].data.map((_, hour) => hour);
+  const first = hours.findIndex(hasService);
+  const last = hours.findLastIndex(hasService);
+  if (first === -1) return { data: ordered, timeLabels: toServiceDay(allTimeLabels) };
+  return {
+    data: ordered.map((dataset) => ({ ...dataset, data: dataset.data.slice(first, last + 1) })),
+    timeLabels: toServiceDay(allTimeLabels).slice(first, last + 1),
+  };
 };
 
-export const ByHourHistogram: React.FC<Props> = (props) => {
+export const ByHourHistogram = (props: Props) => {
   const {
     data: dataWithZeros,
     valueAxis,
     style: baseStyle = null,
-    datasetRoundTrips = false,
+    headways,
+    compareDatasets = false,
+    fill = false,
+    chartRef,
   } = props;
   const { data, timeLabels } = useMemo(
-    () => stripZeroHoursAndRotateMidnightToEnd(dataWithZeros),
+    () => toServiceDayWithoutEmptyHours(dataWithZeros),
     [dataWithZeros]
   );
-  const ref = useRef();
+  const ownRef = useRef(null);
+  const ref = chartRef ?? ownRef;
   const isMobile = !useBreakpoint('md');
 
-  const tooltipFormat = React.useCallback(
-    ({ datasetIndex, dataIndex }: Context) => {
-      const dataset = data[datasetIndex];
-      const value = dataset.data[dataIndex];
-      const { label } = dataset;
-
-      if (datasetRoundTrips) {
-        return `${label}: ${value} ${valueAxis.tooltipItemLabel ?? ''} (${Math.round(60 / value)}m headways)`.trim();
-      }
-      return `${label}: ${value} ${valueAxis.tooltipItemLabel ?? ''}`.trim();
+  const hoverCard = useCallback(
+    (items: TooltipItem<'bar'>[]): HoverCardContent => {
+      const unit = valueAxis.tooltipItemLabel;
+      const format = (value: number) => {
+        const rounded = Number(value.toFixed(1));
+        if (!unit) return `${rounded}`;
+        return `${rounded} ${rounded === 1 ? unit.replace(/s$/, '') : unit}`;
+      };
+      const rows = items.map((item) => {
+        const value = item.parsed.y ?? 0;
+        return {
+          label: item.dataset.label ?? '',
+          value: format(value),
+          detail:
+            headways && value > 0
+              ? `every ${getFormattedTimeString((headways === 'one-way-trips' ? 7200 : 3600) / value)}`
+              : undefined,
+          color: asColorString(item.dataset.backgroundColor),
+          borderColor: asColorString(item.dataset.borderColor),
+        };
+      });
+      const [before, after] = items.map((item) => item.parsed.y ?? 0);
+      if (!compareDatasets || items.length !== 2 || !before) return { rows };
+      const change = after - before;
+      const sign = change < 0 ? '−' : '+';
+      return {
+        rows,
+        badge: {
+          tone: 'neutral',
+          text:
+            change === 0
+              ? 'No change'
+              : `${sign}${format(Math.abs(change))} (${sign}${Math.round(Math.abs((100 * change) / before))}%)`,
+        },
+      };
     },
-    [data, datasetRoundTrips, valueAxis.tooltipItemLabel]
+    [headways, compareDatasets, valueAxis.tooltipItemLabel]
   );
 
   const chartData = useMemo(() => {
@@ -123,7 +164,6 @@ export const ByHourHistogram: React.FC<Props> = (props) => {
       },
       responsive: true,
       maintainAspectRatio: false,
-      watermark: watermarkLayout(isMobile),
       plugins: {
         legend: {
           display: true,
@@ -131,24 +171,15 @@ export const ByHourHistogram: React.FC<Props> = (props) => {
         },
         tooltip: {
           mode: 'index' as const,
-          callbacks: {
-            label: (context) => {
-              return tooltipFormat(context);
-            },
-          },
+          callbacks: { hoverCard },
         },
       },
     };
-  }, [valueAxis.title, isMobile, tooltipFormat]);
+  }, [valueAxis.title, hoverCard]);
 
   return (
-    <BarChart
-      redraw
-      ref={ref}
-      data={chartData}
-      options={chartOptions}
-      height={isMobile ? 200 : 75}
-      plugins={[ChartjsPluginWatermark]}
-    />
+    <ChartDiv isMobile={isMobile} fill={fill}>
+      <BarChart redraw ref={ref} data={chartData} options={chartOptions} />
+    </ChartDiv>
   );
 };
