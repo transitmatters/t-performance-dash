@@ -68,17 +68,23 @@ export const CommuterRailReliability = ({
   const periods = commuterRailTripPeriods(data);
   const dropped = totalTrips(periods);
   const ready = [reliability, startDate, endDate];
+  const loading = reliability.isLoading;
 
   return (
     <>
-      {stats && (
+      {(loading || stats) && (
         <StatCardGrid>
-          <StatCard label="Trains on time" value={formatPercent(stats.onTime)} />
-          <StatCard label="Peak on time" value={formatPercent(stats.peakOnTime)} />
+          <StatCard label="Trains on time" value={formatPercent(stats?.onTime)} loading={loading} />
+          <StatCard
+            label="Peak on time"
+            value={formatPercent(stats?.peakOnTime)}
+            loading={loading}
+          />
           <StatCard
             label="Cancelled trains"
             value={formatPercent(dropped.share)}
-            unit={`${formatCount(stats.cancelled)} trains`}
+            unit={`${formatCount(stats?.cancelled)} trains`}
+            loading={loading}
           />
         </StatCardGrid>
       )}

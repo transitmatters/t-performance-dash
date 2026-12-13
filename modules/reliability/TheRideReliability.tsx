@@ -86,16 +86,25 @@ export const TheRideReliability = ({
   const data = reliability.data ?? [];
   const stats = reliability.data ? getTheRideStats(reliability.data) : null;
   const ready = [reliability, startDate, endDate];
+  const loading = reliability.isLoading;
   const hasNoShows = data.some((e) => e.noShows != null);
   const chartProps = { data, agg, startDate: startDate!, endDate: endDate! };
 
   return (
     <>
-      {stats && (
+      {(loading || stats) && (
         <StatCardGrid>
-          <StatCard label="Completed trips on time" value={formatPercent(stats.onTime)} />
-          <StatCard label="Completed trips per day" value={formatCount(stats.tripsPerDay)} />
-          <StatCard label="Missed trips" value={formatCount(stats.missed)} />
+          <StatCard
+            label="Completed trips on time"
+            value={formatPercent(stats?.onTime)}
+            loading={loading}
+          />
+          <StatCard
+            label="Completed trips per day"
+            value={formatCount(stats?.tripsPerDay)}
+            loading={loading}
+          />
+          <StatCard label="Missed trips" value={formatCount(stats?.missed)} loading={loading} />
         </StatCardGrid>
       )}
       <Widget
