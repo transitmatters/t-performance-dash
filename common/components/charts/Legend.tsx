@@ -1,3 +1,4 @@
+import { createContext } from 'react';
 import { useThemeStore } from '../../state/themeStore';
 import { SEVERITY_COLORS } from '../../utils/chartTheme';
 import type { SeverityTone } from '../../utils/chartTheme';
@@ -40,14 +41,36 @@ const SEVERITY_SWATCH_SHAPE: Record<SeverityTone, string> = {
   off100: '',
 };
 
-const LegendSingle = ({ usingTmBenchmark = false }: LegendProps) => {
+/**
+ * Set by a page that shows one `PageSeverityKey` at its foot, so its single-day charts drop their
+ * own legends on phones, where a legend under every chart crowded it.
+ */
+export const SeverityKeyAtPageFoot = createContext(false);
+
+/** The severity colors once for the whole page, for phones. */
+export const PageSeverityKey = () => (
+  <div className="flex flex-col gap-y-1.5 px-1 text-xs text-muted-foreground md:hidden">
+    <p>Dot colors compare each point with its benchmark:</p>
+    <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1">
+      <SeveritySwatches />
+    </div>
+  </div>
+);
+
+const LegendSingle = ({ usingTmBenchmark = false }: LegendProps) => (
+  <>
+    <p className="flex flex-row items-center gap-x-1">
+      <span className="inline-block h-0 w-3 border-t-2 border-muted-foreground align-middle" />
+      Compared with the {usingTmBenchmark ? 'TransitMatters' : 'MBTA'} benchmark:
+    </p>
+    <SeveritySwatches />
+  </>
+);
+
+const SeveritySwatches = () => {
   const colorblind = useThemeStore((state) => state.colorblind);
   return (
     <>
-      <p className="flex flex-row items-center gap-x-1">
-        <span className="inline-block h-0 w-3 border-t-2 border-muted-foreground align-middle" />
-        Compared with the {usingTmBenchmark ? 'TransitMatters' : 'MBTA'} benchmark:
-      </p>
       {SEVERITY_LEGEND.map(({ label, tone }) => (
         <p key={label} className="flex flex-row items-center gap-x-1.5">
           <span

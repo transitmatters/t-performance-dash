@@ -1,12 +1,17 @@
 import type { ComponentProps, ReactNode, RefObject } from 'react';
 import type { Chart } from 'chart.js';
 import classNames from 'classnames';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faShareNodes } from '@fortawesome/free-solid-svg-icons';
 import type { Location } from '../../types/charts';
 import type { ChartDatasetName } from '../../utils/chartTitles';
 import { useIsEmbed } from '../../utils/router';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { CopyLinkButton } from '../buttons/CopyLinkButton';
 import { DownloadButton } from '../buttons/DownloadButton';
 import { SaveChartImageButton } from '../buttons/SaveChartImageButton';
+import { Button } from '../ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 interface ChartActionsProps {
   /** Names the PNG and CSV files, and titles a PNG saved from outside a card. */
@@ -38,7 +43,7 @@ interface ChartActionsProps {
 /**
  * The row of buttons under a chart: copy link, PNG, CSV and embed. Every chart card uses it, so
  * each offers the same set in the same order. Embeds leave it out, since the host page frames the
- * chart.
+ * chart. On a phone the set folds into one Share button, so it doesn't add a busy row per chart.
  */
 export const ChartActions = ({
   datasetName,
@@ -57,16 +62,11 @@ export const ChartActions = ({
   className,
 }: ChartActionsProps) => {
   const isEmbed = useIsEmbed();
+  const isMobile = !useBreakpoint('md');
   if (isEmbed) return null;
   const fileDate = startDate ?? (period && period.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-  return (
-    // The negative margin lines the last label up with the card's edge rather than its padding
-    <div
-      className={classNames(
-        '-mr-2.5 flex flex-row flex-wrap items-center justify-end gap-x-0.5',
-        className
-      )}
-    >
+  const actions = (
+    <>
       <CopyLinkButton />
       {fileDate && (chartRef ?? svgRef) && (
         <SaveChartImageButton
@@ -93,6 +93,41 @@ export const ChartActions = ({
         />
       )}
       {embed}
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <div className={classNames('-mr-2.5 flex justify-end', className)}>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="sm">
+              <FontAwesomeIcon icon={faShareNodes} aria-hidden />
+              Share
+            </Button>
+          </PopoverTrigger>
+          {/* A popover rather than a menu: it stays open, so a copy button can show "Copied". The
+              icons differ in width, so each gets the same box and the labels line up. */}
+          <PopoverContent
+            align="end"
+            className="w-44 gap-0.5 p-1 *:w-full *:justify-start [&_svg]:w-4"
+          >
+            {actions}
+          </PopoverContent>
+        </Popover>
+      </div>
+    );
+  }
+
+  return (
+    // The negative margin lines the last label up with the card's edge rather than its padding
+    <div
+      className={classNames(
+        '-mr-2.5 flex flex-row flex-wrap items-center justify-end gap-x-0.5',
+        className
+      )}
+    >
+      {actions}
     </div>
   );
 };

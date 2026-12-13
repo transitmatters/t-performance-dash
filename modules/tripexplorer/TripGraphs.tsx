@@ -6,8 +6,20 @@ import { BusTripGraphs } from './BusTripGraphs';
 import { SubwayTripGraphs } from './SubwayTripGraphs';
 import { CommuterRailTripGraphs } from './CommuterRailTripGraphs';
 import { FerryTripGraphs } from './FerryTripGraphs';
+import { PageSeverityKey, SeverityKeyAtPageFoot } from '../../common/components/charts/Legend';
 
 export const TripGraphs = () => {
+  const { dates } = useTripPage();
+  if (dates.kind !== 'single') return <TripGraphsForMode />;
+  return (
+    <SeverityKeyAtPageFoot.Provider value>
+      <TripGraphsForMode />
+      <PageSeverityKey />
+    </SeverityKeyAtPageFoot.Provider>
+  );
+};
+
+const TripGraphsForMode = () => {
   const { tab } = useTripPage();
   if (tab === 'Bus') return <BusTripGraphs />;
   if (tab === 'Commuter Rail') return <CommuterRailTripGraphs />;

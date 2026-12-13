@@ -11,6 +11,7 @@ import { LINE_COLORS } from '../../constants/colors';
 import { mbtaTextConfig } from '../../styles/general';
 import { LocationTitle } from '../../../modules/dashboard/LocationTitle';
 import { CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { BusRouteBadge } from './BusRouteBadge';
 
 interface WidgetTitle {
@@ -38,6 +39,7 @@ export const WidgetTitle = ({
   titleHref,
 }: WidgetTitle) => {
   const colorKey = useLineColorKey(line);
+  const isMobile = !useBreakpoint('md');
   const linkHref = titleHref ?? null;
 
   const titleElement = linkHref ? (
@@ -63,22 +65,38 @@ export const WidgetTitle = ({
     </CardTitle>
   );
 
+  if (isMobile) {
+    // The control shares the title's row, so the header is three short lines over the chart rather
+    // than four; it wraps under the title only when the two can't fit side by side.
+    return (
+      <CardHeader className="flex w-full flex-col gap-y-1 px-0">
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+            <BusRouteBadge />
+            {titleElement}
+          </div>
+          {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+        </div>
+        {subtitle && <CardDescription>{subtitle}</CardDescription>}
+        {location && <LocationTitle location={location} both={both} line={colorKey} />}
+      </CardHeader>
+    );
+  }
+
   return (
     // CardHeader supplies the slot and the horizontal padding token; the grid it ships with places
     // an action in a fixed second column, which cannot wrap, so the layout stays flex here.
-    <CardHeader className="flex w-full flex-col items-baseline justify-between gap-x-4 gap-y-1 px-0 md:flex-row">
-      <div className="flex w-full flex-col gap-1 md:w-auto">
-        {/* Wraps on phones so a long combined route (SL1/SL2/SL3/SLW) can sit above the title; on
-            desktop it stays on one line, like the title itself. */}
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 md:flex-nowrap">
+    <CardHeader className="flex w-full flex-row items-baseline justify-between gap-x-4 gap-y-1 px-0">
+      <div className="flex w-auto flex-col gap-1">
+        <div className="flex flex-nowrap items-baseline gap-x-2 gap-y-1">
           <BusRouteBadge />
           {titleElement}
         </div>
-        {subtitle && <CardDescription className="md:whitespace-nowrap">{subtitle}</CardDescription>}
+        {subtitle && <CardDescription className="whitespace-nowrap">{subtitle}</CardDescription>}
       </div>
-      <div className="flex w-full min-w-0 shrink flex-col gap-y-1 md:items-end">
+      <div className="flex w-full min-w-0 shrink flex-col items-end gap-y-1">
         {action && (
-          <div className="flex w-full min-w-0 flex-row flex-wrap items-center gap-x-2 gap-y-1 md:justify-end">
+          <div className="flex w-full min-w-0 flex-row flex-wrap items-center justify-end gap-2">
             {action}
           </div>
         )}

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { BREAKPOINTS } from '../constants/breakpoints';
 
 /**
  * The reader's saved Chart overlays, remembered per browser. Charts read them through
@@ -23,12 +24,19 @@ interface DisplayStore {
   setShowSlowZones: (showSlowZones: boolean) => void;
 }
 
+/**
+ * The weather and temperature rows start off on a phone, where they crowd the chart above them;
+ * a reader can still turn them on from Chart overlays. Only decides a first visit's defaults.
+ */
+const startsWide = () =>
+  typeof window === 'undefined' || window.matchMedia(`(min-width: ${BREAKPOINTS.md})`).matches;
+
 export const useDisplayStore = create<DisplayStore>()(
   persist(
     (set) => ({
       showEvents: true,
-      showWeather: true,
-      showTemperature: true,
+      showWeather: startsWide(),
+      showTemperature: startsWide(),
       showOtherShutdowns: false,
       showSlowZones: false,
       setShowEvents: (showEvents) => set({ showEvents }),
