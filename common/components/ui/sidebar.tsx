@@ -178,7 +178,9 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          // No edge border: the sheet clips its ground to the padding box, so the border showed the
+          // page through it as a pale 1px line; the overlay and shadow already set the panel off.
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground data-[side=left]:border-r-0 data-[side=right]:border-l-0 [&>button]:hidden"
           style={{
             '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
           }}

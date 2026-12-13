@@ -80,8 +80,11 @@ export const SaveChartImageButton = ({
 
   const handleClick = useCallback(
     async (event: MouseEvent<HTMLButtonElement>) => {
-      // Read the card before awaiting: React clears currentTarget once the handler yields
-      const card = readCardHeading(event.currentTarget);
+      // Read the card before awaiting: React clears currentTarget once the handler yields. Start
+      // from the chart, which sits in its card even when this button is in a popover's portal.
+      const card = readCardHeading(
+        chartRef?.current?.canvas ?? svgRef?.current ?? event.currentTarget
+      );
       const canvas =
         chartRef?.current?.canvas ??
         (svgRef?.current ? await svgToCanvas(svgRef.current).catch(() => null) : null);

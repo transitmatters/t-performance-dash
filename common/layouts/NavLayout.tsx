@@ -28,7 +28,8 @@ export const NavLayout = ({ children }: NavLayoutProps) => {
       <SidebarInset className="min-w-0 bg-stone-100 dark:bg-background">
         {/* The sidebar becomes a sheet below md, so it needs a trigger of its own.
             h-12 is load-bearing: MobileHeader (modules/dashboard/MobileHeader.tsx) stacks its own
-            sticky header at top-12, so this one must be exactly 48px or a gap opens between them. */}
+            sticky header 1px above top-12, over this one's border, so this one must be exactly 48px or a
+            gap opens between them. */}
         <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-sidebar px-2 text-sidebar-foreground md:hidden">
           <SidebarTrigger />
           <Link href="/" className="flex items-center">

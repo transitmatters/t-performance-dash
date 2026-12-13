@@ -26,28 +26,28 @@ export const getFormattedTimeValue = (value: number, isLarge?: boolean) => {
   switch (true) {
     case absValue < 60:
       return (
-        <p className="text-sm">
+        <span>
           <WidgetText isLarge={isLarge} text={absValue.toFixed(0)} />
           <UnitText isLarge={isLarge} text={'s'} />
-        </p>
+        </span>
       );
     case absValue < 3600:
       return (
-        <p className="text-sm">
+        <span>
           <WidgetText isLarge={isLarge} text={duration.format('m')} />
           <UnitText isLarge={isLarge} text={'m'} />{' '}
           <WidgetText isLarge={isLarge} text={duration.format('s').padStart(2, '0')} />
           <UnitText isLarge={isLarge} text={'s'} />
-        </p>
+        </span>
       );
     default:
       return (
-        <p className="text-sm">
+        <span>
           <WidgetText isLarge={isLarge} text={duration.format('H')} />
           <UnitText isLarge={isLarge} text={'h'} />{' '}
           <WidgetText isLarge={isLarge} text={duration.format('m').padStart(2, '0')} />
           <UnitText isLarge={isLarge} text={'m'} />
-        </p>
+        </span>
       );
   }
 };

@@ -2,7 +2,7 @@ import { Line } from '@chartjs-components';
 
 import 'chartjs-adapter-date-fns';
 import { enUS } from 'date-fns/locale';
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import type { MetricField, SingleDayDataPoint, SingleDayLineProps } from '../../types/charts';
 import {
   TEMPERATURE_SCALE,
@@ -26,7 +26,7 @@ import { CHART_COLORS } from '../../constants/colors';
 import { formatMinutesTick, getFormattedTimeString } from '../../utils/time';
 import { consistHoverContent } from '../../utils/occupancy';
 import type { HoverCardContent } from './hoverCard/types';
-import { LegendSingleDay } from './Legend';
+import { LegendSingleDay, SeverityKeyAtPageFoot } from './Legend';
 import { ChartDiv } from './ChartDiv';
 import { ChartStack } from './ChartStack';
 import { ChartActions } from './ChartActions';
@@ -70,6 +70,8 @@ export const SingleDayLineChart = ({
   fill = false,
   embedChart,
   alerts,
+  height,
+  showAxisTitles = true,
 }: SingleDayLineProps) => {
   const ref = useRef(null);
   const chartTheme = useChartTheme();
@@ -93,6 +95,7 @@ export const SingleDayLineChart = ({
     [tempEnabled, weather]
   );
   const isMobile = !useBreakpoint('md');
+  const legendAtPageFoot = useContext(SeverityKeyAtPageFoot) && isMobile;
   const labels = useMemo(() => data.map((item) => item[pointField] ?? ''), [data, pointField]);
   const xBounds = useMemo(() => singleDayAxisBounds(date, labels), [date, labels]);
 
@@ -187,7 +190,7 @@ export const SingleDayLineChart = ({
         <Line
           id={chartId}
           ref={ref}
-          height={isMobile ? 200 : 240}
+          height={height ?? 240}
           redraw={true}
           data={{
             labels,
@@ -319,7 +322,7 @@ export const SingleDayLineChart = ({
                   },
                 },
                 title: {
-                  display: true,
+                  display: showAxisTitles,
                   text: units,
                   color: chartTheme.tick,
                 },
@@ -349,17 +352,19 @@ export const SingleDayLineChart = ({
                   tooltipFormat: 'h:mm:ss a', // locale time with seconds
                   displayFormats: { hour: 'h a' },
                 },
-                ticks: {
-                  color: chartTheme.tick,
-                },
+                // On a phone, hourly labels only fit at an angle; every few hours fits level.
+                ticks: isMobile
+                  ? { color: chartTheme.tick, maxRotation: 0, autoSkipPadding: 24 }
+                  : { color: chartTheme.tick },
                 adapters: {
                   date: {
                     locale: enUS,
                   },
                 },
                 display: true,
+                // A phone shows the date in its docked controls, and a saved PNG prints it in its header.
                 title: {
-                  display: true,
+                  display: showAxisTitles && !isMobile,
                   text: prettyDate(date, true),
                   color: chartTheme.tick,
                 },
@@ -374,7 +379,7 @@ export const SingleDayLineChart = ({
       <ContextTrack layers={layers} chartRef={ref} />
       <div className="flex flex-col">
         <div className="flex flex-row flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          {showLegend && benchmarkField ? (
+          {showLegend && benchmarkField && !legendAtPageFoot ? (
             <LegendSingleDay showUnderRatio={showUnderRatio} usingTmBenchmark={usingTmBenchmark} />
           ) : (
             <div className="w-full" />

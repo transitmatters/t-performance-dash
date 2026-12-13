@@ -13,6 +13,8 @@ interface TravelTimesSingleChartProps {
   showLegend?: boolean;
   date: string;
   fill?: boolean;
+  height?: number;
+  showAxisTitles?: boolean;
 }
 
 export const TravelTimesSingleChart = ({
@@ -22,6 +24,8 @@ export const TravelTimesSingleChart = ({
   showLegend = true,
   date,
   fill = false,
+  height,
+  showAxisTitles,
 }: TravelTimesSingleChartProps) => {
   const linePage = useLinePage();
   const { linePath } = linePage;
@@ -48,6 +52,8 @@ export const TravelTimesSingleChart = ({
         fill={fill}
         embedChart="traveltimes"
         alerts={linePage}
+        height={height}
+        showAxisTitles={showAxisTitles}
       />
     );
   }, [
@@ -60,6 +66,8 @@ export const TravelTimesSingleChart = ({
     showLegend,
     anyTravelBenchmarks,
     fill,
+    height,
+    showAxisTitles,
   ]);
 
   return chart;

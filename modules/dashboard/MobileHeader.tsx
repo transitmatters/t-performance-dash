@@ -9,9 +9,11 @@ export const MobileHeader = () => {
   const { pageTitle } = usePageHeading();
 
   return (
+    // Tucked 1px up and stacked over the site header, so the red bar covers that header's bottom
+    // border, which otherwise showed as a pale line between the two.
     <div
       className={classNames(
-        'sticky top-12 z-10 mb-2 rounded-b-sm px-3 py-2 shadow-md',
+        'sticky top-[calc(--spacing(12)-1px)] z-30 -mt-px mb-2 rounded-b-sm px-3 py-2 shadow-md',
         textOnLineColor(colorKey),
         lineColorBackground[colorKey ?? 'DEFAULT']
       )}

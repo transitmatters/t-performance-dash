@@ -12,6 +12,7 @@ import {
   weatherCard,
 } from '../../../../modules/weather/utils/weatherAnnotations';
 import { describeWeather } from '../../../../modules/weather/utils/weatherDetails';
+import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { useHoverCardStore } from '../hoverCard/hoverCardStore';
 import type { HoverCard } from '../hoverCard/hoverCardStore';
 import {
@@ -59,6 +60,7 @@ export const ContextTrack = ({ layers, chartRef }: ContextTrackProps) => {
   const toggleTemperature = useLayerStore((store) => store.toggleTemperature);
   const slowZonesPinned = useLayerStore((store) => store.slowZonesPinned);
   const toggleSlowZones = useLayerStore((store) => store.toggleSlowZones);
+  const isMobile = !useBreakpoint('md');
   const rowsRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
   const [labelFits, setLabelFits] = useState<Record<string, boolean>>({});
@@ -108,12 +110,16 @@ export const ContextTrack = ({ layers, chartRef }: ContextTrackProps) => {
       ? 'ready'
       : 'empty';
   const alertStatus = layers.isAlertsLoading ? 'loading' : alertSpans.length ? 'ready' : 'empty';
+  // A phone has no room for an empty row saying there were no alerts; it shows the row only when
+  // there is something in it.
+  const showAlertsRow = withAlerts && (!isMobile || alertStatus === 'ready');
+  if (!(showAlertsRow || slowZones || showWeather || showTemperature)) return null;
   const noWeatherData = !weather?.length;
 
   return (
     <div className="flex flex-col gap-2 pt-1">
       <div ref={rowsRef} className="relative flex flex-col gap-1.5">
-        {withAlerts && (
+        {showAlertsRow && (
           <TrackRow
             label="Alerts"
             icon={faTriangleExclamation}

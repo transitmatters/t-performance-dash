@@ -182,6 +182,10 @@ export interface SingleDayLineProps extends LineProps {
   embedChart?: TripEmbedChart<'single'>;
   /** Whose alerts the context track shows. */
   alerts: AlertsScope;
+  /** Plot height in pixels, for a card that wants a shorter or taller chart than the default. */
+  height?: number;
+  /** The axis titles ("Minutes", the date). A compact card can drop them. */
+  showAxisTitles?: boolean;
 }
 
 export interface HeadwaysChartProps {

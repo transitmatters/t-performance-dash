@@ -90,10 +90,10 @@ export class PercentageWidgetValue extends BaseWidgetValue implements WidgetValu
   getFormattedValue(isLarge?: boolean) {
     if (this.value === undefined) return '…';
     return (
-      <p className="text-sm">
+      <span>
         <WidgetText isLarge={isLarge} text={percentText(100 * this.value)} />
         <UnitText isLarge={isLarge} text={this.getUnits()} />
-      </p>
+      </span>
     );
   }
 
@@ -111,10 +111,10 @@ export class MPHWidgetValue extends BaseWidgetValue implements WidgetValueInterf
   getFormattedValue(isLarge?: boolean) {
     if (typeof this.value === 'undefined') return '…';
     return (
-      <p>
+      <span>
         <WidgetText isLarge={isLarge} text={this.value.toFixed(1)} />{' '}
         <UnitText isLarge={isLarge} text={this.getUnits()} />
-      </p>
+      </span>
     );
   }
   getFormattedDelta() {
