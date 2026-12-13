@@ -49,6 +49,11 @@
       "Description": "Current Git Id"
     }
   },
+  "Conditions": {
+    "IsBeta": {
+      "Fn::Equals": [{ "Ref": "TMFrontendHostname" }, "dashboard-beta.labs.transitmatters.org"]
+    }
+  },
   "Resources": {
     "ApiGatewayCustomDomain": {
       "Properties": {
@@ -304,6 +309,9 @@
             "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
             "TargetOriginId": "only-origin",
             "ViewerProtocolPolicy": "redirect-to-https",
+            "ResponseHeadersPolicyId": {
+              "Fn::If": ["IsBeta", { "Ref": "BetaNoIndexHeadersPolicy" }, { "Ref": "AWS::NoValue" }]
+            },
             "FunctionAssociations": [
               {
                 "EventType": "viewer-request",
@@ -386,6 +394,19 @@
         ]
       }
     },
+    "BetaNoIndexHeadersPolicy": {
+      "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+      "Condition": "IsBeta",
+      "Properties": {
+        "ResponseHeadersPolicyConfig": {
+          "Name": { "Fn::Sub": "${AWS::StackName}-noindex" },
+          "Comment": "Keep beta out of search results",
+          "CustomHeadersConfig": {
+            "Items": [{ "Header": "X-Robots-Tag", "Value": "noindex, nofollow", "Override": true }]
+          }
+        }
+      }
+    },
     "BusInsightsOAC": {
       "Type": "AWS::CloudFront::OriginAccessControl",
       "Properties": {
@@ -416,10 +437,10 @@
         "Name": { "Fn::Sub": "${AWS::StackName}-trailing-slash" },
         "AutoPublish": true,
         "FunctionConfig": {
-          "Comment": "Add the trailing slash to page paths, keeping the query string, which S3's own slash redirect never sees.",
+          "Comment": "Add the trailing slash to page paths, keeping the query string S3's redirect drops, and turn crawlers away from beta.",
           "Runtime": "cloudfront-js-2.0"
         },
-        "FunctionCode": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  var lastSegment = uri.slice(uri.lastIndexOf('/') + 1);\n  if (lastSegment === '' || lastSegment.indexOf('.') !== -1) return request;\n  var query = request.rawQueryString();\n  return {\n    statusCode: 301,\n    statusDescription: 'Moved Permanently',\n    headers: { location: { value: uri + '/' + (query ? '?' + query : '') } }\n  };\n}\n"
+        "FunctionCode": "var BETA_HOST = 'dashboard-beta.labs.transitmatters.org';\n// Crawlers turned away from beta even when they ignore its robots.txt. Link-preview bots aren't listed, so beta links still unfurl.\nvar BETA_BLOCKED_CRAWLERS = /gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|anthropic-ai|ccbot|bytespider|perplexitybot|amazonbot|applebot|meta-externalagent|cohere-ai|diffbot|googlebot|bingbot|yandexbot|baiduspider|petalbot|ahrefsbot|semrushbot|mj12bot|dotbot|dataforseobot|imagesiftbot|timpibot/i;\n\nfunction handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  var host = request.headers.host;\n  var userAgent = request.headers['user-agent'];\n  if (host && host.value === BETA_HOST && uri !== '/robots.txt' && userAgent && BETA_BLOCKED_CRAWLERS.test(userAgent.value)) {\n    return { statusCode: 403, statusDescription: 'Forbidden' };\n  }\n  var lastSegment = uri.slice(uri.lastIndexOf('/') + 1);\n  if (lastSegment === '' || lastSegment.indexOf('.') !== -1) return request;\n  var query = request.rawQueryString();\n  return {\n    statusCode: 301,\n    statusDescription: 'Moved Permanently',\n    headers: { location: { value: uri + '/' + (query ? '?' + query : '') } }\n  };\n}\n"
       }
     }
   },

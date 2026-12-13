@@ -100,6 +100,9 @@ VITE_DD_RUM_APPLICATION_ID=$DD_RUM_APPLICATION_ID \
 VITE_DD_RUM_CLIENT_TOKEN=$DD_RUM_CLIENT_TOKEN \
     npm run build
 
+# Beta asks every crawler but link-preview bots to stay away; prod serves no robots.txt, which allows all
+$PRODUCTION || cp devops/robots-beta.txt out/robots.txt
+
 # Copy constants JSON files into server/chalicelib for deployment
 # This ensures the route manifest JSON files are included in the Lambda package
 # chalicelib is always packaged by Chalice, unlike other directories
