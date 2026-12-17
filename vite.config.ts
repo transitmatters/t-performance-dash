@@ -113,7 +113,7 @@ export default defineConfig(() => {
         '/api': { target: apiProxy, changeOrigin: true },
         // Dev only: in production CloudFront serves this path from the bus insights bucket.
         '/businsights/BusSpeedSegments': {
-          target: 'https://dashboard-beta.labs.transitmatters.org',
+          target: 'https://dashboard.transitmatters.org',
           changeOrigin: true,
         },
       },
