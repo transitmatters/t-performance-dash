@@ -88,6 +88,22 @@ export const periodLabel = (date: string | undefined, period: Period): string | 
   return `${start.format(startFormat)} – ${end.format(endFormat)}`;
 };
 
+/** The days on screen in words: "Weekdays", or the day itself for a single one, as "Wednesday". */
+export const daysLabel = (
+  date: string | undefined,
+  period: Period,
+  dayType: DayType
+): string | undefined =>
+  period === 'daily'
+    ? date && dayjs(date).format('dddd')
+    : DAY_TYPES.find(({ key }) => key === dayType)?.label;
+
+/** "AM peak, 7–9 AM", or just "All day". */
+export const timeBandLabel = (timeBand: TimeBand): string | undefined => {
+  const band = TIME_BANDS.find(({ key }) => key === timeBand);
+  return band && (band.key === 'all_day' ? band.label : `${band.label}, ${band.hours}`);
+};
+
 /**
  * The speed map's direction and days in words, as "Outbound · Weekdays". A single day is wholly
  * one day type, so it's named instead: "Outbound · Wednesday".
@@ -97,13 +113,10 @@ export const directionAndDaysLabel = (
   period: Period,
   dayType: DayType,
   direction: DirectionFilter
-): string => {
-  const days =
-    period === 'daily'
-      ? date && dayjs(date).format('dddd')
-      : DAY_TYPES.find(({ key }) => key === dayType)?.label;
-  return [DIRECTIONS.find(({ key }) => key === direction)?.label, days].filter(Boolean).join(' · ');
-};
+): string =>
+  [DIRECTIONS.find(({ key }) => key === direction)?.label, daysLabel(date, period, dayType)]
+    .filter(Boolean)
+    .join(' · ');
 
 /** The current, still-accumulating week/month has a tile too, built from partial data. */
 export const isPeriodInProgress = (date: string | undefined, period: Period): boolean => {
