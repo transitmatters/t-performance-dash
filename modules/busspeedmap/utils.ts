@@ -10,7 +10,9 @@ import type { HeadwayField } from '../reliability/utils';
 import { HEADWAY_FIELDS } from '../reliability/utils';
 import {
   DAY_TYPES,
+  DELAY_COLOR_STOPS,
   DIRECTIONS,
+  FREE_FLOW_HOURS,
   TIME_BANDS,
   MIN_RUNNING_SPEED_SEGMENT_M,
   NO_SPEED_COLOR,
@@ -219,23 +221,27 @@ export const formatSegmentSpeed = (segment: SpeedFields, measure?: SpeedMeasure)
 };
 
 /**
- * The colour the map draws a segment in, for the swatch in its popup: the speed ramp read the way
- * the map's linear `interpolate` reads it, clamped at either end, or grey with no speed.
+ * A colour ramp read the way the map's linear `interpolate` reads it: the colour at `value`,
+ * mixed between the stops either side of it, and clamped at either end.
+ */
+const rampColor = (stops: [number, string][], value: number): string => {
+  const upper = stops.findIndex(([stop]) => value <= stop);
+  if (upper === 0) return stops[0][1];
+  if (upper === -1) return stops[stops.length - 1][1];
+  const [[from, fromColor], [to, toColor]] = [stops[upper - 1], stops[upper]];
+  return Color(fromColor)
+    .mix(Color(toColor), (value - from) / (to - from))
+    .hex()
+    .toLowerCase();
+};
+
+/**
+ * The colour the map draws a segment in when coloured by speed, for the swatch in its popup: the
+ * speed ramp, or grey with no speed.
  */
 export const segmentSpeedColor = (segment: SpeedFields, measure?: SpeedMeasure): string => {
   const speed = segmentSpeed(segment, measure);
-  if (speed == null) return NO_SPEED_COLOR;
-  const upper = SPEED_COLOR_STOPS.findIndex(([stop]) => speed <= stop);
-  if (upper === 0) return SPEED_COLOR_STOPS[0][1];
-  if (upper === -1) return SPEED_COLOR_STOPS[SPEED_COLOR_STOPS.length - 1][1];
-  const [[fromSpeed, fromColor], [toSpeed, toColor]] = [
-    SPEED_COLOR_STOPS[upper - 1],
-    SPEED_COLOR_STOPS[upper],
-  ];
-  return Color(fromColor)
-    .mix(Color(toColor), (speed - fromSpeed) / (toSpeed - fromSpeed))
-    .hex()
-    .toLowerCase();
+  return speed == null ? NO_SPEED_COLOR : rampColor(SPEED_COLOR_STOPS, speed);
 };
 
 const formatMiles = (meters: number): string => `${(meters / METERS_PER_MILE).toFixed(2)} mi`;
@@ -340,18 +346,71 @@ export const segmentDelay = (
   };
 };
 
+type DelayFields = Parameters<typeof segmentDelay>[0];
+
+/** Whether a delay is more than noise: at least a second, and 5% over light traffic. */
+const isNoticeable = (delay: { ratio: number; seconds: number }): boolean =>
+  delay.seconds >= 1 && delay.ratio >= 1.05;
+
 /**
  * "21s slower than in light traffic (1.6×)", or "About as fast as in light traffic" within a
- * second or 5% of it, including where it ran faster. Undefined where segmentDelay is.
+ * second or 5% of it, including where it ran faster. Undefined where segmentDelay is. For the
+ * Delay row of a popup led by the speed; led by the delay, see formatDelayRatio.
  */
-export const formatSegmentDelay = (
-  segment: Parameters<typeof segmentDelay>[0]
-): string | undefined => {
+export const formatSegmentDelay = (segment: DelayFields): string | undefined => {
   const delay = segmentDelay(segment);
   if (!delay) return undefined;
-  if (delay.seconds < 1 || delay.ratio < 1.05) return 'About as fast as in light traffic';
+  if (!isNoticeable(delay)) return 'About as fast as in light traffic';
   return `${getFormattedTimeString(delay.seconds)} slower than in light traffic (${delay.ratio.toFixed(1)}×)`;
 };
+
+/**
+ * "1.6×" -- the segment's median running time over its light-traffic time, as the delay ramp
+ * reads it, or "No figure" without one (see segmentDelay). Leads the popup when the map is
+ * coloured by delay, the way the speed does when it's coloured by speed.
+ */
+export const formatDelayRatio = (segment: DelayFields): string => {
+  const delay = segmentDelay(segment);
+  return delay ? `${delay.ratio.toFixed(1)}×` : 'No figure';
+};
+
+/**
+ * "21s" -- how much longer the median trip took than in light traffic, for the row under that
+ * ratio. Undefined within a second or 5% of light traffic, where the ratio says it all, and
+ * where segmentDelay is.
+ */
+export const formatDelaySeconds = (segment: DelayFields): string | undefined => {
+  const delay = segmentDelay(segment);
+  return delay && isNoticeable(delay) ? getFormattedTimeString(delay.seconds) : undefined;
+};
+
+/** "17s" -- the segment's median running time in light traffic. Undefined where segmentDelay is. */
+export const segmentFreeFlowTime = (segment: DelayFields): string | undefined => {
+  const { free_flow_running_time_seconds } = segment;
+  return segmentDelay(segment) && free_flow_running_time_seconds
+    ? getFormattedTimeString(free_flow_running_time_seconds)
+    : undefined;
+};
+
+/**
+ * The colour the map draws a segment in when coloured by delay, for the swatch in its popup: the
+ * delay ramp over its ratio to light traffic, or grey without one.
+ */
+export const segmentDelayColor = (segment: DelayFields): string => {
+  const delay = segmentDelay(segment);
+  return delay ? rampColor(DELAY_COLOR_STOPS, delay.ratio) : NO_SPEED_COLOR;
+};
+
+/**
+ * Why a segment has no delay figure, for its popup: it has no running speed to compare (see
+ * noSpeedReason), or no light-traffic time, for want of trips in those hours.
+ */
+export const noDelayReason = (
+  segment: Pick<BusSpeedSegmentProperties, 'p50_running_speed_mph' | 'segment_length_m'>
+): string =>
+  segment.p50_running_speed_mph == null
+    ? noSpeedReason(segment, 'running')
+    : `Too few trips ${FREE_FLOW_HOURS} to compare against.`;
 
 /**
  * "2.1-9.0 mph" -- the speeds eight in ten trips fell between, slowest first, of the speed

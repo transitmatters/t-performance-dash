@@ -1405,6 +1405,7 @@ export const BusSpeedMapView = ({
               segments={hovered.segments}
               period={period}
               measure={speedMeasure}
+              colorBy={colorBy}
               dwells={hovered.dwells}
             />
           )}
