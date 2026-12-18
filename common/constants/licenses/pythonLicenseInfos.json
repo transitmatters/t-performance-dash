@@ -91,7 +91,7 @@
   },
   "ddtrace": {
     "name": "ddtrace",
-    "version": "4.17.2",
+    "version": "4.17.3",
     "authors": "Datadog, Inc.",
     "url": "https://github.com/DataDog/dd-trace-py/",
     "license": "BSD-3-Clause OR Apache-2.0",

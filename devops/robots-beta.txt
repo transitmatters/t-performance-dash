@@ -1,0 +1,12 @@
+# Beta site: not for indexing or scraping. Use https://dashboard.transitmatters.org instead.
+
+# Link previews in chat and social apps still work.
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+User-agent: facebookexternalhit
+User-agent: Discordbot
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: *
+Disallow: /
