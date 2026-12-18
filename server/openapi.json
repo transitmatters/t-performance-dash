@@ -229,6 +229,68 @@
         }
       ]
     },
+    "/api/speedmap/{user_date}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedMapResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`user_date` is not a valid YYYY-MM-DD date, or `line` is missing or unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "/api"
+        ],
+        "summary": "Retrieve every trip's running time over each adjacent station pair on a rapid transit line, for one day.",
+        "description": "Args:\n  user_date: Date string in \"YYYY-MM-DD\" format.\n  Query params - line: Red, Orange, Blue, Green or Mattapan.\n\nReturns:\n  Response: JSON response with the line's segments and their trips.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "line",
+            "required": true,
+            "schema": {
+              "enum": [
+                "Red",
+                "Orange",
+                "Blue",
+                "Green",
+                "Mattapan"
+              ],
+              "type": "string"
+            },
+            "description": "Rapid transit line."
+          }
+        ],
+        "operationId": "getSpeedMap"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "user_date",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          },
+          "required": true,
+          "description": "Date in `YYYY-MM-DD` format."
+        }
+      ]
+    },
     "/api/alerts/{user_date}": {
       "get": {
         "responses": {
@@ -2146,6 +2208,64 @@
         "title": "TravelTimeResponse",
         "type": "array"
       },
+      "SpeedMapParams": {
+        "description": "Query parameters for `/api/speedmap/{user_date}`.\n\nAttributes:\n    line: The rapid transit line.",
+        "properties": {
+          "line": {
+            "description": "Rapid transit line.",
+            "enum": [
+              "Red",
+              "Orange",
+              "Blue",
+              "Green",
+              "Mattapan"
+            ],
+            "title": "Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line"
+        ],
+        "title": "SpeedMapParams",
+        "type": "object"
+      },
+      "SpeedMapResponse": {
+        "description": "Response for `/api/speedmap/{user_date}`: running times over each adjacent station pair on a line.\n\nAttributes:\n    line: The line requested.\n    date: The service date (`YYYY-MM-DD`).\n    day_type: `business_day`, or `weekend_or_holiday` for a weekend or US federal holiday.\n    segments: One entry per adjacent station pair and direction, with no trips where none ran.",
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "day_type": {
+            "enum": [
+              "business_day",
+              "weekend_or_holiday"
+            ],
+            "title": "Day Type",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SpeedMapSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "line",
+          "date",
+          "day_type",
+          "segments"
+        ],
+        "title": "SpeedMapResponse",
+        "type": "object"
+      },
       "AlertsByDateParams": {
         "description": "Query parameters for `/api/alerts/{user_date}`.\n\nAttributes:\n    route: One or more route IDs to filter alerts by.",
         "properties": {
@@ -3540,6 +3660,46 @@
           "vehicle_label"
         ],
         "title": "TravelTimeEvent",
+        "type": "object"
+      },
+      "SpeedMapSegment": {
+        "description": "Every trip over one pair of adjacent stations, in one direction, on one service day.\n\nAttributes:\n    from_station: Parent station the trips leave.\n    to_station: The next parent station they arrive at.\n    direction_id: GTFS direction_id (not the stations.json direction key).\n    departures: Each trip's departure from `from_station`, in seconds since midnight starting the\n        service day. Past 86400 after midnight.\n    travel_times: Each trip's running time to `to_station` in seconds, matching `departures`.",
+        "properties": {
+          "from_station": {
+            "title": "From Station",
+            "type": "string"
+          },
+          "to_station": {
+            "title": "To Station",
+            "type": "string"
+          },
+          "direction_id": {
+            "title": "Direction Id",
+            "type": "integer"
+          },
+          "departures": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Departures",
+            "type": "array"
+          },
+          "travel_times": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Travel Times",
+            "type": "array"
+          }
+        },
+        "required": [
+          "from_station",
+          "to_station",
+          "direction_id",
+          "departures",
+          "travel_times"
+        ],
+        "title": "SpeedMapSegment",
         "type": "object"
       },
       "Alert": {

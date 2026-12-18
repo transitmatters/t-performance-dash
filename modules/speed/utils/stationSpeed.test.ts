@@ -16,7 +16,9 @@ const day: AggregateDataPoint = {
 };
 
 describe('convertToAggregateStationSpeedDataset', () => {
-  const [speed] = convertToAggregateStationSpeedDataset('place-wondl', 'place-rbmnl', [day]);
+  const [speed] = convertToAggregateStationSpeedDataset('Blue', 'place-wondl', 'place-rbmnl', [
+    day,
+  ]);
 
   it('keeps the percentiles in ascending order', () => {
     expect(speed['25%']).toBeLessThan(speed['50%']);
@@ -25,7 +27,7 @@ describe('convertToAggregateStationSpeedDataset', () => {
 
   it('takes the min speed from the slowest trip and the max from the fastest', () => {
     expect(speed.min).toBeLessThan(speed.max);
-    expect(speed.max).toBeCloseTo((3600 * 0.386049255473037) / 45);
+    expect(speed.max).toBeCloseTo((3600 * 0.4027) / 45);
   });
 
   it('leaves off std, which has no mph equivalent', () => {

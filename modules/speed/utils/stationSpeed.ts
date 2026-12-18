@@ -1,4 +1,5 @@
 import type { AggregateDataPoint, SingleDayDataPoint } from '../../../common/types/charts';
+import type { LineShort } from '../../../common/types/lines';
 import { getStationDistance } from '../../../common/utils/stationDistances';
 
 function convertSecondsToMph(
@@ -12,11 +13,12 @@ function convertSecondsToMph(
 }
 
 export const convertToStationSpeedDataset = (
+  line: LineShort,
   fromStationId: string,
   toStationId: string,
   data: SingleDayDataPoint[]
 ) => {
-  const intervalDistance = getStationDistance(fromStationId, toStationId);
+  const intervalDistance = getStationDistance(line, fromStationId, toStationId);
   return (
     data?.map((datapoint) => ({
       ...datapoint,
@@ -30,11 +32,12 @@ export const convertToStationSpeedDataset = (
 };
 
 export const convertToAggregateStationSpeedDataset = (
+  line: LineShort,
   fromStationId: string,
   toStationId: string,
   data: AggregateDataPoint[]
 ): AggregateDataPoint[] => {
-  const intervalDistance = getStationDistance(fromStationId, toStationId);
+  const intervalDistance = getStationDistance(line, fromStationId, toStationId);
   const mph = (sec: number) => convertSecondsToMph(sec, intervalDistance) ?? 0;
   // Speed runs opposite to time, so the slowest trip is the longest one: the 25th-percentile
   // speed comes from the 75th-percentile time, and min/max swap too. A time std has no mph

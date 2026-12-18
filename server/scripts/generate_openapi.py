@@ -149,6 +149,7 @@ _OPERATION_IDS = {
     ("/api/healthcheck", "get"): "getHealthcheck",
     ("/api/headways/{user_date}", "get"): "getHeadways",
     ("/api/dwells/{user_date}", "get"): "getDwells",
+    ("/api/speedmap/{user_date}", "get"): "getSpeedMap",
     ("/api/traveltimes/{user_date}", "get"): "getTravelTimes",
     ("/api/alerts/{user_date}", "get"): "getHistoricalAlerts",
     ("/api/aggregate/traveltimes", "get"): "getAggregateTravelTimes",
