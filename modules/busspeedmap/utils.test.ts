@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BusSpeedLeaderboardEntry } from '../../common/types/dataPoints';
 import { getBusRouteGroup } from '../../common/utils/stations';
 import {
+  DELAY_COLOR_STOPS,
   LEADERBOARD_METRICS,
   MIN_SCHEDULED_TRIPS,
   NO_SPEED_COLOR,
@@ -20,6 +21,8 @@ import {
   directionAndDaysLabel,
   dwellFromPoint,
   dwellFromSegment,
+  formatDelayRatio,
+  formatDelaySeconds,
   formatSegmentDelay,
   formatSegmentSpeed,
   fromStopDwellSeconds,
@@ -28,6 +31,7 @@ import {
   isPeriodInProgress,
   isPooledSegment,
   leaderboardScale,
+  noDelayReason,
   noSpeedReason,
   offersSpeedChoice,
   periodEnd,
@@ -38,8 +42,10 @@ import {
   rankLeaderboard,
   ranksAheadOfSystem,
   segmentDelay,
+  segmentDelayColor,
   segmentDistanceAndTime,
   segmentDwell,
+  segmentFreeFlowTime,
   segmentSpeed,
   segmentSpeedColor,
   segmentSpeedMeasure,
@@ -393,6 +399,109 @@ describe('formatSegmentDelay', () => {
 
   it('is undefined without a free-flow time', () => {
     expect(formatSegmentDelay(timed)).toBeUndefined();
+  });
+});
+
+describe('formatDelayRatio', () => {
+  const timed = { p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 };
+
+  it('is the running time over the light-traffic time, to one decimal', () => {
+    expect(formatDelayRatio({ ...timed, free_flow_running_time_seconds: 35 })).toBe('1.6×');
+    expect(formatDelayRatio({ ...timed, free_flow_running_time_seconds: 60 })).toBe('0.9×');
+  });
+
+  it('says there is no figure without a delay', () => {
+    expect(formatDelayRatio(timed)).toBe('No figure');
+    expect(
+      formatDelayRatio({ p50_running_time_seconds: 6, free_flow_running_time_seconds: 3 })
+    ).toBe('No figure');
+  });
+});
+
+describe('formatDelaySeconds', () => {
+  const timed = { p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 };
+
+  it('is the time lost, for the row under the ratio', () => {
+    expect(formatDelaySeconds({ ...timed, free_flow_running_time_seconds: 35 })).toBe('21s');
+    expect(
+      formatDelaySeconds({
+        p50_running_speed_mph: 3,
+        p50_running_time_seconds: 240,
+        free_flow_running_time_seconds: 60,
+      })
+    ).toBe('3m 00s');
+  });
+
+  it('is undefined within 5% or a second of light traffic, or faster, and without a delay', () => {
+    for (const free_flow_running_time_seconds of [55, 54, 60]) {
+      expect(formatDelaySeconds({ ...timed, free_flow_running_time_seconds })).toBeUndefined();
+    }
+    expect(formatDelaySeconds(timed)).toBeUndefined();
+  });
+});
+
+describe('segmentFreeFlowTime', () => {
+  it('formats the light-traffic running time', () => {
+    expect(
+      segmentFreeFlowTime({
+        p50_running_speed_mph: 9.5,
+        p50_running_time_seconds: 120,
+        free_flow_running_time_seconds: 95,
+      })
+    ).toBe('1m 35s');
+  });
+
+  it('is undefined where there is no delay figure', () => {
+    expect(
+      segmentFreeFlowTime({ p50_running_time_seconds: 6, free_flow_running_time_seconds: 3 })
+    ).toBeUndefined();
+    expect(
+      segmentFreeFlowTime({ p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 })
+    ).toBeUndefined();
+  });
+});
+
+describe('segmentDelayColor', () => {
+  const at = (ratio: number) => ({
+    p50_running_speed_mph: 9.5,
+    p50_running_time_seconds: ratio * 100,
+    free_flow_running_time_seconds: 100,
+  });
+  const [[, lightTraffic], , [, middle], , [, worst]] = DELAY_COLOR_STOPS;
+
+  it('reads the delay ramp at the stops, clamped at either end', () => {
+    expect(segmentDelayColor(at(0.9))).toBe(lightTraffic);
+    expect(segmentDelayColor(at(1))).toBe(lightTraffic);
+    expect(segmentDelayColor(at(1.5))).toBe(middle);
+    expect(segmentDelayColor(at(4))).toBe(worst);
+  });
+
+  it('mixes between stops, like the map', () => {
+    // Between 1.25× (#74add1) and 1.5× (#fee090), as the map's linear interpolate would draw it.
+    expect(segmentDelayColor(at(1.375))).toBe('#b9c7b1');
+  });
+
+  it('is grey without a delay figure', () => {
+    expect(segmentDelayColor({ p50_running_speed_mph: 9.5, p50_running_time_seconds: 56 })).toBe(
+      NO_SPEED_COLOR
+    );
+    expect(
+      segmentDelayColor({ p50_running_time_seconds: 6, free_flow_running_time_seconds: 3 })
+    ).toBe(NO_SPEED_COLOR);
+  });
+});
+
+describe('noDelayReason', () => {
+  it('gives the speed reason for a segment too short to time', () => {
+    expect(noDelayReason({ segment_length_m: 100 })).toBe(
+      'Stops 0.06 mi apart, too close together to time.'
+    );
+  });
+
+  it('is too few light-traffic trips for a segment with a running speed', () => {
+    expect(noDelayReason({ p50_running_speed_mph: 9.5, segment_length_m: 400 })).toBe(
+      'Too few trips before 6 AM and after 10 PM to compare against.'
+    );
   });
 });
 
