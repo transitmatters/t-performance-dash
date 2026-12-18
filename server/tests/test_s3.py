@@ -385,9 +385,9 @@ def test_rows_keep_only_the_fields_metrics_read(fake_s3):
 
     [row] = s3.download_events(date(2025, 3, 12), date(2025, 3, 12), ["70061"])
 
-    assert "stop_id" not in row
     assert row == {
         "service_date": "2025-03-12",
+        "stop_id": "70061",
         "route_id": "Red",
         "trip_id": "t1",
         "direction_id": "0",

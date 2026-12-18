@@ -12,7 +12,7 @@ import {
 } from '../useBusSpeedParams';
 
 /** Weekly and monthly files split weekdays from weekends; a single day is already one or the other. */
-const DayTypeFilter = () => {
+export const DayTypeFilter = () => {
   const dayType = useDayType();
   return (
     <LabeledControl label="Days">
@@ -21,7 +21,7 @@ const DayTypeFilter = () => {
   );
 };
 
-const TimeBandFilter = () => {
+export const TimeBandFilter = () => {
   const band = useTimeBand();
   return (
     <LabeledControl label="Time of day">

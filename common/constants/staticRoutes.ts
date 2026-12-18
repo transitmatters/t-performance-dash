@@ -20,7 +20,7 @@ export const LINE_PAGE_LINES = {
   service: [...RAIL_LINES, 'bus', 'commuter-rail'],
   slowzones: RAIL_LINES,
   speed: [...RAIL_LINES, 'bus'],
-  speedmap: ['bus'],
+  speedmap: [...RAIL_LINES, 'bus'],
   'trips/multi': ALL_MODES,
   'trips/single': ALL_MODES,
 } satisfies Record<string, string[]>;
@@ -74,10 +74,13 @@ export const isDelaysEmbed = (line: string, chart: string): chart is DelaysEmbed
 /** Bus speed map cards that can be iframed: the map, and its delay against light traffic. */
 export const EMBED_BUS_SPEED_MAP_CHARTS = ['map', 'delay'] as const;
 
+/** Only the bus speed map has embeds; the subway's has none yet. */
+const EMBED_BUS_SPEED_MAP_LINES = ['bus'];
+
 export type BusSpeedMapEmbedChart = (typeof EMBED_BUS_SPEED_MAP_CHARTS)[number];
 
 export const isBusSpeedMapEmbed = (line: string, chart: string): chart is BusSpeedMapEmbedChart =>
-  isOneOf(EMBED_BUS_SPEED_MAP_CHARTS, chart) && LINE_PAGE_LINES.speedmap.includes(line);
+  isOneOf(EMBED_BUS_SPEED_MAP_CHARTS, chart) && EMBED_BUS_SPEED_MAP_LINES.includes(line);
 
 /** Lines the MBTA publishes excess trip time for. */
 const EXCESS_TRIP_TIME_LINES = ['red', 'orange', 'blue'];
@@ -152,7 +155,7 @@ export const EMBED_PATHS: string[] = [
     LINE_PAGE_LINES.delays.map((line) => `/embed/${line}/delays/${chart}/`)
   ),
   ...EMBED_BUS_SPEED_MAP_CHARTS.flatMap((chart) =>
-    LINE_PAGE_LINES.speedmap.map((line) => `/embed/${line}/speedmap/${chart}/`)
+    EMBED_BUS_SPEED_MAP_LINES.map((line) => `/embed/${line}/speedmap/${chart}/`)
   ),
   ...LINE_PAGE_LINES.leaderboard.map((line) => `/embed/${line}/leaderboard/`),
   ...Object.entries(EMBED_RELIABILITY_CHART_LINES).flatMap(([chart, lines]) =>

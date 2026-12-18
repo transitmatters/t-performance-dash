@@ -11,7 +11,7 @@ import { useLinePage, useSingleDate } from '../../common/hooks/usePageParams';
 import { BusRouteDelayCard } from './BusRouteDelayCard';
 import { BusSpeedDataNotes } from './BusSpeedDataNotes';
 import { BusSpeedMapPanel, useHasMap, useShownColorBy } from './BusSpeedMapPanel';
-import { ALL_ROUTES, TIME_BANDS } from './constants';
+import { ALL_ROUTES } from './constants';
 import { getBusSpeedMapEmbedSnippet } from './embed';
 import { InProgressBadge } from './InProgressBadge';
 import { serviceEndBefore } from './RetiredRouteNotice';
@@ -24,6 +24,7 @@ import {
   useSpeedMeasure,
   useTimeBand,
 } from './useBusSpeedParams';
+import { timeBandLabel } from './utils';
 
 export function BusSpeedMapDetails() {
   const { busRoute } = useLinePage();
@@ -50,14 +51,8 @@ export function BusSpeedMapDetails() {
     colorBy,
   };
 
-  const band = TIME_BANDS.find(({ key }) => key === timeBand);
   const directionAndDays = useDirectionAndDays();
-  const summary = [
-    directionAndDays,
-    band && (band.key === 'all_day' ? band.label : `${band.label}, ${band.hours}`),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const summary = [directionAndDays, timeBandLabel(timeBand)].filter(Boolean).join(' · ');
   // Each route of a combined route like SL4/SL5, unless the header narrows it to one. The ids the
   // data is filed under, so a retired route like 60/65-legacy finds its trips.
   const routeIds =
