@@ -1,3 +1,4 @@
+import type { RetryableQuery } from '../../common/api/utils/retryableQuery';
 import type { Schemas } from '../../common/types/apiSchemas';
 import type { RapidTransitLineShort } from '../../common/types/stations';
 
@@ -51,3 +52,9 @@ export interface SpeedMapGeometry {
   type: 'FeatureCollection';
   features: (SegmentFeature | StationFeature)[];
 }
+
+/** What the map has to draw, once the track and every day on screen have loaded. */
+export type SpeedMapState =
+  | { status: 'pending' }
+  | { status: 'error'; query: RetryableQuery }
+  | { status: 'ready'; geometry: SpeedMapGeometry; speeds: Map<SegmentKey, SegmentSpeed> };

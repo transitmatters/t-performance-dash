@@ -4,16 +4,18 @@ import type { SpeedMapDay } from '../../../modules/subwayspeedmap/types';
 import { ONE_DAY, ONE_HOUR } from '../../constants/time';
 import type { RapidTransitLineShort } from '../../types/stations';
 import { fetchSpeedMapDay, fetchSpeedMapGeometry } from '../speedMap';
+import { mergeFailedQueries } from '../utils/retryableQuery';
+import type { RetryableQuery } from '../utils/retryableQuery';
 
 export type SpeedMapDaysResult =
   | { status: 'pending' }
-  | { status: 'error'; error: Error }
+  | { status: 'error'; query: RetryableQuery }
   | { status: 'success'; days: SpeedMapDay[] };
 
 // Defined once so React Query keeps returning the same result until a day's query changes.
 const combineDays = (results: UseQueryResult<SpeedMapDay>[]): SpeedMapDaysResult => {
-  const failed = results.find((result) => result.isError);
-  if (failed?.error) return { status: 'error', error: failed.error };
+  const failed = mergeFailedQueries(results.filter((result) => result.isError));
+  if (failed) return { status: 'error', query: failed };
   const days = results.flatMap((result) => (result.data ? [result.data] : []));
   return days.length === results.length ? { status: 'success', days } : { status: 'pending' };
 };

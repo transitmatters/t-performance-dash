@@ -135,7 +135,13 @@ export const SubwaySpeedMapView = ({
     }
   };
 
-  const hoveredFeature =
+  // Looked up as drawn now: after a change of line or direction, `hovered` can name one that's gone,
+  // as a tap on a phone is never followed by a mouseleave.
+  const hoveredStation =
+    hovered?.kind === 'station'
+      ? stations.find(({ properties }) => properties.station === hovered.station)
+      : undefined;
+  const hoveredSegment =
     hovered?.kind === 'segment'
       ? segmentData.features.find(({ properties }) => properties.key === hovered.key)
       : undefined;
@@ -147,7 +153,7 @@ export const SubwaySpeedMapView = ({
       mapStyle={isDark ? DARK_BASEMAP_STYLE : BASEMAP_STYLE}
       style={{ width: '100%', height: '100%' }}
       interactiveLayerIds={INTERACTIVE_LAYER_IDS}
-      cursor={hovered ? 'pointer' : 'grab'}
+      cursor={(hoveredStation ?? hoveredSegment) ? 'pointer' : 'grab'}
       onMouseMove={onMouseMove}
       onMouseLeave={() => setHovered(undefined)}
       onLoad={(event) => {
@@ -220,7 +226,7 @@ export const SubwaySpeedMapView = ({
           paint={{ 'circle-opacity': 0, 'circle-radius': 10 }}
         />
       </Source>
-      {hovered && (
+      {hovered && (hoveredStation ?? hoveredSegment) && (
         <Popup
           longitude={hovered.longitude}
           latitude={hovered.latitude}
@@ -229,19 +235,18 @@ export const SubwaySpeedMapView = ({
           offset={12}
           maxWidth="18rem"
         >
-          {hovered.kind === 'station' ? (
+          {hoveredStation && (
             <p className="text-sm font-semibold text-stone-900">
-              {stationName(line, hovered.station)}
+              {stationName(line, hoveredStation.properties.station)}
             </p>
-          ) : (
-            hoveredFeature && (
-              <SegmentPopupContent
-                line={line}
-                fromStation={hoveredFeature.properties.from_station}
-                toStation={hoveredFeature.properties.to_station}
-                speed={speeds.get(hovered.key)}
-              />
-            )
+          )}
+          {hoveredSegment && (
+            <SegmentPopupContent
+              line={line}
+              fromStation={hoveredSegment.properties.from_station}
+              toStation={hoveredSegment.properties.to_station}
+              speed={speeds.get(hoveredSegment.properties.key)}
+            />
           )}
         </Popup>
       )}

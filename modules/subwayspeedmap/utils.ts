@@ -4,8 +4,8 @@ import { rtStations } from '../../common/constants/stations';
 import type { RapidTransitLineShort } from '../../common/types/stations';
 import { getStationDistance } from '../../common/utils/stationDistances';
 import type { DayType, DirectionFilter, Period, TimeBand } from '../busspeedmap/types';
-import { DAY_TYPES, DIRECTION_IDS, TIME_BANDS } from '../busspeedmap/constants';
-import { periodEnd, periodStart } from '../busspeedmap/utils';
+import { DIRECTION_IDS } from '../busspeedmap/constants';
+import { daysLabel, periodEnd, periodStart, timeBandLabel } from '../busspeedmap/utils';
 import { MIN_TRIPS } from './constants';
 import type {
   SegmentFeature,
@@ -124,18 +124,10 @@ export const speedMapSummary = ({
   period,
   dayType,
   timeBand,
-}: SummarizeOptions & { direction: string | undefined; date: string }): string => {
-  const band = TIME_BANDS.find(({ key }) => key === timeBand);
-  return [
-    direction,
-    period === 'daily'
-      ? dayjs(date).format('dddd')
-      : DAY_TYPES.find(({ key }) => key === dayType)?.label,
-    band && (band.key === 'all_day' ? band.label : `${band.label}, ${band.hours}`),
-  ]
+}: SummarizeOptions & { direction: string | undefined; date: string }): string =>
+  [direction, daysLabel(date, period, dayType), timeBandLabel(timeBand)]
     .filter(Boolean)
     .join(' · ');
-};
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
