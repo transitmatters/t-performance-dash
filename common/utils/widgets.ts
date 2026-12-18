@@ -1,6 +1,6 @@
 import type { MiniWidgetObject, WidgetComparison } from '../types/basicWidgets';
 import { MPHWidgetValue, PercentageWidgetValue, TimeWidgetValue } from '../types/basicWidgets';
-import type { DayFilter } from '../types/charts';
+import type { DayFilter, TripStats } from '../types/charts';
 import {
   BenchmarkFieldKeys,
   type AggregateDataPoint,
@@ -169,102 +169,87 @@ const getHeadwayShareWidgets = (
   ];
 };
 
+interface PointsOfInterest {
+  average: number | undefined;
+  min: number | undefined;
+  max: number | undefined;
+  median: number | undefined;
+  p10: number | undefined;
+  p90: number | undefined;
+}
+
+const getStatWidgets = (
+  points: PointsOfInterest,
+  type: 'times' | 'speeds',
+  comparison?: { points: PointsOfInterest; label: string }
+): MiniWidgetObject[] => {
+  const compare = (key: keyof PointsOfInterest) =>
+    comparison
+      ? makeComparison(points[key], comparison.points[key], comparison.label, 'time')
+      : undefined;
+  const stat = (text: string, key: keyof PointsOfInterest): MiniWidgetObject => ({
+    text,
+    widgetValue: getWidget(type, points[key]),
+    type: 'data',
+    comparison: compare(key),
+  });
+  return [
+    stat('Average', 'average'),
+    stat('Median', 'median'),
+    stat('10th percentile', 'p10'),
+    stat('90th percentile', 'p90'),
+    stat('Min', 'min'),
+    stat('Max', 'max'),
+  ];
+};
+
+/** Stats over each day's median, for when there's no summary of every trip. */
 export const getAggDataWidgets = (
   aggData: AggregateDataPoint[],
   type: 'times' | 'speeds',
   comparisonData?: { data: AggregateDataPoint[]; label: string }
-): MiniWidgetObject[] => {
-  const { average, min, max, median, p10, p90 } = getAggDataPointsOfInterest(aggData);
-  const comp = comparisonData ? getAggDataPointsOfInterest(comparisonData.data) : undefined;
-  const label = comparisonData?.label ?? '';
+): MiniWidgetObject[] =>
+  getStatWidgets(
+    getAggDataPointsOfInterest(aggData),
+    type,
+    comparisonData && {
+      points: getAggDataPointsOfInterest(comparisonData.data),
+      label: comparisonData.label,
+    }
+  );
 
-  return [
-    {
-      text: 'Average',
-      widgetValue: getWidget(type, average),
-      type: 'data',
-      comparison: comp ? makeComparison(average, comp.average, label, 'time') : undefined,
-    },
-    {
-      text: 'Median',
-      widgetValue: getWidget(type, median),
-      type: 'data',
-      comparison: comp ? makeComparison(median, comp.median, label, 'time') : undefined,
-    },
-    {
-      text: '10th percentile',
-      widgetValue: getWidget(type, p10),
-      type: 'data',
-      comparison: comp ? makeComparison(p10, comp.p10, label, 'time') : undefined,
-    },
-    {
-      text: '90th percentile',
-      widgetValue: getWidget(type, p90),
-      type: 'data',
-      comparison: comp ? makeComparison(p90, comp.p90, label, 'time') : undefined,
-    },
-    {
-      text: 'Min',
-      widgetValue: getWidget(type, min),
-      type: 'data',
-      comparison: comp ? makeComparison(min, comp.min, label, 'time') : undefined,
-    },
-    {
-      text: 'Max',
-      widgetValue: getWidget(type, max),
-      type: 'data',
-      comparison: comp ? makeComparison(max, comp.max, label, 'time') : undefined,
-    },
-  ];
-};
+const getTripPointsOfInterest = (stats: TripStats): PointsOfInterest => ({
+  average: stats.mean,
+  min: stats.min,
+  max: stats.max,
+  median: stats['50%'],
+  p10: stats['10%'],
+  p90: stats['90%'],
+});
+
+/** Stats over every trip in the range, from the backend's travel time summary. */
+export const getTripSummaryWidgets = (
+  stats: TripStats,
+  comparison?: { stats: TripStats; label: string }
+): MiniWidgetObject[] =>
+  getStatWidgets(
+    getTripPointsOfInterest(stats),
+    'times',
+    comparison && { points: getTripPointsOfInterest(comparison.stats), label: comparison.label }
+  );
 
 export const getAggHeadwayDataWidgets = (
   aggData: AggregateDataPoint[],
   type: 'times',
   comparisonData?: { data: AggregateDataPoint[]; label: string }
 ): MiniWidgetObject[] => {
-  const { average, min, max, median, p10, p90, bunched, onTime } = getAggHeadwayDataPoints(aggData);
+  const points = getAggHeadwayDataPoints(aggData);
   const comp = comparisonData ? getAggHeadwayDataPoints(comparisonData.data) : undefined;
   const label = comparisonData?.label ?? '';
 
   return [
-    {
-      text: 'Average',
-      widgetValue: getWidget(type, average),
-      type: 'data',
-      comparison: comp ? makeComparison(average, comp.average, label, 'time') : undefined,
-    },
-    {
-      text: 'Median',
-      widgetValue: getWidget(type, median),
-      type: 'data',
-      comparison: comp ? makeComparison(median, comp.median, label, 'time') : undefined,
-    },
-    {
-      text: '10th percentile',
-      widgetValue: getWidget(type, p10),
-      type: 'data',
-      comparison: comp ? makeComparison(p10, comp.p10, label, 'time') : undefined,
-    },
-    {
-      text: '90th percentile',
-      widgetValue: getWidget(type, p90),
-      type: 'data',
-      comparison: comp ? makeComparison(p90, comp.p90, label, 'time') : undefined,
-    },
-    {
-      text: 'Min',
-      widgetValue: getWidget(type, min),
-      type: 'data',
-      comparison: comp ? makeComparison(min, comp.min, label, 'time') : undefined,
-    },
-    {
-      text: 'Max',
-      widgetValue: getWidget(type, max),
-      type: 'data',
-      comparison: comp ? makeComparison(max, comp.max, label, 'time') : undefined,
-    },
-    ...getHeadwayShareWidgets(bunched, onTime, comp && { ...comp, label }),
+    ...getStatWidgets(points, type, comp && { points: comp, label }),
+    ...getHeadwayShareWidgets(points.bunched, points.onTime, comp && { ...comp, label }),
   ];
 };
 

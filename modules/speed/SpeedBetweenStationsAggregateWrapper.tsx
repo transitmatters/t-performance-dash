@@ -42,7 +42,9 @@ export const SpeedBetweenStationsAggregateWrapper = ({
         timeUnit={'by_date'}
         loadingRanges={query.chunks?.pendingRanges}
       />
-      {!query.chunks?.pending && <StatStrip widgetObjects={widgetObjects} />}
+      {!query.chunks?.pending && (
+        <StatStrip widgetObjects={widgetObjects} caption="Across each day’s median speed" />
+      )}
       <PartialDataNotice query={query} />
     </ChartStack>
   );

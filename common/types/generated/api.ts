@@ -778,12 +778,14 @@ export interface components {
      *     Attributes:
      *         by_date: Per-date statistics: an `all` row for each date, then a row per peak period.
      *         by_time: Statistics per 30-minute departure-time bucket, separately for peak and non-peak days.
+     *         summary: Statistics over every trip in the range.
      */
     TravelTimeAggregate2Response: {
       /** By Date */
       by_date: components['schemas']['AggregateByDate'][];
       /** By Time */
       by_time: components['schemas']['AggregateByTime'][];
+      summary?: components['schemas']['TravelTimeSummary'];
     } & {
       [key: string]: unknown;
     };
@@ -2039,6 +2041,69 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
+    /**
+     * TravelTimeSummary
+     * @description Statistics over every trip in the date range, rather than over each day's median.
+     *
+     *     Days left out of `by_date` for having too few trips are left out here too. A day type with
+     *     no trips is missing.
+     */
+    TravelTimeSummary: {
+      all?: components['schemas']['TripStats'];
+      weekday?: components['schemas']['TripStats'];
+      weekend?: components['schemas']['TripStats'];
+    } | null;
+    /**
+     * TripStats
+     * @description Travel time statistics, in seconds, over every trip in the date range.
+     */
+    TripStats: {
+      /**
+       * Count
+       * @description Number of trips.
+       */
+      count: number;
+      /**
+       * Mean
+       * @description Mean, in seconds.
+       */
+      mean: number;
+      /**
+       * Min
+       * @description Minimum, in seconds.
+       */
+      min: number;
+      /**
+       * Max
+       * @description Maximum, in seconds.
+       */
+      max: number;
+      /**
+       * 10%
+       * @description 10th percentile, in seconds.
+       */
+      '10%': number;
+      /**
+       * 25%
+       * @description 25th percentile, in seconds.
+       */
+      '25%': number;
+      /**
+       * 50%
+       * @description Median, in seconds.
+       */
+      '50%': number;
+      /**
+       * 75%
+       * @description 75th percentile, in seconds.
+       */
+      '75%': number;
+      /**
+       * 90%
+       * @description 90th percentile, in seconds.
+       */
+      '90%': number;
+    } | null;
     /**
      * HeadwayAggregateByDate
      * @description Headway statistics for one service date, with bunching and on-time counts.

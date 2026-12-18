@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AggregateDataPoint, SingleDayDataPoint } from '../types/charts';
-import { getAggDataWidgets, getAggHeadwayDataWidgets, getSingleDayWidgets } from './widgets';
+import type { AggregateDataPoint, SingleDayDataPoint, TripStats } from '../types/charts';
+import {
+  getAggDataWidgets,
+  getAggHeadwayDataWidgets,
+  getSingleDayWidgets,
+  getTripSummaryWidgets,
+} from './widgets';
 
 const headway = (sec: number, benchmark: number | null): SingleDayDataPoint => ({
   route_id: 'Red',
@@ -96,5 +101,41 @@ describe('On time comparison', () => {
     const bunched = widgets.find((widget) => widget.text.startsWith('Bunched'));
     expect(onTime?.comparison?.higherIsBetter).toBe(true);
     expect(bunched?.comparison?.higherIsBetter).toBeFalsy();
+  });
+});
+
+describe('Trip summary stats', () => {
+  const trips: TripStats = {
+    count: 1200,
+    mean: 280,
+    min: 120,
+    max: 900,
+    '10%': 200,
+    '25%': 230,
+    '50%': 270,
+    '75%': 320,
+    '90%': 400,
+  };
+  const values = (widgets: { text: string; widgetValue: { value?: number } }[]) =>
+    Object.fromEntries(widgets.map((widget) => [widget.text, widget.widgetValue.value]));
+
+  it('reads every figure from the trips rather than daily medians', () => {
+    expect(values(getTripSummaryWidgets(trips))).toEqual({
+      Average: 280,
+      Median: 270,
+      '10th percentile': 200,
+      '90th percentile': 400,
+      Min: 120,
+      Max: 900,
+    });
+  });
+
+  it('compares against the other day type', () => {
+    const widgets = getTripSummaryWidgets(trips, {
+      stats: { ...trips, '50%': 300 },
+      label: 'weekends & holidays',
+    });
+    const median = widgets.find((widget) => widget.text === 'Median');
+    expect(median?.comparison).toMatchObject({ delta: -30, label: 'weekends & holidays' });
   });
 });

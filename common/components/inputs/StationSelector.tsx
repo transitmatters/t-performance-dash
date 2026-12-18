@@ -18,11 +18,13 @@ interface StationSelector {
   setStation: (station: Station) => void;
 }
 
-const branchLabelWidth: Partial<Record<Line | 'DEFAULT', string>> = {
-  'line-red': 'w-8',
-  'line-green': 'w-12',
-  DEFAULT: 'w-0',
+// Rail lines give branch labels a fixed column so stop names line up. Elsewhere (the Silver Line's
+// "SL1", "SL4 SL5") labels vary in width, so they size to fit with a gap before the name.
+const branchLabelWidth: Partial<Record<Line, string>> = {
+  'line-red': 'w-8 gap-px',
+  'line-green': 'w-12 gap-px',
 };
+const FITTED_BRANCH_LABEL = 'mr-1.5 shrink-0 gap-x-1 empty:mr-0';
 
 export const StationSelector = ({ type, fromStation, toStation, setStation }: StationSelector) => {
   const {
@@ -99,8 +101,8 @@ export const StationSelector = ({ type, fromStation, toStation, setStation }: St
                     <div className="flex flex-row items-baseline justify-start">
                       <div
                         className={classNames(
-                          'text-muted-foreground flex flex-row gap-px text-xs',
-                          branchLabelWidth[line ?? 'DEFAULT'] ?? ''
+                          'text-muted-foreground flex flex-row text-xs',
+                          (line && branchLabelWidth[line]) ?? FITTED_BRANCH_LABEL
                         )}
                       >
                         {/* Ferry branches only keep alternate terminals apart; riders don't see them. */}

@@ -60,7 +60,9 @@ export const DwellsAggregateWrapper = ({
           dayFilter={dayFilter}
           loadingRanges={query.chunks?.pendingRanges}
         />
-        {!query.chunks?.pending && <StatStrip widgetObjects={widgetObjects} />}
+        {!query.chunks?.pending && (
+          <StatStrip widgetObjects={widgetObjects} caption="Across each day’s median dwell" />
+        )}
         <PartialDataNotice query={query} />
       </ChartStack>
     </>

@@ -6,7 +6,12 @@ import { ChartStack } from '../../common/components/charts/ChartStack';
 import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import { PartialDataNotice } from '../../common/components/notices/PartialDataNotice';
 import { StatStrip } from '../../common/components/widgets/StatStrip';
-import { filterByDayType, getAggDataWidgets, getComparisonData } from '../../common/utils/widgets';
+import {
+  filterByDayType,
+  getAggDataWidgets,
+  getComparisonData,
+  getTripSummaryWidgets,
+} from '../../common/utils/widgets';
 import { useDateRange } from '../../common/hooks/usePageParams';
 import { TravelTimesAggregateChart } from './charts/TravelTimesAggregateChart';
 
@@ -43,7 +48,24 @@ export const TravelTimesAggregateWrapper = ({
   if (traveltimesData.length < 1)
     return <NoDataNotice shutdownScope="trip" metric="traveltimes" filtered={allData.length > 0} />;
 
-  const widgetObjects = getAggDataWidgets(traveltimesData, 'times', comparisonData);
+  // The summary covers every trip; without it (a range fetched in chunks, or an older cached
+  // response) the stats fall back to each day's median.
+  const tripStats = query.data.summary?.[dayFilter];
+  const oppositeStats =
+    dayFilter === 'all'
+      ? undefined
+      : query.data.summary?.[dayFilter === 'weekday' ? 'weekend' : 'weekday'];
+  const widgetObjects = tripStats
+    ? getTripSummaryWidgets(
+        tripStats,
+        comparisonData && oppositeStats
+          ? { stats: oppositeStats, label: comparisonData.label }
+          : undefined
+      )
+    : getAggDataWidgets(traveltimesData, 'times', comparisonData);
+  const caption = tripStats
+    ? `Across all ${tripStats.count.toLocaleString()} trips`
+    : 'Across each day’s median trip';
 
   return (
     <>
@@ -58,7 +80,7 @@ export const TravelTimesAggregateWrapper = ({
           dayFilter={dayFilter}
           loadingRanges={query.chunks?.pendingRanges}
         />
-        {!query.chunks?.pending && <StatStrip widgetObjects={widgetObjects} />}
+        {!query.chunks?.pending && <StatStrip widgetObjects={widgetObjects} caption={caption} />}
         <PartialDataNotice query={query} />
       </ChartStack>
     </>

@@ -894,17 +894,49 @@ class TravelTimeAggregateResponse(RootModel[List[AggregateByDate]]):
     """
 
 
+class TripStats(BaseModel):
+    """Travel time statistics, in seconds, over every trip in the date range."""
+
+    model_config = ConfigDict(populate_by_name=True)
+    count: int = Field(description="Number of trips.")
+    mean: float = Field(description="Mean, in seconds.")
+    min: float = Field(description="Minimum, in seconds.")
+    max: float = Field(description="Maximum, in seconds.")
+    p10: float = Field(alias="10%", description="10th percentile, in seconds.")
+    p25: float = Field(alias="25%", description="25th percentile, in seconds.")
+    p50: float = Field(alias="50%", description="Median, in seconds.")
+    p75: float = Field(alias="75%", description="75th percentile, in seconds.")
+    p90: float = Field(alias="90%", description="90th percentile, in seconds.")
+
+
+class TravelTimeSummary(BaseModel):
+    """Statistics over every trip in the date range, rather than over each day's median.
+
+    Days left out of `by_date` for having too few trips are left out here too. A day type with
+    no trips is missing.
+    """
+
+    all: TripStats | None = Field(default=None, description="Every day.")
+    weekday: TripStats | None = Field(default=None, description="Weekdays that aren't holidays.")
+    weekend: TripStats | None = Field(default=None, description="Weekends and holidays.")
+
+
 class TravelTimeAggregate2Response(BaseModel):
     """Response for `/api/aggregate/traveltimes2`: travel time statistics by date and by time of day.
 
     Attributes:
         by_date: Per-date statistics: an `all` row for each date, then a row per peak period.
         by_time: Statistics per 30-minute departure-time bucket, separately for peak and non-peak days.
+        summary: Statistics over every trip in the range.
     """
 
     model_config = ConfigDict(extra="allow")
     by_date: List[AggregateByDate]
     by_time: List[AggregateByTime]
+    summary: TravelTimeSummary | None = Field(
+        default=None,
+        description="Statistics over every trip in the range. Missing from responses served before it was added.",
+    )
 
 
 class HeadwaysAggregateResponse(RootModel[List[HeadwayAggregateByDate]]):

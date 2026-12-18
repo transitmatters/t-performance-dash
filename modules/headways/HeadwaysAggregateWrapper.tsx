@@ -61,7 +61,12 @@ export const HeadwaysAggregateWrapper = ({
           dayFilter={dayFilter}
           loadingRanges={query.chunks?.pendingRanges}
         />
-        {!query.chunks?.pending && <StatStrip widgetObjects={widgetObjects} />}
+        {!query.chunks?.pending && (
+          <StatStrip
+            widgetObjects={widgetObjects}
+            caption="Average to max: across each day’s median headway"
+          />
+        )}
         <PartialDataNotice query={query} />
       </ChartStack>
     </>

@@ -89,6 +89,8 @@ const ComparisonArrow = ({ comparison }: { comparison: WidgetComparison }) => {
 
 interface StatStripProps {
   widgetObjects: MiniWidgetObject[];
+  /** A line under the strip saying what the figures are taken over. */
+  caption?: ReactNode;
 }
 
 /**
@@ -102,7 +104,14 @@ interface StatStripProps {
  * `whitespace-nowrap`. That lives here rather than in `StatCell`, whose plain-text values (Regional
  * Rail's "3 hr 10 min") have to be able to wrap in a narrow cell.
  */
-export const StatStrip = ({ widgetObjects }: StatStripProps) => {
+export const StatStrip = ({ widgetObjects, caption }: StatStripProps) => (
+  <>
+    <StatStripCells widgetObjects={widgetObjects} />
+    {caption && <p className="mt-1.5 text-xs text-muted-foreground">{caption}</p>}
+  </>
+);
+
+const StatStripCells = ({ widgetObjects }: Pick<StatStripProps, 'widgetObjects'>) => {
   const isMobile = !useBreakpoint('md');
   const entries: StripEntry[] = [];
 

@@ -47,9 +47,18 @@ export type AggregateDataPoint = Pick<
   > &
   Partial<Pick<Schemas['AggregateByTime'], 'dep_time_from_epoch' | 'is_peak_day'>>;
 
+/** Travel time statistics over every trip in a range, rather than over each day's median. */
+export type TripStats = NonNullable<Schemas['TripStats']>;
+export type TravelTimeSummary = Schemas['TravelTimeSummary'];
+
 export interface AggregateDataResponse {
   by_date: AggregateDataPoint[];
   by_time: AggregateDataPoint[];
+  /**
+   * Travel times only. Missing when the range was fetched in chunks, since percentiles from
+   * separate chunks can't be combined, and from responses cached before it was added.
+   */
+  summary?: TravelTimeSummary;
 }
 
 export interface AggregateChunkProgress {

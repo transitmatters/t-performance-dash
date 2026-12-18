@@ -136,6 +136,10 @@ def aggregate_traveltime_data(start_date: datetime.date, end_date: datetime.date
 
     # convert to pandas
     df = pd.DataFrame.from_records(all_data)
+    # A trip of 0 seconds or less departs and arrives at the same moment: bad data, not a fast trip.
+    df = df.loc[df["travel_time_sec"] > 0].reset_index(drop=True)
+    if df.empty:
+        return None
     df["dep_dt"] = pd.to_datetime(df["dep_dt"])
     df["dep_time"] = df["dep_dt"].dt.time
 
@@ -209,6 +213,46 @@ def calc_travel_times_by_date(df: pd.DataFrame, min_count: int = DEFAULT_MIN_COU
     return summary_stats_final
 
 
+def calc_travel_times_summary(df: pd.DataFrame, min_count: int = DEFAULT_MIN_COUNT):
+    """Summarize every trip in the range, rather than each day's median.
+
+    Days with fewer than ``min_count`` trips are left out, as they are from the by-date rows.
+
+    Args:
+        df: DataFrame from aggregate_traveltime_data with "service_date", "is_peak_day",
+            and "travel_time_sec" columns.
+        min_count: Smallest number of trips a day needs to be counted. (Default value = DEFAULT_MIN_COUNT)
+
+    Returns:
+        Dict keyed by "all", "weekday" (non-holiday weekdays) and "weekend" (weekends and
+        holidays), each with count, mean, min, max and the 10th, 25th, 50th, 75th and 90th
+        percentiles in seconds. A day type with no trips is left out.
+    """
+    trips_per_day = df.groupby("service_date")["travel_time_sec"].transform("count")
+    kept = df.loc[trips_per_day >= min_count]
+    day_types = {
+        "all": kept,
+        "weekday": kept.loc[kept["is_peak_day"]],
+        "weekend": kept.loc[~kept["is_peak_day"]],
+    }
+
+    summary = {}
+    for day_type, trips in day_types.items():
+        times = trips["travel_time_sec"]
+        if times.empty:
+            continue
+        quantiles = times.quantile([0.1, 0.25, 0.5, 0.75, 0.9])
+        # Plain floats: json.dumps(default=str) would write numpy numbers as strings.
+        summary[day_type] = {
+            "count": int(times.count()),
+            "mean": float(times.mean()),
+            "min": float(times.min()),
+            "max": float(times.max()),
+            **{f"{round(q * 100)}%": float(value) for q, value in quantiles.items()},
+        }
+    return summary
+
+
 def travel_times_all(start_date: datetime.date, end_date: datetime.date, from_stops, to_stops):
     """Return travel time aggregations both by date and by time of day.
 
@@ -219,12 +263,12 @@ def travel_times_all(start_date: datetime.date, end_date: datetime.date, from_st
         to_stops: Destination stop ID(s).
 
     Returns:
-        Dict with "by_date" and "by_time" keys, each containing a list of records.
-        Returns empty lists for both if no data is available.
+        Dict with "by_date" and "by_time" lists of records, and a "summary" of every trip
+        in the range (see calc_travel_times_summary). Empty if no data is available.
     """
     df = aggregate_traveltime_data(start_date, end_date, from_stops, to_stops)
     if df is None:
-        return {"by_date": [], "by_time": []}
+        return {"by_date": [], "by_time": [], "summary": {}}
     min_count = min_count_for_stops(from_stops)
     by_date = calc_travel_times_by_date(df, min_count)
     by_time = calc_travel_times_by_time(df, min_count)
@@ -232,6 +276,7 @@ def travel_times_all(start_date: datetime.date, end_date: datetime.date, from_st
     return {
         "by_date": by_date.to_dict("records"),
         "by_time": by_time.to_dict("records"),
+        "summary": calc_travel_times_summary(df, min_count),
     }
 
 

@@ -60,6 +60,52 @@ def test_travel_times_keep_low_frequency_ferry_days(monkeypatch):
     assert result["by_time"]
 
 
+def test_travel_time_summary_covers_every_trip(monkeypatch):
+    # Tuesday 7/15 has five fast trips and Saturday 7/19 five slow ones. Each day's median is
+    # 300 or 600 seconds, but across trips the range runs 100 to 1000.
+    weekday = [("2025-07-15", sec) for sec in [100, 200, 300, 400, 500]]
+    weekend = [("2025-07-19", sec) for sec in [600, 600, 600, 800, 1000]]
+    records = [
+        {"dep_dt": f"{day}T{8 + i:02d}:00:00", "travel_time_sec": sec, "route_id": "15"}
+        for i, (day, sec) in enumerate(weekday + weekend)
+    ]
+    monkeypatch.setattr(data_funcs, "travel_times", lambda *_args: records)
+
+    summary = aggregation.travel_times_all(DAY, DAY, ["15-0-1"], ["15-0-2"])["summary"]
+
+    assert (summary["all"]["count"], summary["all"]["min"], summary["all"]["max"]) == (10, 100, 1000)
+    assert summary["all"]["50%"] == 550
+    assert (summary["weekday"]["count"], summary["weekday"]["50%"]) == (5, 300)
+    assert (summary["weekend"]["count"], summary["weekend"]["mean"]) == (5, 720)
+    assert all(isinstance(value, float | int) for value in summary["all"].values())
+
+
+def test_travel_time_summary_skips_thin_days(monkeypatch):
+    records = [{"dep_dt": "2025-07-15T08:00:00", "travel_time_sec": 100, "route_id": "15"}] + [
+        {"dep_dt": f"2025-07-16T{8 + i:02d}:00:00", "travel_time_sec": 500, "route_id": "15"} for i in range(5)
+    ]
+    monkeypatch.setattr(data_funcs, "travel_times", lambda *_args: records)
+
+    summary = aggregation.travel_times_all(DAY, DAY, ["15-0-1"], ["15-0-2"])["summary"]
+
+    assert (summary["all"]["count"], summary["all"]["min"]) == (5, 500)
+    assert "weekend" not in summary
+
+
+def test_travel_times_drop_zero_second_trips(monkeypatch):
+    records = [
+        {"dep_dt": f"2025-07-15T{8 + i:02d}:00:00", "travel_time_sec": sec, "route_id": "15"}
+        for i, sec in enumerate([0, 300, 300, 400, 400, 500])
+    ]
+    monkeypatch.setattr(data_funcs, "travel_times", lambda *_args: records)
+
+    result = aggregation.travel_times_all(DAY, DAY, ["15-0-1"], ["15-0-2"])
+
+    [day] = [r for r in result["by_date"] if r["peak"] == "all"]
+    assert (day["count"], day["min"]) == (5, 300)
+    assert (result["summary"]["all"]["count"], result["summary"]["all"]["min"]) == (5, 300)
+
+
 def test_service_day_starts_at_3am(monkeypatch):
     # Route 15's first trip leaves at 3:26 AM; a 2:50 AM departure is the previous night's last trip
     records = [

@@ -2222,7 +2222,7 @@
       },
       "TravelTimeAggregate2Response": {
         "additionalProperties": true,
-        "description": "Response for `/api/aggregate/traveltimes2`: travel time statistics by date and by time of day.\n\nAttributes:\n    by_date: Per-date statistics: an `all` row for each date, then a row per peak period.\n    by_time: Statistics per 30-minute departure-time bucket, separately for peak and non-peak days.",
+        "description": "Response for `/api/aggregate/traveltimes2`: travel time statistics by date and by time of day.\n\nAttributes:\n    by_date: Per-date statistics: an `all` row for each date, then a row per peak period.\n    by_time: Statistics per 30-minute departure-time bucket, separately for peak and non-peak days.\n    summary: Statistics over every trip in the range.",
         "properties": {
           "by_date": {
             "items": {
@@ -2237,6 +2237,9 @@
             },
             "title": "By Time",
             "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TravelTimeSummary"
           }
         },
         "required": [
@@ -3732,6 +3735,87 @@
         ],
         "title": "AggregateByTime",
         "type": "object"
+      },
+      "TravelTimeSummary": {
+        "description": "Statistics over every trip in the date range, rather than over each day's median.\n\nDays left out of `by_date` for having too few trips are left out here too. A day type with\nno trips is missing.",
+        "properties": {
+          "all": {
+            "$ref": "#/components/schemas/TripStats"
+          },
+          "weekday": {
+            "$ref": "#/components/schemas/TripStats"
+          },
+          "weekend": {
+            "$ref": "#/components/schemas/TripStats"
+          }
+        },
+        "title": "TravelTimeSummary",
+        "type": "object",
+        "nullable": true
+      },
+      "TripStats": {
+        "description": "Travel time statistics, in seconds, over every trip in the date range.",
+        "properties": {
+          "count": {
+            "description": "Number of trips.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "mean": {
+            "description": "Mean, in seconds.",
+            "title": "Mean",
+            "type": "number"
+          },
+          "min": {
+            "description": "Minimum, in seconds.",
+            "title": "Min",
+            "type": "number"
+          },
+          "max": {
+            "description": "Maximum, in seconds.",
+            "title": "Max",
+            "type": "number"
+          },
+          "10%": {
+            "description": "10th percentile, in seconds.",
+            "title": "10%",
+            "type": "number"
+          },
+          "25%": {
+            "description": "25th percentile, in seconds.",
+            "title": "25%",
+            "type": "number"
+          },
+          "50%": {
+            "description": "Median, in seconds.",
+            "title": "50%",
+            "type": "number"
+          },
+          "75%": {
+            "description": "75th percentile, in seconds.",
+            "title": "75%",
+            "type": "number"
+          },
+          "90%": {
+            "description": "90th percentile, in seconds.",
+            "title": "90%",
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "mean",
+          "min",
+          "max",
+          "10%",
+          "25%",
+          "50%",
+          "75%",
+          "90%"
+        ],
+        "title": "TripStats",
+        "type": "object",
+        "nullable": true
       },
       "HeadwayAggregateByDate": {
         "additionalProperties": true,
