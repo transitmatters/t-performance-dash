@@ -1,13 +1,13 @@
 import { faArrowsRotate, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
-import type { UseQueryResult } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { getErrorCopy } from '../../api/utils/ApiError';
+import type { RetryableQuery } from '../../api/utils/retryableQuery';
 import { Button } from '../ui/button';
 
 interface ErrorNoticeProps {
-  query?: UseQueryResult;
+  query?: RetryableQuery;
 }
 
 /**
