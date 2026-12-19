@@ -12,6 +12,9 @@ import {
   RankingsFilters,
   SpeedMapFilters,
 } from '../../../modules/busspeedmap/controls/BusSpeedFilters';
+import { SubwaySpeedMapFilters } from '../../../modules/subwayspeedmap/SubwaySpeedMapFilters';
+import { isRapidTransitLineShort } from '../../../modules/subwayspeedmap/utils';
+import { LINE_OBJECTS } from '../../constants/lines';
 import { BranchSelector } from '../inputs/BranchSelector';
 import { LabeledControl } from './LabeledControl';
 
@@ -91,8 +94,14 @@ export const PageFilters = () => {
         (line === 'line-bus' && busRoute) || (line === 'line-commuter-rail' && crRoute);
       return hasRoute ? <FleetScopeFilter /> : null;
     }
-    case 'speedmap':
-      return <SpeedMapFilters />;
+    case 'speedmap': {
+      const lineShort = line && LINE_OBJECTS[line].short;
+      return lineShort && isRapidTransitLineShort(lineShort) ? (
+        <SubwaySpeedMapFilters line={lineShort} />
+      ) : (
+        <SpeedMapFilters />
+      );
+    }
     case 'leaderboard':
       return <RankingsFilters />;
     default:
