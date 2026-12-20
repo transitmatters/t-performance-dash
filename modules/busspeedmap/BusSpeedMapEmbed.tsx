@@ -6,7 +6,7 @@ import type { BusSpeedMapEmbedChart } from '../../common/constants/staticRoutes'
 import { useLinePage } from '../../common/hooks/usePageParams';
 import { BusRouteDelayBody } from './BusRouteDelayCard';
 import { BusSpeedMapPanel, useShownColorBy } from './BusSpeedMapPanel';
-import { ALL_ROUTES, TIME_BANDS } from './constants';
+import { ALL_ROUTES } from './constants';
 import { getBusSpeedMapEmbedTitle, getBusSpeedMapPageUrl } from './embed';
 import {
   useDayType,
@@ -18,7 +18,7 @@ import {
 import { InProgressBadge } from './InProgressBadge';
 import { RetiredRouteNotice, serviceEndBefore } from './RetiredRouteNotice';
 import { useEmbedDate } from './useEmbedDate';
-import { directionAndDaysLabel, periodLabel } from './utils';
+import { directionAndDaysLabel, periodLabel, timeBandLabel } from './utils';
 
 /** The bus speed map, or its delay against light traffic, on its own for iframing into articles. */
 export const BusSpeedMapEmbed = ({ chart }: { chart: BusSpeedMapEmbedChart }) => {
@@ -35,14 +35,11 @@ export const BusSpeedMapEmbed = ({ chart }: { chart: BusSpeedMapEmbedChart }) =>
   const routeIds =
     routeId === ALL_ROUTES ? (busRoute ? getBusRouteDataIds(busRoute) : []) : [routeId];
 
-  const band = TIME_BANDS.find(({ key }) => key === timeBand);
   const subtitle = [
     chart === 'delay' && 'Minutes lost per trip',
     periodLabel(date, period),
     directionAndDaysLabel(date, period, dayType, direction),
-    chart === 'map' &&
-      band &&
-      (band.key === 'all_day' ? band.label : `${band.label}, ${band.hours}`),
+    chart === 'map' && timeBandLabel(timeBand),
   ]
     .filter(Boolean)
     .join(' · ');
