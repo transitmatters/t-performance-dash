@@ -32,6 +32,11 @@ import type {
   TimeBand,
 } from './types';
 import { directionAndDaysLabel, offersSpeedChoice, periodLabel } from './utils';
+import {
+  SUBWAY_DEFAULT_PERIOD,
+  SUBWAY_DEFAULT_TIME_BAND,
+  SUBWAY_PERIODS,
+} from '../subwayspeedmap/constants';
 
 // The speed map's and Rankings' filters. The header renders their controls and the pages read
 // them, so each is a hook over its URL param, like common/hooks/usePageFilters.ts.
@@ -40,6 +45,7 @@ const options = <K extends string>(list: { key: K; label: string }[]): [K, strin
   list.map(({ key, label }) => [key, label]);
 
 const PERIOD_OPTIONS = options(PERIODS);
+const SUBWAY_PERIOD_OPTIONS = options(SUBWAY_PERIODS);
 const DAY_TYPE_OPTIONS = options(DAY_TYPES);
 const DIRECTION_OPTIONS = options(DIRECTIONS);
 const METRIC_OPTIONS = options(LEADERBOARD_METRICS);
@@ -51,11 +57,29 @@ const TIME_BAND_OPTIONS: [TimeBand, string][] = TIME_BANDS.map(({ key, label, ho
   key === 'all_day' ? label : `${label} · ${hours}`,
 ]);
 
-export const usePeriod = () => useOption<Period>(DEFAULT_PERIOD, PERIOD_OPTIONS, 'period');
+/** Whether the speed map on screen is the subway's, which shares these filters with the bus map. */
+const useIsSubway = () => {
+  const { line } = usePageRoute();
+  return line !== undefined && line !== 'line-bus';
+};
+
+export const usePeriod = () => {
+  const isSubway = useIsSubway();
+  return useOption<Period>(
+    isSubway ? SUBWAY_DEFAULT_PERIOD : DEFAULT_PERIOD,
+    isSubway ? SUBWAY_PERIOD_OPTIONS : PERIOD_OPTIONS,
+    'period'
+  );
+};
 
 export const useDayType = () => useOption<DayType>(DEFAULT_DAY_TYPE, DAY_TYPE_OPTIONS, 'dayType');
 
-export const useTimeBand = () => useOption<TimeBand>(DEFAULT_TIME_BAND, TIME_BAND_OPTIONS, 'band');
+export const useTimeBand = () =>
+  useOption<TimeBand>(
+    useIsSubway() ? SUBWAY_DEFAULT_TIME_BAND : DEFAULT_TIME_BAND,
+    TIME_BAND_OPTIONS,
+    'band'
+  );
 
 export const useDirection = () =>
   useOption<DirectionFilter>(DEFAULT_DIRECTION, DIRECTION_OPTIONS, 'direction');
