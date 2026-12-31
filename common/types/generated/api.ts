@@ -106,6 +106,34 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/speedmap/{user_date}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Date in `YYYY-MM-DD` format. */
+        user_date: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Retrieve every trip's running time over each adjacent station pair on a rapid transit line, for one day.
+     * @description Args:
+     *       user_date: Date string in "YYYY-MM-DD" format.
+     *       Query params - line: Red, Orange, Blue, Green or Mattapan.
+     *
+     *     Returns:
+     *       Response: JSON response with the line's segments and their trips.
+     */
+    get: operations['getSpeedMap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/alerts/{user_date}': {
     parameters: {
       query?: never;
@@ -705,6 +733,44 @@ export interface components {
      * @description Response for `/api/traveltimes/{user_date}`: travel times for one service day, in departure order.
      */
     TravelTimeResponse: components['schemas']['TravelTimeEvent'][];
+    /**
+     * SpeedMapParams
+     * @description Query parameters for `/api/speedmap/{user_date}`.
+     *
+     *     Attributes:
+     *         line: The rapid transit line.
+     */
+    SpeedMapParams: {
+      /**
+       * Line
+       * @description Rapid transit line.
+       * @enum {string}
+       */
+      line: 'Red' | 'Orange' | 'Blue' | 'Green' | 'Mattapan';
+    };
+    /**
+     * SpeedMapResponse
+     * @description Response for `/api/speedmap/{user_date}`: running times over each adjacent station pair on a line.
+     *
+     *     Attributes:
+     *         line: The line requested.
+     *         date: The service date (`YYYY-MM-DD`).
+     *         day_type: `business_day`, or `weekend_or_holiday` for a weekend or US federal holiday.
+     *         segments: One entry per adjacent station pair and direction, with no trips where none ran.
+     */
+    SpeedMapResponse: {
+      /** Line */
+      line: string;
+      /** Date */
+      date: string;
+      /**
+       * Day Type
+       * @enum {string}
+       */
+      day_type: 'business_day' | 'weekend_or_holiday';
+      /** Segments */
+      segments: components['schemas']['SpeedMapSegment'][];
+    };
     /**
      * AlertsByDateParams
      * @description Query parameters for `/api/alerts/{user_date}`.
@@ -1876,6 +1942,30 @@ export interface components {
       vehicle_label: string;
     } & {
       [key: string]: unknown;
+    };
+    /**
+     * SpeedMapSegment
+     * @description Every trip over one pair of adjacent stations, in one direction, on one service day.
+     *
+     *     Attributes:
+     *         from_station: Parent station the trips leave.
+     *         to_station: The next parent station they arrive at.
+     *         direction_id: GTFS direction_id (not the stations.json direction key).
+     *         departures: Each trip's departure from `from_station`, in seconds since midnight starting the
+     *             service day. Past 86400 after midnight.
+     *         travel_times: Each trip's running time to `to_station` in seconds, matching `departures`.
+     */
+    SpeedMapSegment: {
+      /** From Station */
+      from_station: string;
+      /** To Station */
+      to_station: string;
+      /** Direction Id */
+      direction_id: number;
+      /** Departures */
+      departures: number[];
+      /** Travel Times */
+      travel_times: number[];
     };
     /**
      * Alert
@@ -3886,6 +3976,41 @@ export interface operations {
         };
       };
       /** @description `user_date` is not a valid YYYY-MM-DD date. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getSpeedMap: {
+    parameters: {
+      query: {
+        /** @description Rapid transit line. */
+        line: 'Red' | 'Orange' | 'Blue' | 'Green' | 'Mattapan';
+      };
+      header?: never;
+      path: {
+        /** @description Date in `YYYY-MM-DD` format. */
+        user_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SpeedMapResponse'];
+        };
+      };
+      /** @description `user_date` is not a valid YYYY-MM-DD date, or `line` is missing or unknown. */
       400: {
         headers: {
           [name: string]: unknown;

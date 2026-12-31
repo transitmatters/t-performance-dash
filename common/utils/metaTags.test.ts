@@ -40,7 +40,7 @@ describe('getMetaTags', () => {
     expect(getMetaTags('/red/').description).toBe(
       'Red Line performance data on the TransitMatters Data Dashboard.'
     );
-    expect(getMetaTags('/bus/speedmap/').title).toBe('Buses | Bus speed map | Data Dashboard');
+    expect(getMetaTags('/bus/speedmap/').title).toBe('Buses | Speed map | Data Dashboard');
     expect(getMetaTags('/red/trips/multi/').title).toBe(
       'Red Line | Multi-day trips | Data Dashboard'
     );

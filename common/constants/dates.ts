@@ -124,6 +124,12 @@ export const getDatePickerBounds = (
     };
   }
 
+  // The subway speed map reads the same events as the trips pages, through yesterday so its
+  // newest day is a whole one.
+  if (page === 'speedmap' && tab === 'Subway') {
+    return { minDate: minDate ?? TRAIN_MIN_DATE, maxDate: YESTERDAY_STRING };
+  }
+
   // The speed map and the leaderboard's segment view read the LAMP-derived segment files,
   // which cover a different (and much shorter) window than the rest of the bus data, and are
   // published a day in arrears. The leaderboard's route view shares the same date control.

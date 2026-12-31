@@ -201,6 +201,7 @@ SAMPLES = [
     ("speed_restrictions/unavailable", "/api/speed_restrictions", {"line_id": "line-Red", "date": "2010-01-01"}, 200),
     ("service_ridership_dashboard/latest", "/api/service_ridership_dashboard", {}, 200),
     ("routes/all", "/api/routes", {}, 200),
+    ("speedmap/rapid_transit", f"/api/speedmap/{DAY}", {"line": "Mattapan"}, 200),
     ("stops/rapid_transit", "/api/stops/Red", {}, 200),
     ("stops/bus", "/api/stops/1", {}, 200),
     ("stops/bus_fractional_order", "/api/stops/111", {}, 200),

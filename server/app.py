@@ -30,6 +30,7 @@ from chalicelib import (
     service_ridership_dashboard,
     shutdowns,
     speed,
+    speed_map,
     speed_restrictions,
     static_data,
     weather,
@@ -332,6 +333,55 @@ def traveltime_route(user_date):
     else:
         date = parse_user_date(user_date)
         data = data_funcs.travel_times(date, from_stops, to_stops)
+
+    return Response(
+        body=json.dumps(data),
+        headers={
+            "Content-Type": "application/json",
+            "Cache-Control": f"public, max-age={cache_max_age}",
+        },
+    )
+
+
+@app.route(
+    "/api/speedmap/{user_date}",
+    cors=cors_config,
+    docs=Docs(
+        request=models.SpeedMapParams,
+        responses=[
+            Resp(models.SpeedMapResponse),
+            Resp(
+                models.ErrorResponse,
+                400,
+                "`user_date` is not a valid YYYY-MM-DD date, or `line` is missing or unknown.",
+            ),
+        ],
+    ),
+)
+def speed_map_route(user_date):
+    """Retrieve every trip's running time over each adjacent station pair on a rapid transit line, for one day.
+
+    Args:
+      user_date: Date string in "YYYY-MM-DD" format.
+      Query params - line: Red, Orange, Blue, Green or Mattapan.
+
+    Returns:
+      Response: JSON response with the line's segments and their trips.
+    """
+    query_params = app.current_request.query_params or {}
+    validate_query_params(query_params, ["line"])
+    line = query_params["line"]
+    if line not in speed_map.lines():
+        raise BadRequestError(f"Unknown line: {line}")
+    day = parse_user_date(user_date)
+    cache_max_age = cache.get_cache_max_age({"date": user_date}, yesterday_max_age=cache.ONE_HOUR)
+
+    if config.BACKEND_SOURCE == "static":
+        data = {"line": line, "date": user_date, "day_type": speed_map.day_type(day), "segments": []}
+    elif config.BACKEND_SOURCE == "prod":
+        data = static_data.proxy_request(f"/api/speedmap/{user_date}", {"line": line})
+    else:
+        data = speed_map.speed_map(day, line)
 
     return Response(
         body=json.dumps(data),

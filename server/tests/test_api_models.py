@@ -53,6 +53,7 @@ ENDPOINTS = {
     "speed_restrictions": ("/api/speed_restrictions", models.SpeedRestrictionsResponse),
     "service_ridership_dashboard": ("/api/service_ridership_dashboard", models.ServiceRidershipDashboardResponse),
     "routes": ("/api/routes", models.RoutesResponse),
+    "speedmap": ("/api/speedmap/{user_date}", models.SpeedMapResponse),
     "stops": ("/api/stops/{route_id}", models.StopsResponse),
     "healthcheck": ("/api/healthcheck", models.HealthcheckResponse),
 }

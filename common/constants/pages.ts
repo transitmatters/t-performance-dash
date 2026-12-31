@@ -268,9 +268,8 @@ export const ALL_PAGES: PageMap = {
   speedmap: {
     key: 'speedmap',
     path: '/speedmap',
-    // "Bus": the command palette lists pages from every mode together.
-    name: 'Bus speed map',
-    lines: ['line-bus'],
+    name: 'Speed map',
+    lines: ['line-red', 'line-orange', 'line-blue', 'line-green', 'line-mattapan', 'line-bus'],
     icon: faMap,
     // Route 1, same as the rest of the bus pages' entry points.
     defaultBusRoute: '1',

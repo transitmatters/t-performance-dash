@@ -71,6 +71,16 @@ class TravelTimeParams(BaseModel):
     to_stop: List[str] = Field(default=[], description=f"Destination {_STOP_ID_DESC}")
 
 
+class SpeedMapParams(BaseModel):
+    """Query parameters for `/api/speedmap/{user_date}`.
+
+    Attributes:
+        line: The rapid transit line.
+    """
+
+    line: Literal["Red", "Orange", "Blue", "Green", "Mattapan"] = Field(description="Rapid transit line.")
+
+
 class AlertsByDateParams(BaseModel):
     """Query parameters for `/api/alerts/{user_date}`.
 
@@ -820,6 +830,41 @@ class TravelTimeEvent(BaseModel):
 
 class TravelTimeResponse(RootModel[List[TravelTimeEvent]]):
     """Response for `/api/traveltimes/{user_date}`: travel times for one service day, in departure order."""
+
+
+class SpeedMapSegment(BaseModel):
+    """Every trip over one pair of adjacent stations, in one direction, on one service day.
+
+    Attributes:
+        from_station: Parent station the trips leave.
+        to_station: The next parent station they arrive at.
+        direction_id: GTFS direction_id (not the stations.json direction key).
+        departures: Each trip's departure from `from_station`, in seconds since midnight starting the
+            service day. Past 86400 after midnight.
+        travel_times: Each trip's running time to `to_station` in seconds, matching `departures`.
+    """
+
+    from_station: str
+    to_station: str
+    direction_id: int
+    departures: List[int]
+    travel_times: List[int]
+
+
+class SpeedMapResponse(BaseModel):
+    """Response for `/api/speedmap/{user_date}`: running times over each adjacent station pair on a line.
+
+    Attributes:
+        line: The line requested.
+        date: The service date (`YYYY-MM-DD`).
+        day_type: `business_day`, or `weekend_or_holiday` for a weekend or US federal holiday.
+        segments: One entry per adjacent station pair and direction, with no trips where none ran.
+    """
+
+    line: str
+    date: str
+    day_type: Literal["business_day", "weekend_or_holiday"]
+    segments: List[SpeedMapSegment]
 
 
 # Aggregated Data

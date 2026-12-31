@@ -253,6 +253,7 @@ def _fix_dst_eve_prediction(row: dict):
 # aggregate requests well inside the Lambda's memory.
 EVENT_FIELDS = (
     "service_date",
+    "stop_id",
     "route_id",
     "trip_id",
     "direction_id",
@@ -267,7 +268,7 @@ EVENT_FIELDS = (
     "scheduled_travel_time",
 )
 # Columns with few distinct values, which share one string object per value.
-INTERNED_FIELDS = ("service_date", "route_id", "direction_id", "event_type")
+INTERNED_FIELDS = ("service_date", "stop_id", "route_id", "direction_id", "event_type")
 
 
 def _slim_event(row: dict):

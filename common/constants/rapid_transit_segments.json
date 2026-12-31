@@ -1,0 +1,1272 @@
+{
+  "Red": [
+    {
+      "from_station": "place-alfcl",
+      "to_station": "place-davis",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-davis",
+      "to_station": "place-portr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-portr",
+      "to_station": "place-harsq",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-harsq",
+      "to_station": "place-cntsq",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-cntsq",
+      "to_station": "place-knncl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-knncl",
+      "to_station": "place-chmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-chmnl",
+      "to_station": "place-pktrm",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-pktrm",
+      "to_station": "place-dwnxg",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-dwnxg",
+      "to_station": "place-sstat",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sstat",
+      "to_station": "place-brdwy",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-brdwy",
+      "to_station": "place-andrw",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-andrw",
+      "to_station": "place-jfk",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-jfk",
+      "to_station": "place-nqncy",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-nqncy",
+      "to_station": "place-wlsta",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-wlsta",
+      "to_station": "place-qnctr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-qnctr",
+      "to_station": "place-qamnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-qamnl",
+      "to_station": "place-brntn",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-jfk",
+      "to_station": "place-shmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-shmnl",
+      "to_station": "place-fldcr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-fldcr",
+      "to_station": "place-smmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-smmnl",
+      "to_station": "place-asmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-brntn",
+      "to_station": "place-qamnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-qamnl",
+      "to_station": "place-qnctr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-qnctr",
+      "to_station": "place-wlsta",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-wlsta",
+      "to_station": "place-nqncy",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-nqncy",
+      "to_station": "place-jfk",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-jfk",
+      "to_station": "place-andrw",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-andrw",
+      "to_station": "place-brdwy",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-brdwy",
+      "to_station": "place-sstat",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sstat",
+      "to_station": "place-dwnxg",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-dwnxg",
+      "to_station": "place-pktrm",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-pktrm",
+      "to_station": "place-chmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-chmnl",
+      "to_station": "place-knncl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-knncl",
+      "to_station": "place-cntsq",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-cntsq",
+      "to_station": "place-harsq",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-harsq",
+      "to_station": "place-portr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-portr",
+      "to_station": "place-davis",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-davis",
+      "to_station": "place-alfcl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-asmnl",
+      "to_station": "place-smmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-smmnl",
+      "to_station": "place-fldcr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-fldcr",
+      "to_station": "place-shmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-shmnl",
+      "to_station": "place-jfk",
+      "direction_id": 1
+    }
+  ],
+  "Orange": [
+    {
+      "from_station": "place-ogmnl",
+      "to_station": "place-mlmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-mlmnl",
+      "to_station": "place-welln",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-welln",
+      "to_station": "place-astao",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-astao",
+      "to_station": "place-sull",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sull",
+      "to_station": "place-ccmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-ccmnl",
+      "to_station": "place-north",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-north",
+      "to_station": "place-haecl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-haecl",
+      "to_station": "place-state",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-state",
+      "to_station": "place-dwnxg",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-dwnxg",
+      "to_station": "place-chncl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-chncl",
+      "to_station": "place-tumnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-tumnl",
+      "to_station": "place-bbsta",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bbsta",
+      "to_station": "place-masta",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-masta",
+      "to_station": "place-rugg",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-rugg",
+      "to_station": "place-rcmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-rcmnl",
+      "to_station": "place-jaksn",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-jaksn",
+      "to_station": "place-sbmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sbmnl",
+      "to_station": "place-grnst",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-grnst",
+      "to_station": "place-forhl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-forhl",
+      "to_station": "place-grnst",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-grnst",
+      "to_station": "place-sbmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sbmnl",
+      "to_station": "place-jaksn",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-jaksn",
+      "to_station": "place-rcmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-rcmnl",
+      "to_station": "place-rugg",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-rugg",
+      "to_station": "place-masta",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-masta",
+      "to_station": "place-bbsta",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bbsta",
+      "to_station": "place-tumnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-tumnl",
+      "to_station": "place-chncl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-chncl",
+      "to_station": "place-dwnxg",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-dwnxg",
+      "to_station": "place-state",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-state",
+      "to_station": "place-haecl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-haecl",
+      "to_station": "place-north",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-north",
+      "to_station": "place-ccmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-ccmnl",
+      "to_station": "place-sull",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sull",
+      "to_station": "place-astao",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-astao",
+      "to_station": "place-welln",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-welln",
+      "to_station": "place-mlmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-mlmnl",
+      "to_station": "place-ogmnl",
+      "direction_id": 1
+    }
+  ],
+  "Blue": [
+    {
+      "from_station": "place-wondl",
+      "to_station": "place-rbmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-rbmnl",
+      "to_station": "place-bmmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bmmnl",
+      "to_station": "place-sdmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sdmnl",
+      "to_station": "place-orhte",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-orhte",
+      "to_station": "place-wimnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-wimnl",
+      "to_station": "place-aport",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-aport",
+      "to_station": "place-mvbcl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-mvbcl",
+      "to_station": "place-aqucl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-aqucl",
+      "to_station": "place-state",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-state",
+      "to_station": "place-gover",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-gover",
+      "to_station": "place-bomnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bomnl",
+      "to_station": "place-gover",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-gover",
+      "to_station": "place-state",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-state",
+      "to_station": "place-aqucl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-aqucl",
+      "to_station": "place-mvbcl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-mvbcl",
+      "to_station": "place-aport",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-aport",
+      "to_station": "place-wimnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-wimnl",
+      "to_station": "place-orhte",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-orhte",
+      "to_station": "place-sdmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sdmnl",
+      "to_station": "place-bmmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bmmnl",
+      "to_station": "place-rbmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-rbmnl",
+      "to_station": "place-wondl",
+      "direction_id": 1
+    }
+  ],
+  "Green": [
+    {
+      "from_station": "place-gover",
+      "to_station": "place-pktrm",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-pktrm",
+      "to_station": "place-boyls",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-boyls",
+      "to_station": "place-armnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-armnl",
+      "to_station": "place-coecl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-coecl",
+      "to_station": "place-hymnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-hymnl",
+      "to_station": "place-kencl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-kencl",
+      "to_station": "place-bland",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bland",
+      "to_station": "place-buest",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-buest",
+      "to_station": "place-bucen",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bucen",
+      "to_station": "place-amory",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-amory",
+      "to_station": "place-babck",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-babck",
+      "to_station": "place-brico",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-brico",
+      "to_station": "place-harvd",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-harvd",
+      "to_station": "place-grigg",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-grigg",
+      "to_station": "place-alsgr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-alsgr",
+      "to_station": "place-wrnst",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-wrnst",
+      "to_station": "place-wascm",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-wascm",
+      "to_station": "place-sthld",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sthld",
+      "to_station": "place-chswk",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-chswk",
+      "to_station": "place-chill",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-chill",
+      "to_station": "place-sougr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sougr",
+      "to_station": "place-lake",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-lake",
+      "to_station": "place-sougr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sougr",
+      "to_station": "place-chill",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-chill",
+      "to_station": "place-chswk",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-chswk",
+      "to_station": "place-sthld",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sthld",
+      "to_station": "place-wascm",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-wascm",
+      "to_station": "place-wrnst",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-wrnst",
+      "to_station": "place-alsgr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-alsgr",
+      "to_station": "place-grigg",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-grigg",
+      "to_station": "place-harvd",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-harvd",
+      "to_station": "place-brico",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-brico",
+      "to_station": "place-babck",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-babck",
+      "to_station": "place-amory",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-amory",
+      "to_station": "place-bucen",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bucen",
+      "to_station": "place-buest",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-buest",
+      "to_station": "place-bland",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bland",
+      "to_station": "place-kencl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-kencl",
+      "to_station": "place-hymnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-hymnl",
+      "to_station": "place-coecl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-coecl",
+      "to_station": "place-armnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-armnl",
+      "to_station": "place-boyls",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-boyls",
+      "to_station": "place-pktrm",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-pktrm",
+      "to_station": "place-gover",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-kencl",
+      "to_station": "place-smary",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-smary",
+      "to_station": "place-hwsst",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-hwsst",
+      "to_station": "place-kntst",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-kntst",
+      "to_station": "place-stpul",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-stpul",
+      "to_station": "place-cool",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-cool",
+      "to_station": "place-sumav",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-sumav",
+      "to_station": "place-bndhl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bndhl",
+      "to_station": "place-bcnwa",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bcnwa",
+      "to_station": "place-tapst",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-tapst",
+      "to_station": "place-denrd",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-denrd",
+      "to_station": "place-engav",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-engav",
+      "to_station": "place-clmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-clmnl",
+      "to_station": "place-engav",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-engav",
+      "to_station": "place-denrd",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-denrd",
+      "to_station": "place-tapst",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-tapst",
+      "to_station": "place-bcnwa",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bcnwa",
+      "to_station": "place-bndhl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bndhl",
+      "to_station": "place-sumav",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-sumav",
+      "to_station": "place-cool",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-cool",
+      "to_station": "place-stpul",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-stpul",
+      "to_station": "place-kntst",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-kntst",
+      "to_station": "place-hwsst",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-hwsst",
+      "to_station": "place-smary",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-smary",
+      "to_station": "place-kencl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-unsqu",
+      "to_station": "place-lech",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-lech",
+      "to_station": "place-spmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-spmnl",
+      "to_station": "place-north",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-north",
+      "to_station": "place-haecl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-haecl",
+      "to_station": "place-gover",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-kencl",
+      "to_station": "place-fenwy",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-fenwy",
+      "to_station": "place-longw",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-longw",
+      "to_station": "place-bvmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bvmnl",
+      "to_station": "place-brkhl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-brkhl",
+      "to_station": "place-bcnfd",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bcnfd",
+      "to_station": "place-rsmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-rsmnl",
+      "to_station": "place-chhil",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-chhil",
+      "to_station": "place-newto",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-newto",
+      "to_station": "place-newtn",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-newtn",
+      "to_station": "place-eliot",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-eliot",
+      "to_station": "place-waban",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-waban",
+      "to_station": "place-woodl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-woodl",
+      "to_station": "place-river",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-river",
+      "to_station": "place-woodl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-woodl",
+      "to_station": "place-waban",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-waban",
+      "to_station": "place-eliot",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-eliot",
+      "to_station": "place-newtn",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-newtn",
+      "to_station": "place-newto",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-newto",
+      "to_station": "place-chhil",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-chhil",
+      "to_station": "place-rsmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-rsmnl",
+      "to_station": "place-bcnfd",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bcnfd",
+      "to_station": "place-brkhl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-brkhl",
+      "to_station": "place-bvmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bvmnl",
+      "to_station": "place-longw",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-longw",
+      "to_station": "place-fenwy",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-fenwy",
+      "to_station": "place-kencl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-gover",
+      "to_station": "place-haecl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-haecl",
+      "to_station": "place-north",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-north",
+      "to_station": "place-spmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-spmnl",
+      "to_station": "place-lech",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-lech",
+      "to_station": "place-unsqu",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-mdftf",
+      "to_station": "place-balsq",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-balsq",
+      "to_station": "place-mgngl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-mgngl",
+      "to_station": "place-gilmn",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-gilmn",
+      "to_station": "place-esomr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-esomr",
+      "to_station": "place-lech",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-coecl",
+      "to_station": "place-prmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-prmnl",
+      "to_station": "place-symcl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-symcl",
+      "to_station": "place-nuniv",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-nuniv",
+      "to_station": "place-mfa",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-mfa",
+      "to_station": "place-lngmd",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-lngmd",
+      "to_station": "place-brmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-brmnl",
+      "to_station": "place-fenwd",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-fenwd",
+      "to_station": "place-mispk",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-mispk",
+      "to_station": "place-rvrwy",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-rvrwy",
+      "to_station": "place-bckhl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-bckhl",
+      "to_station": "place-hsmnl",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-hsmnl",
+      "to_station": "place-bckhl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-bckhl",
+      "to_station": "place-rvrwy",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-rvrwy",
+      "to_station": "place-mispk",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-mispk",
+      "to_station": "place-fenwd",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-fenwd",
+      "to_station": "place-brmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-brmnl",
+      "to_station": "place-lngmd",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-lngmd",
+      "to_station": "place-mfa",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-mfa",
+      "to_station": "place-nuniv",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-nuniv",
+      "to_station": "place-symcl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-symcl",
+      "to_station": "place-prmnl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-prmnl",
+      "to_station": "place-coecl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-lech",
+      "to_station": "place-esomr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-esomr",
+      "to_station": "place-gilmn",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-gilmn",
+      "to_station": "place-mgngl",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-mgngl",
+      "to_station": "place-balsq",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-balsq",
+      "to_station": "place-mdftf",
+      "direction_id": 1
+    }
+  ],
+  "Mattapan": [
+    {
+      "from_station": "place-asmnl",
+      "to_station": "place-cedgr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-cedgr",
+      "to_station": "place-butlr",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-butlr",
+      "to_station": "place-miltt",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-miltt",
+      "to_station": "place-cenav",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-cenav",
+      "to_station": "place-valrd",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-valrd",
+      "to_station": "place-capst",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-capst",
+      "to_station": "place-matt",
+      "direction_id": 0
+    },
+    {
+      "from_station": "place-matt",
+      "to_station": "place-capst",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-capst",
+      "to_station": "place-valrd",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-valrd",
+      "to_station": "place-cenav",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-cenav",
+      "to_station": "place-miltt",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-miltt",
+      "to_station": "place-butlr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-butlr",
+      "to_station": "place-cedgr",
+      "direction_id": 1
+    },
+    {
+      "from_station": "place-cedgr",
+      "to_station": "place-asmnl",
+      "direction_id": 1
+    }
+  ]
+}
