@@ -33,7 +33,7 @@ export const TravelTimesByVehicleWrapper = ({
   fromStation,
   vehicleNoun,
 }: TravelTimesByVehicleWrapperProps) => {
-  const { line } = useLinePage();
+  const { line, lineShort } = useLinePage();
   const { date } = useSingleDate();
   const carTypes = getCarTypes(line);
   const data = useMemo(
@@ -41,9 +41,9 @@ export const TravelTimesByVehicleWrapper = ({
       getTravelTimesByVehicle(
         query.data ?? [],
         carTypes,
-        getStationDistance(fromStation.station, toStation.station)
+        getStationDistance(lineShort, fromStation.station, toStation.station)
       ),
-    [query.data, carTypes, fromStation.station, toStation.station]
+    [query.data, carTypes, lineShort, fromStation.station, toStation.station]
   );
 
   const dataReady = !query.isError && query.data;

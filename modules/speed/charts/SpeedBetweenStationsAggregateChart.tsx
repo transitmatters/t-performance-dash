@@ -55,6 +55,7 @@ export const SpeedBetweenStationsAggregateChart = ({
       <AggregateLineChart
         chartId={`speed_between_stations_agg_${timeUnitByDate ? 'by_date' : 'by_time'}`}
         data={convertToAggregateStationSpeedDataset(
+          lineShort,
           fromStation.station,
           toStation.station,
           traveltimesData
@@ -85,6 +86,7 @@ export const SpeedBetweenStationsAggregateChart = ({
     traveltimes,
     startDate,
     endDate,
+    lineShort,
     fromStation,
     toStation,
     peakTime,

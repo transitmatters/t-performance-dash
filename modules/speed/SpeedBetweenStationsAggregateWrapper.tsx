@@ -6,7 +6,7 @@ import { NoDataNotice } from '../../common/components/notices/NoDataNotice';
 import { PartialDataNotice } from '../../common/components/notices/PartialDataNotice';
 import { StatStrip } from '../../common/components/widgets/StatStrip';
 import { getAggDataWidgets } from '../../common/utils/widgets';
-import { useDateRange } from '../../common/hooks/usePageParams';
+import { useDateRange, useLinePage } from '../../common/hooks/usePageParams';
 import { convertToAggregateStationSpeedDataset } from './utils/stationSpeed';
 import { SpeedBetweenStationsAggregateChart } from './charts/SpeedBetweenStationsAggregateChart';
 
@@ -22,9 +22,11 @@ export const SpeedBetweenStationsAggregateWrapper = ({
   fromStation,
 }: SpeedBetweenStationsAggregateWrapperProps) => {
   const { startDate, endDate } = useDateRange();
+  const { lineShort } = useLinePage();
   const dataReady = !query.isError && query.data && toStation && fromStation && query.data;
   if (!dataReady) return <ChartPlaceHolder query={query} />;
   const traveltimesData = convertToAggregateStationSpeedDataset(
+    lineShort,
     fromStation.station,
     toStation.station,
     query.data.by_date.filter((datapoint) => datapoint.peak === 'all')
